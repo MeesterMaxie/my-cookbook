@@ -211,6 +211,28 @@ test('cups and other American measures become metric', () => {
   ]) assert.equal(toMetric(from), to)
 })
 
+test('favorites belong to one person and go along in a backup', async t => {
+  const call = await start(t)
+  const { id } = await (await call('POST', '/api/recipes', recipe)).json()
+  const liked = async who => (await (await who('GET', '/api/recipes')).json()).map(r => r.favorite)
+  assert.deepEqual(await liked(call), [false])
+  for (let i = 0; i < 2; i++) assert.equal((await call('PUT', `/api/recipes/${id}/favorite`, { favorite: true })).status, 200)
+  assert.deepEqual(await liked(call), [true])
+  const other = await call.enter('/api/signup', { name: 'Bob', password: 'test-password-2', code: (await (await call('POST', '/api/invites', {})).json()).code })
+  assert.equal((await other('PUT', `/api/recipes/${id}/favorite`, { favorite: true })).status, 404)
+  await call('PUT', `/api/recipes/${id}/shared`, { shared: true })
+  assert.deepEqual(await liked(other), [false])
+  const backup = await (await call('GET', '/api/backup')).json()
+  await call('PUT', `/api/recipes/${id}`, { ...recipe, title: 'Stew' })
+  assert.deepEqual(await liked(call), [true])
+  await call('PUT', `/api/recipes/${id}/favorite`, { favorite: false })
+  assert.deepEqual(await liked(call), [false])
+  await call('POST', '/api/restore', backup)
+  assert.deepEqual(await liked(call), [true])
+  await other('POST', '/api/restore', backup)
+  assert.deepEqual((await liked(other)).sort(), [false, true])
+})
+
 test('a backup can be put back, and twice does no harm', async t => {
   const call = await start(t)
   await call('POST', '/api/recipes', recipe)

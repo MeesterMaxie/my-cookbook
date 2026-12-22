@@ -73,6 +73,7 @@ function openDatabase(dbPath) {
     CREATE TABLE IF NOT EXISTS shopping (id INTEGER PRIMARY KEY, recipeId INTEGER NOT NULL, title TEXT NOT NULL, item TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE, password TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions (token BLOB PRIMARY KEY, userId INTEGER NOT NULL, created INTEGER NOT NULL DEFAULT (unixepoch()));
+    CREATE TABLE IF NOT EXISTS favorites (userId INTEGER NOT NULL, recipeId INTEGER NOT NULL, PRIMARY KEY (userId, recipeId));
     CREATE TABLE IF NOT EXISTS invites (code BLOB PRIMARY KEY, created INTEGER NOT NULL DEFAULT (unixepoch()))`)
   // Databases from before there were accounts.
   for (const [table, column] of [['recipes', 'userId INTEGER'], ['recipes', 'shared INTEGER NOT NULL DEFAULT 0'], ['shopping', 'userId INTEGER']])
@@ -94,7 +95,7 @@ export async function resetPassword(dbPath, name) {
 
 // phone: the cookbook runs inside the Android app, for one person, so there is nothing to log in to.
 export function createApp({ dbPath, passcode = '', imp = importer, phone = false }) {
-  const db = openDatabase(dbPath)
+  const db = openDatabase(dbPath), like = db.prepare('INSERT OR IGNORE INTO favorites (userId, recipeId) VALUES (?, ?)')
   const keyFile = join(dirname(dbPath), 'ai-key')
   if (phone) {
     if (!db.prepare('SELECT 1 FROM users').get()) db.prepare("INSERT INTO users (name, password) VALUES ('You', ?)").run(NOBODY)
@@ -197,20 +198,27 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         return json({})
       }
       case 'GET /api/backup': {
-        const recipes = db.prepare('SELECT data, image FROM recipes WHERE userId = ? ORDER BY id').all(user.id)
-          .map(r => ({ ...JSON.parse(r.data), image: r.image ? Buffer.from(r.image).toString('base64') : '' }))
+        const recipes = db.prepare('SELECT data, image, id IN (SELECT recipeId FROM favorites WHERE userId = recipes.userId) AS favorite FROM recipes WHERE userId = ? ORDER BY id').all(user.id)
+          .map(r => ({ ...JSON.parse(r.data), image: r.image ? Buffer.from(r.image).toString('base64') : '', favorite: !!r.favorite }))
         return res.writeHead(200, { 'content-type': 'application/json', 'content-disposition': `attachment; filename="cookbook-backup-${new Date().toISOString().slice(0, 10)}.json"` }).end(JSON.stringify({ cookbook: 1, recipes }))
       }
       case 'POST /api/restore': {
         const body = await readBody(req, MAX_BACKUP)
         if (body?.cookbook !== 1 || !Array.isArray(body.recipes)) throw new UserError('That file is not a cookbook backup.')
-        const recipes = body.recipes.map(r => [JSON.stringify(checkRecipe(r)), isText(r.image, MAX_BODY) && r.image ? Buffer.from(r.image, 'base64') : null])
+        const recipes = body.recipes.map(r => [JSON.stringify(checkRecipe(r)), isText(r.image, MAX_BODY) && r.image ? Buffer.from(r.image, 'base64') : null, r.favorite === true])
         // A recipe that is already here is not added again. It only takes over the name, dish type and photo, so notes made since are kept.
         const same = ['sourceUrl', 'ingredients', 'steps'].map(f => `json_extract(data, '$.${f}') IS json_extract(:data, '$.${f}')`).join(' AND ')
-        const renew = db.prepare(`UPDATE recipes SET data = json_set(data, '$.title', json_extract(:data, '$.title'), '$.dish', json_extract(:data, '$.dish')), image = coalesce(:image, image) WHERE userId = :user AND ${same}`), add = db.prepare('INSERT INTO recipes (data, image, userId) VALUES (?, ?, ?)')
+        const renew = db.prepare(`UPDATE recipes SET data = json_set(data, '$.title', json_extract(:data, '$.title'), '$.dish', json_extract(:data, '$.dish')), image = coalesce(:image, image) WHERE userId = :user AND ${same} RETURNING id`), add = db.prepare('INSERT INTO recipes (data, image, userId) VALUES (?, ?, ?)')
         let added = 0
         db.exec('BEGIN')
-        try { for (const [data, image] of recipes) if (!renew.run({ data, image, user: user.id }).changes) { add.run(data, image, user.id); added++ } db.exec('COMMIT') } catch (e) { db.exec('ROLLBACK'); throw e }
+        try {
+          for (const [data, image, favorite] of recipes) {
+            let id = renew.get({ data, image, user: user.id })?.id
+            if (!id) { id = add.run(data, image, user.id).lastInsertRowid; added++ }
+            if (favorite) like.run(user.id, id)
+          }
+          db.exec('COMMIT')
+        } catch (e) { db.exec('ROLLBACK'); throw e }
         return json({ added, skipped: recipes.length - added }, 201)
       }
       case 'POST /api/logout':
@@ -232,8 +240,8 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         return json({ code: `${code.slice(0, 4)}-${code.slice(4)}` }, 201)
       }
       case 'GET /api/recipes':
-        return json(db.prepare(`SELECT recipes.id, data, length(image) AS imageSize, shared, userId, name FROM recipes LEFT JOIN users ON users.id = userId WHERE ${visible} ORDER BY recipes.id DESC`).all(user.id)
-          .map(r => ({ ...JSON.parse(r.data), id: r.id, imageSize: r.imageSize ?? 0, shared: !!r.shared, by: r.userId === user.id ? '' : r.name })))
+        return json(db.prepare(`SELECT recipes.id, data, length(image) AS imageSize, shared, userId, name, recipes.id IN (SELECT recipeId FROM favorites WHERE userId = ?) AS favorite FROM recipes LEFT JOIN users ON users.id = userId WHERE ${visible} ORDER BY recipes.id DESC`).all(user.id, user.id)
+          .map(r => ({ ...JSON.parse(r.data), id: r.id, imageSize: r.imageSize ?? 0, shared: !!r.shared, favorite: !!r.favorite, by: r.userId === user.id ? '' : r.name })))
       case 'POST /api/recipes': {
         const body = await readBody(req)
         const image = isText(body.image, MAX_BODY) && body.image ? Buffer.from(body.image, 'base64') : null
@@ -248,6 +256,12 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
       }
       case 'PUT /api/recipes/:id/shared':
         return db.prepare('UPDATE recipes SET shared = ? WHERE id = ? AND userId = ?').run((await readBody(req))?.shared ? 1 : 0, id, user.id).changes ? json({ id }) : missing()
+      case 'PUT /api/recipes/:id/favorite': {
+        if (!db.prepare(`SELECT 1 FROM recipes WHERE id = ? AND ${visible}`).get(id, user.id)) return missing()
+        if ((await readBody(req))?.favorite) like.run(user.id, id)
+        else db.prepare('DELETE FROM favorites WHERE userId = ? AND recipeId = ?').run(user.id, id)
+        return json({ id })
+      }
       case 'DELETE /api/recipes/:id':
         return db.prepare('DELETE FROM recipes WHERE id = ? AND userId = ?').run(id, user.id).changes ? json({ id }) : missing()
       case 'GET /api/recipes/:id/image': {

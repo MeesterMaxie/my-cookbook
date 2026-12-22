@@ -67,10 +67,11 @@
   .resume button { flex: none; width: 3rem; height: 3rem; min-height: 0; padding: 0; margin: 0 .375rem; border-radius: 1rem; background: none } .resume button svg { width: 1.25rem; height: 1.25rem }
   .resume i { position: absolute; inset: auto 0 0; height: .25rem; background: var(--chosen) } .resume i::before { content: ""; display: block; height: 100%; width: var(--done); background: #b0603f }
   .resume ~ * { --taken: 26.5rem }
-  .moods { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; max-width: 40rem }
-  .moods button { display: grid; align-content: end; justify-content: start; justify-items: start; margin: 0; gap: .25rem; min-height: clamp(9rem, 26dvh, 14rem); padding: 1.25rem; border-radius: 1.75rem; text-align: left; font-weight: 400 }
-  .moods .tint0 { background: var(--blue) } .moods .tint1 { background: var(--blush) }
-  .moods strong { font-size: 1.5rem; font-weight: 500; letter-spacing: -.03em } .moods span { font-size: .9375rem }
+  .moods { display: grid; grid-template-columns: repeat(6, 1fr); gap: .625rem; max-width: 40rem }
+  .moods button { grid-column: span 3; min-height: 4.5rem; padding: .5rem; border-radius: 1.25rem; font-size: 1.0625rem; letter-spacing: -.02em } .moods button:nth-child(-n+3) { grid-column: span 2 }
+  .kinds ~ .float button, .kinds ~ .float button:hover { background: var(--ink); color: #fff }
+  .kinds { display: flex; flex-wrap: wrap; gap: .625rem; max-width: 40rem } .kinds button { min-height: 2.875rem; padding: .5rem 1.125rem; border-radius: .875rem }
+  :is(.moods, .kinds) button { font-weight: 400; color: var(--soft) } :is(.moods, .kinds) [aria-pressed=true] { background: var(--peach); color: var(--ink); font-weight: 600 }
   .browse { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.25rem }
   .slider { display: grid; position: relative } .slider > * { grid-area: 1 / 1 }
   .meals { display: flex; flex-direction: column; justify-content: space-between; margin: 1rem 0 }
@@ -120,6 +121,7 @@
   .hero h1 { grid-column: 1 / -1; font-size: clamp(1.75rem, 8.5vw, 2.5rem); margin: 4.25rem 0 1.5rem }
   .hero .plate { grid-column: 2; grid-row: 3; width: calc(100% + 3.75rem); box-shadow: 0 1rem 2.25rem rgb(25 25 25 / .25) }
   .hero .back { position: fixed; z-index: 2; top: max(1.25rem, env(safe-area-inset-top)); left: 1.25rem; box-shadow: 0 .25rem .75rem rgb(25 25 25 / .14) }
+  .heart { position: fixed; z-index: 2; top: max(1.25rem, env(safe-area-inset-top)); right: 1.25rem; width: 3rem; min-height: 3rem; padding: 0; border-radius: 1rem; background: var(--sheet); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .14) } .heart[aria-pressed=true] svg { fill: var(--rust); stroke: var(--rust) }
   .stats { display: grid; gap: 1.125rem; grid-column: 1; grid-row: 3; padding-top: 1rem }
   .stats div { display: flex; gap: .75rem; align-items: center } .stats svg { color: var(--rust) }
   .stats strong { font-size: .9375rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; min-width: 0 }
@@ -295,6 +297,7 @@ const ICONS = {
   cutlery: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2 0-3 3-3 6s1 5 3 5"/>',
   filter: '<path fill-rule="evenodd" d="M9.90693 3.9999C9.93791 3.99996 9.96894 4.00001 10 4.00001C10.0311 4.00001 10.0621 3.99996 10.0931 3.9999C10.4618 3.99929 10.8242 3.99869 11.147 4.08519C12.0098 4.31636 12.6836 4.99023 12.9148 5.85296C13.0013 6.1758 13.0007 6.53821 13.0001 6.90693C13.0001 6.93792 13 6.96895 13 7.00001H21C21.5523 7.00001 22 7.44772 22 8.00001C22 8.55229 21.5523 9.00001 21 9.00001H13C13 9.03107 13.0001 9.0621 13.0001 9.09309C13.0007 9.46181 13.0013 9.82422 12.9148 10.1471C12.6836 11.0098 12.0098 11.6837 11.147 11.9148C10.8242 12.0013 10.4618 12.0007 10.0931 12.0001C10.0621 12.0001 10.0311 12 10 12C9.96894 12 9.93791 12.0001 9.90692 12.0001C9.5382 12.0007 9.17579 12.0013 8.85295 11.9148C7.99022 11.6837 7.31635 11.0098 7.08519 10.1471C6.99868 9.82421 6.99928 9.46181 6.9999 9.09308C6.99995 9.0621 7 9.03106 7 9.00001H5C4.44772 9.00001 4 8.55229 4 8.00001C4 7.44772 4.44772 7.00001 5 7.00001H7C7 6.96895 6.99995 6.93792 6.9999 6.90693C6.99928 6.53821 6.99868 6.1758 7.08519 5.85296C7.31635 4.99023 7.99022 4.31636 8.85295 4.08519C9.17579 3.99869 9.5382 3.99929 9.90693 3.9999ZM9.49861 6.00536C9.39195 6.01022 9.36685 6.01805 9.37059 6.01704C9.19804 6.06328 9.06327 6.19805 9.01704 6.3706C9.0162 6.37411 9.00963 6.40483 9.00535 6.49861C9.00024 6.61064 9 6.75845 9 7.00001V9.00001C9 9.24156 9.00024 9.38937 9.00535 9.5014C9.01021 9.60806 9.01804 9.63315 9.01704 9.62942C9.06327 9.80196 9.19804 9.93674 9.37059 9.98297C9.36685 9.98197 9.39195 9.98979 9.49861 9.99466C9.61063 9.99977 9.75844 10 10 10C10.2416 10 10.3894 9.99977 10.5014 9.99466C10.608 9.98979 10.6331 9.98197 10.6294 9.98297C10.802 9.93674 10.9367 9.80196 10.983 9.62942C10.982 9.63315 10.9898 9.60806 10.9946 9.5014C10.9998 9.38937 11 9.24156 11 9.00001V7.00001C11 6.75845 10.9998 6.61064 10.9946 6.49861C10.9898 6.39196 10.982 6.36686 10.983 6.3706M9.49861 6.00536C9.61063 6.00025 9.75844 6.00001 10 6.00001L9.49861 6.00536ZM10 6.00001C10.2416 6.00001 10.3894 6.00025 10.5014 6.00536L10 6.00001ZM10.5014 6.00536C10.5952 6.00963 10.6259 6.0162 10.6294 6.01704L10.5014 6.00536ZM10.6298 6.01713C10.6298 6.01713 10.6296 6.0171 10.6294 6.01704L10.6298 6.01713ZM15.9069 11.9999C15.9379 12 15.9689 12 16 12C16.0311 12 16.0621 12 16.0931 11.9999C16.4618 11.9993 16.8242 11.9987 17.147 12.0852C18.0098 12.3164 18.6836 12.9902 18.9148 13.853C19.0013 14.1758 19.0007 14.5382 19.0001 14.9069C19.0001 14.9379 19 14.9689 19 15H21C21.5523 15 22 15.4477 22 16C22 16.5523 21.5523 17 21 17H19C19 17.0311 19.0001 17.0621 19.0001 17.0931C19.0007 17.4618 19.0013 17.8242 18.9148 18.1471C18.6836 19.0098 18.0098 19.6837 17.147 19.9148C16.8242 20.0013 16.4618 20.0007 16.0931 20.0001C16.0621 20.0001 16.0311 20 16 20C15.9689 20 15.9379 20.0001 15.9069 20.0001C15.5382 20.0007 15.1758 20.0013 14.853 19.9148C13.9902 19.6837 13.3164 19.0098 13.0852 18.1471C12.9987 17.8242 12.9993 17.4618 12.9999 17.0931C12.9999 17.0621 13 17.0311 13 17H5C4.44772 17 4 16.5523 4 16C4 15.4477 4.44772 15 5 15H13C13 14.969 12.9999 14.9379 12.9999 14.9069C12.9993 14.5382 12.9987 14.1758 13.0852 13.853C13.3164 12.9902 13.9902 12.3164 14.853 12.0852C15.1758 11.9987 15.5382 11.9993 15.9069 11.9999ZM15.4986 14.0054C15.392 14.0102 15.3669 14.018 15.3706 14.017C15.198 14.0633 15.0633 14.1981 15.017 14.3706C15.018 14.3669 15.0102 14.392 15.0054 14.4986C15.0002 14.6106 15 14.7585 15 15V17C15 17.2416 15.0002 17.3894 15.0054 17.5014C15.0102 17.6081 15.018 17.6332 15.017 17.6294C15.0633 17.802 15.198 17.9367 15.3706 17.983C15.3669 17.982 15.392 17.9898 15.4986 17.9947C15.6106 17.9998 15.7584 18 16 18C16.2416 18 16.3894 17.9998 16.5014 17.9947C16.608 17.9898 16.6331 17.982 16.6294 17.983C16.802 17.9367 16.9367 17.802 16.983 17.6294C16.982 17.6332 16.9898 17.6081 16.9946 17.5014C16.9998 17.3894 17 17.2416 17 17V15C17 14.7585 16.9998 14.6106 16.9946 14.4986C16.9898 14.392 16.982 14.3669 16.983 14.3706C16.9367 14.1981 16.802 14.0633 16.6294 14.017C16.6331 14.018 16.608 14.0102 16.5014 14.0054C16.3894 14.0002 16.2416 14 16 14C15.7584 14 15.6106 14.0002 15.4986 14.0054Z"/>',
   tag: '<path d="M4 4h8l8.500 8.500-8 8L4 12z"/><circle cx="8.500" cy="8.500" r="1"/>',
+  heart: '<path d="M12 20.500C7 16.500 3 13 3 8.800 3 6 5.200 4 7.700 4c1.700 0 3.300.9 4.300 2.500C13 4.900 14.600 4 16.300 4 18.800 4 21 6 21 8.800c0 4.200-4 7.700-9 11.700z"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c.5-4 3.500-6 7.500-6s7 2 7.500 6"/>',
   shuffle: '<path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l2.5-2.5M14.500 9.500 17 7h4M18 4l3 3-3 3"/>',
 }
@@ -336,10 +339,10 @@ function reorder(row, names) {
   if (buttons.includes(focused)) focused.focus({ preventScroll: true }) // moving a button drops its focus
   if (!calm()) buttons.forEach((b, i) => b.animate([{ translate: `${from[i] - b.getBoundingClientRect().left}px` }, { translate: 0 }], { duration: 280, easing: 'cubic-bezier(.23, 1, .32, 1)' }))
 }
-// Only meals that have recipes get a button, so no choice leads to an empty page.
-function chips(recipes, chosen, choose, extra = []) {
-  const used = [...CATEGORIES.filter(c => recipes.some(r => r.category === c)), ...extra]
-  return used.length ? choices('chips', 'Meal', ['', ...used], chosen, choose) : null
+// Only meals that have recipes get a button. Favorites is always there, and says how to fill it.
+function chips(recipes, chosen, choose) {
+  const used = [...CATEGORIES, 'Condiments'].filter(c => recipes.some(r => inTab(r, c)))
+  return recipes.length ? choices('chips', 'Meal', ['', 'Favorites', ...used], chosen, choose) : null
 }
 
 const lines = v => v.split('\n').map(s => s.trim()).filter(Boolean)
@@ -470,6 +473,7 @@ function resumeTile(recipes) {
 }
 
 let homeMeal = '', homeDish = ''
+const inDish = (r, dish) => dish === 'Favorites' ? r.favorite : r.dish === dish
 async function showHome() {
   document.title = 'Your Cookbook'
   listMeal = ''
@@ -477,7 +481,7 @@ async function showHome() {
   const cards = dragToSlide(el('div', { className: 'cards' }))
   function draw(fresh = false) {
     cards.classList.toggle('fresh', fresh)
-    const found = recipes.filter(r => (!homeMeal || r.category === homeMeal) && (!homeDish || r.dish === homeDish))
+    const found = recipes.filter(r => (!homeMeal || r.category === homeMeal) && (!homeDish || inDish(r, homeDish)))
     cards.replaceChildren(...found.map(r => el('a', { className: `card tint${r.id % 2}`, href: `#/recipe/${r.id}` }, el('div', { className: 'spot' }, picture(r)), el('strong', {}, recipeName(r.title)), facts(r))))
     if (!found.length) cards.append(el('a', { className: 'card tint0', href: '#/add' }, el('strong', {}, recipes.length ? 'Nothing here yet' : 'No recipes yet'), el('div', { className: 'facts', textContent: 'Add a recipe' })))
     cards.scrollLeft = 0
@@ -485,7 +489,7 @@ async function showHome() {
   // Only dish types that the chosen meal has, so no button leads to an empty page.
   const dishes = el('div', { className: 'dishes' })
   function drawDishes() {
-    const used = DISHES.filter(d => recipes.some(r => r.dish === d && (!homeMeal || r.category === homeMeal)))
+    const used = ['Favorites', ...DISHES].filter(d => recipes.some(r => inDish(r, d) && (!homeMeal || r.category === homeMeal)))
     if (!used.includes(homeDish)) homeDish = ''
     dishes.hidden = !used.length
     const inOrder = () => [...used].sort((a, b) => (b === homeDish) - (a === homeDish)) // the chosen dish goes first
@@ -511,23 +515,38 @@ function showAdd() {
 }
 
 let lastPick, listMeal = ''
-const surprisePool = (all, meal) => all.filter(r => r.category === meal && r.dish !== 'Sauce') // a sauce is not a meal
-async function surprise(meal) {
+// What is chosen on the Surprise me page: a list of names, or null for all. Leaving the page clears it, see render.
+let mood = { category: null, dish: null }
+const surprisePool = all => all.filter(r => r.dish !== 'Sauce' && Object.entries(mood).every(([kind, names]) => !names || names.includes(r[kind]))) // a sauce is not a meal
+async function surprise(pick) {
   document.title = 'Surprise me'
-  const all = await api('GET', 'recipes'), pool = surprisePool(all, meal)
-  if (!pool.length) return [bar('Surprise me', '#/'), el('p', { className: 'soft', textContent: 'What are you in the mood for?' }),
-    el('div', { className: 'moods' }, ['Breakfast', 'Lunch', 'Dinner', 'Snack'].map((m, i) => {
-      const n = surprisePool(all, m).length
-      return el('button', { className: `panel tint${(i + (i > 1)) % 2}`, disabled: !n, onclick() { location.hash = `#/surprise/${m}` } },
-        el('strong', { textContent: m }), el('span', { textContent: n ? `${n} recipe${n > 1 ? 's' : ''}` : 'No recipes yet' }))
-    }))]
-  const others = pool.length > 1 ? pool.filter(r => r.id !== lastPick) : pool
-  lastPick = others[Math.floor(Math.random() * others.length)].id
-  location.replace(`#/recipe/${lastPick}/surprise`) // replace, so the back button returns to the choice instead of picking again
+  const all = await api('GET', 'recipes')
+  if (pick) {
+    const pool = surprisePool(all), others = pool.length > 1 ? pool.filter(r => r.id !== lastPick) : pool
+    if (!pool.length) return location.replace('#/surprise')
+    lastPick = others[Math.floor(Math.random() * others.length)].id
+    return location.replace(`#/recipe/${lastPick}/surprise`) // replace, so the back button returns to the choice instead of picking again
+  }
+  const count = el('p', { className: 'soft', role: 'status' }), go = el('button', { className: 'main', onclick() { location.hash = '#/surprise/pick' } }, icon('shuffle'), 'Surprise me')
+  // With everything on, the first tap chooses only that one. More taps add or remove, and an empty choice means everything again.
+  const group = (className, label, kind, names) => el('div', { className, role: 'group', ariaLabel: label }, names.map(name => el('button', { textContent: name, disabled: !all.some(r => r[kind] === name && r.dish !== 'Sauce'), onclick() {
+    const now = mood[kind] ?? [], next = now.includes(name) ? now.filter(n => n !== name) : [...now, name]
+    mood[kind] = next.length ? next : null
+    show()
+  } })))
+  const groups = { category: group('moods', 'Meal', 'category', CATEGORIES), dish: group('kinds', 'Kind of dish', 'dish', DISHES.filter(d => d !== 'Sauce' && all.some(r => r.dish === d))) }
+  function show() {
+    for (const [kind, row] of Object.entries(groups)) for (const b of row.children) b.ariaPressed = String(!b.disabled && (!mood[kind] || mood[kind].includes(b.textContent)))
+    const n = surprisePool(all).length
+    count.textContent = n ? `${n} recipe${n > 1 ? 's' : ''} to pick from` : 'No recipes fit this choice'
+    go.disabled = !n
+  }
+  show()
+  return [bar('Surprise me', '#/'), el('p', { className: 'soft', textContent: 'Everything is on. Tap what you feel like to narrow it down.' }), groups.category, el('h2', { textContent: 'Kind of dish' }), groups.dish, count, el('div', { className: 'float' }, go)]
 }
 
 // Condiments is a tab for sauces of any meal, not a meal itself.
-const inTab = (r, tab) => tab === 'Condiments' ? r.dish === 'Sauce' : r.category === tab
+const inTab = (r, tab) => tab === 'Favorites' ? r.favorite : tab === 'Condiments' ? r.dish === 'Sauce' : r.category === tab
 async function showList() {
   document.title = 'Recipes'
   const recipes = await api('GET', 'recipes')
@@ -541,12 +560,12 @@ async function showList() {
     grid.replaceChildren(...found.map(r => el('li', {}, el('a', { href: `#/recipe/${r.id}` },
       picture(r), el('div', {}, el('strong', { textContent: r.title }), facts(r)),
       icon('next')))))
-    none.textContent = found.length ? '' : recipes.length ? 'No recipes match that search.' : 'No recipes yet.'
+    none.textContent = found.length ? '' : listMeal === 'Favorites' && !words.length ? 'No favorites yet. Open a recipe and tap the heart.' : recipes.length ? 'No recipes match that search.' : 'No recipes yet.'
   }
-  if (!recipes.some(r => inTab(r, listMeal))) listMeal = ''
+  if (listMeal !== 'Favorites' && !recipes.some(r => inTab(r, listMeal))) listMeal = ''
   draw()
   return [bar('All recipes', '#/'),
-    recipes.length ? el('div', { className: 'search' }, icon('search'), el('label', { className: 'hidden', htmlFor: 'search', textContent: 'Search by name or ingredient' }), search) : null, chips(recipes, listMeal, c => { listMeal = c; draw(true) }, recipes.some(r => inTab(r, 'Condiments')) ? ['Condiments'] : []), grid, none,
+    recipes.length ? el('div', { className: 'search' }, icon('search'), el('label', { className: 'hidden', htmlFor: 'search', textContent: 'Search by name or ingredient' }), search) : null, chips(recipes, listMeal, c => { listMeal = c; draw(true) }), grid, none,
     recipes.length ? null : el('a', { className: 'button main', href: '#/add', textContent: 'Add new recipe' })]
 }
 
@@ -599,6 +618,12 @@ async function showRecipe(id, picked) {
         this.disabled = true
         try { await api('DELETE', `recipes/${id}`); location.replace('#/recipes') } catch (e) { error.textContent = e.message; this.disabled = false; sure.close() }
       } })))
+  const heart = el('button', { className: 'heart', ariaLabel: 'Favorite', ariaPressed: String(r.favorite), async onclick() {
+    heart.disabled = true
+    error.textContent = ''
+    try { await api('PUT', `recipes/${id}/favorite`, { favorite: !r.favorite }); r.favorite = !r.favorite; heart.ariaPressed = String(r.favorite) } catch (e) { error.textContent = e.message }
+    heart.disabled = false
+  } }, icon('heart'))
   const shareNote = el('p', { className: 'status soft', role: 'status' })
   const share = el('button', { ariaPressed: String(!!r.shared), async onclick() {
     share.disabled = true
@@ -626,7 +651,7 @@ async function showRecipe(id, picked) {
   actions.prepend(actionError)
   const stat = (symbol, label, value) => value ? el('div', {}, icon(symbol), el('span', { className: 'hidden', textContent: label }), el('strong', { textContent: value })) : null
   return [el('article', { className: 'recipe' },
-    el('div', { className: `hero tint${r.id % 2}` }, back(picked ? '#/surprise' : cameFrom), el('h1', {}, recipeName(r.title)), picture(r),
+    el('div', { className: `hero tint${r.id % 2}` }, back(picked ? '#/surprise' : cameFrom), heart, el('h1', {}, recipeName(r.title)), picture(r),
       el('div', { className: 'stats' }, stat('clock', 'Time', r.time), stat('cutlery', 'Servings', servings(r).replace(/^[\d\s–-]+$/, 'Serves $&')), stat('tag', 'Meal', [r.category, r.dish].filter(Boolean).join(', ')), stat('person', 'Shared by', r.by))),
     el('div', { className: 'sheet' }, r.ingredients.length ? [el('h2', { textContent: `Ingredients (${r.ingredients.length})` }),
         el('ul', { className: 'ingredients' }, r.ingredients.map(i => el('li', {}, el('span', { textContent: i.replace(MISSING, '') }), MISSING.test(i) ? el('span', { className: 'gap', textContent: 'amount not given' }) : null)))] : null,
@@ -634,7 +659,7 @@ async function showRecipe(id, picked) {
       r.notes ? [el('h2', { textContent: 'Notes' }), el('p', { className: 'notes', textContent: r.notes })] : null,
       r.sourceUrl ? el('p', { className: 'row' }, el('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open the original' })) : null,
       r.by ? null : [el('div', { className: 'row' }, el('a', { className: 'button', href: `#/recipe/${id}/edit`, textContent: 'Edit' }), me.phone ? null : share, remove), shareNote], error, sure,
-      picked && surprisePool(all, r.category).length > 1 ? el('div', { className: 'float' }, el('a', { className: 'button', href: `#/surprise/${r.category}` }, icon('shuffle'), 'Pick another')) : null)), actions]
+      picked && surprisePool(all).length > 1 ? el('div', { className: 'float' }, el('a', { className: 'button', href: '#/surprise/pick' }, icon('shuffle'), 'Pick another')) : null)), actions]
 }
 
 // <match> app.test.js runs this part on its own.
@@ -934,6 +959,7 @@ async function render() {
   const [, page, id, action] = location.hash.split('/')
   if (['', undefined, 'recipes', 'shopping'].includes(page)) cameFrom = location.hash || '#/'
   if (page === 'recipe' && action !== 'cook') recipeHash = location.hash
+  if (!['surprise', 'recipe'].includes(page)) mood = { category: null, dish: null }
   if (action !== 'cook') awake?.release()
   let view
   try {

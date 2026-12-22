@@ -185,7 +185,7 @@
     .card { flex: 1 0 17rem; max-width: 28rem }
     .recipe { display: grid; grid-template-columns: 24rem 1fr; gap: 1.5rem; align-items: start; margin: 0 }
     .hero { position: sticky; top: 1.25rem; border-radius: 2.5rem; padding: 1.5rem 1.5rem 3rem }
-    .hero .back { position: absolute; top: 1.5rem; left: 1.5rem }
+    .hero .back { position: absolute; top: 1.5rem; left: 1.5rem } .heart { position: absolute; top: 1.5rem; right: 1.5rem }
     .sheet { margin: 0; border-radius: 2.5rem; padding: 2.5rem }
   }
 
@@ -213,8 +213,15 @@
 
     /* Cards and lists arrive one after the other, also after choosing a meal or dish. Not while typing a search. */
     @keyframes rise { from { opacity: 0; translate: 0 1rem } }
-    @keyframes slide { from { opacity: 0; translate: 2rem 0 } }
+    @keyframes slide { from { opacity: 0; translate: 2rem 0 } 0%, 99% { scroll-snap-align: none } } /* no snapping to cards that are still moving */
     :is([data-go=start], [data-go=tab]) .card, .fresh .card { animation: slide .4s var(--out) backwards var(--wait, 0s) }
+    /* On a phone the front card is a bit bigger. Its size follows the sliding: full size at the left edge, normal one card further. */
+    @supports (animation-timeline: view(inline)) { @media (max-width: 43.99rem) {
+      .cards { --step: calc(min(54vw, 17rem) + 1.75rem); padding-right: max(3.75rem, 100% - var(--step) + 3rem); padding-top: 1.5rem; margin-top: -.5rem } /* room for the last card to come to the front */
+      .card { transform-origin: left; animation: front linear both; animation-timeline: view(inline); animation-range: exit calc(-1 * var(--step)) exit var(--step) }
+      :is([data-go=start], [data-go=tab]) .card, .fresh .card { animation: slide .4s var(--out) backwards var(--wait, 0s), front linear both; animation-timeline: auto, view(inline); animation-range: normal, exit calc(-1 * var(--step)) exit var(--step) }
+    } }
+    @keyframes front { 50% { scale: 1.08 } }
     :is([data-go=start], [data-go=tab]) :is(.list li, .shopping section, .panel, .empty, .resume), [data-go=back] .resume, .fresh li, .login, .code { animation: rise .35s var(--out) backwards var(--wait, 0s) }
     :is(.card, .list li, section, .panel, .stats div):nth-child(2) { --wait: 40ms } :is(.card, .list li, section, .panel, .stats div):nth-child(3) { --wait: 75ms } :is(.card, .list li, section, .panel, .stats div):nth-child(4) { --wait: 105ms } :is(.card, .list li, section):nth-child(n+5) { --wait: 130ms }
 

@@ -1,0 +1,8 @@
+{
+  "name": "Cookbook",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ebebeb",
+  "theme_color": "#ebebeb",
+  "icons": [{ "src": "/icon.png", "sizes": "512x512", "type": "image/png" }]
+}

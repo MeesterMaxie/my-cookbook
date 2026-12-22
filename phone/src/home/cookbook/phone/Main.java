@@ -1,0 +1,148 @@
+package home.cookbook.phone;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Base64;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.WindowManager;
+import android.webkit.*;
+import android.widget.*;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+/** Shows the cookbook that runs inside this app. */
+public class Main extends Activity {
+  private static Kitchen kitchen; // outlives this screen, so an import goes on when Android rebuilds it
+  private WebView web;
+  private boolean starting;
+  private long left; // when this screen was last put away
+  private ValueCallback<Uri[]> picking;
+
+  @Override protected void onResume() {
+    super.onResume();
+    // Android may stop the cookbook while another app is in front.
+    // A new version waits until the app was away for a while, so choosing a photo or file never interrupts anything.
+    boolean renew = left > 0 && SystemClock.elapsedRealtime() - left > 5 * 60 * 1000 && kitchen != null && kitchen.outdated();
+    if (web == null || kitchen == null || !kitchen.running() || renew) start(renew);
+  }
+
+
+  private void start(boolean renew) {
+    if (starting) return;
+    starting = true;
+    String page = web == null || web.getUrl() == null ? "" : String.valueOf(Uri.parse(web.getUrl()).getEncodedFragment());
+    if (kitchen == null) message("Getting your cookbook ready…");
+    new Thread(() -> {
+      try {
+        if (renew) kitchen.stop();
+        if (kitchen == null || !kitchen.running()) kitchen = new Kitchen(getApplicationContext());
+        runOnUiThread(() -> { starting = false; if (!isDestroyed()) open(page); });
+      } catch (Exception e) {
+        Log.e("Cookbook", "Could not start", e);
+        runOnUiThread(() -> { starting = false; message("The cookbook could not start.\n\n" + e.getMessage()); });
+      }
+    }).start();
+  }
+
+  private String address() { return "http://127.0.0.1:" + kitchen.port; }
+  private boolean ours(Uri to) { return ("127.0.0.1:" + kitchen.port).equals(to.getAuthority()); }
+
+  private void open(String page) {
+    WebView old = web;
+    web = new WebView(this);
+    web.setBackgroundColor(getColor(R.color.ground));
+    web.getSettings().setJavaScriptEnabled(true);
+    web.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> done, FileChooserParams params) {
+        if (picking != null) picking.onReceiveValue(null);
+        picking = done;
+        boolean backup = String.join(",", params.getAcceptTypes()).contains("json"); // phones do not agree on the type of a json file
+        Intent pick = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(backup ? "*/*" : "image/*")
+          .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+        try { startActivityForResult(pick, 1); } catch (ActivityNotFoundException e) { picking = null; return false; }
+        return true;
+      }
+    });
+    // The only download is the backup. The person chooses where it goes.
+    web.setDownloadListener((url, agent, disposition, type, length) -> {
+      if (!ours(Uri.parse(url))) return;
+      Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, URLUtil.guessFileName(url, disposition, type));
+      try { startActivityForResult(save, 2); } catch (ActivityNotFoundException e) { say("This phone has no app to save files with."); }
+    });
+    web.setWebViewClient(new WebViewClient() {
+      // Links to other sites, such as "Open the original", open in the browser or their own app.
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+        Uri to = request.getUrl();
+        if (ours(to)) return false;
+        if ("http".equals(to.getScheme()) || "https".equals(to.getScheme()))
+          try { startActivity(new Intent(Intent.ACTION_VIEW, to)); } catch (ActivityNotFoundException e) { }
+        return true;
+      }
+      @Override public void onReceivedHttpAuthRequest(WebView v, HttpAuthHandler handler, String host, String realm) {
+        if ("127.0.0.1".equals(host) && handler.useHttpAuthUsernamePassword()) handler.proceed("cookbook", kitchen.passcode); else handler.cancel();
+      }
+      @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { keepScreenOn(url.endsWith("/cook")); }
+      @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) { if (v == web) open(""); return true; }
+    });
+    setContentView(web);
+    if (old != null) old.destroy();
+    web.loadUrl(address() + "/" + (page.isEmpty() || page.equals("null") ? "" : "#" + page));
+  }
+
+  private void message(String words) {
+    TextView view = new TextView(this);
+    view.setText(words);
+    view.setTextSize(18);
+    view.setTextColor(0xff191919);
+    view.setGravity(Gravity.CENTER);
+    view.setPadding(64, 64, 64, 64);
+    setContentView(view);
+  }
+
+  private void say(String words) { Toast.makeText(this, words, Toast.LENGTH_LONG).show(); }
+
+  private void keepScreenOn(boolean on) {
+    if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+  }
+
+  private void saveBackup(Uri to) {
+    new Thread(() -> {
+      String result = "Backup saved.";
+      try {
+        HttpURLConnection from = (HttpURLConnection) new URL(address() + "/api/backup").openConnection();
+        from.setRequestProperty("Authorization", "Basic " + Base64.encodeToString(("cookbook:" + kitchen.passcode).getBytes("UTF-8"), Base64.NO_WRAP));
+        try (InputStream in = from.getInputStream(); OutputStream out = getContentResolver().openOutputStream(to, "wt")) {
+          byte[] buffer = new byte[1 << 16];
+          for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+        }
+      } catch (Exception e) { Log.e("Cookbook", "Backup", e); result = "The backup could not be saved. Try another place."; }
+      String words = result;
+      runOnUiThread(() -> say(words));
+    }).start();
+  }
+
+  @Override protected void onActivityResult(int request, int result, Intent data) {
+    if (request == 2) { if (result == RESULT_OK && data != null && data.getData() != null) saveBackup(data.getData()); return; }
+    if (picking == null) return;
+    Uri[] files = null;
+    if (result == RESULT_OK && data != null) {
+      ClipData many = data.getClipData();
+      if (many != null) { files = new Uri[many.getItemCount()]; for (int i = 0; i < files.length; i++) files[i] = many.getItemAt(i).getUri(); }
+      else if (data.getData() != null) files = new Uri[] { data.getData() };
+    }
+    picking.onReceiveValue(files);
+    picking = null;
+  }
+
+  @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+  @Override protected void onPause() { super.onPause(); left = SystemClock.elapsedRealtime(); CookieManager.getInstance().flush(); }
+}

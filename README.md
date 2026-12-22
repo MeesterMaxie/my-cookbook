@@ -1,0 +1,40 @@
+# Recipes
+
+A private recipe collection. Paste a link to a recipe website or a TikTok, Instagram or YouTube video and Claude turns it into a recipe you check and save.
+
+## Start
+
+1. Copy `.env.example` to `.env`. Add a Claude API key from https://platform.claude.com.
+2. Run `npm install` once, then `npm start`.
+3. Open http://localhost:4321.
+
+For family on the same Wi-Fi, set `PASSCODE` in `.env` and restart. The app prints the address to open on a phone. Any user name works with the passcode. On Android, install `Cookbook.apk` and fill in that address and the passcode (`android/build.sh` builds it again; keep `android/cookbook.keystore`, `keystore.pass` and `update.key`, updates need them; they are not on GitHub). On an iPhone, use Share > Add to Home Screen; on a Mac, use File > Add to Dock in Safari. Do not open this port to the internet: the connection is not encrypted.
+
+## On the phone alone
+
+`My Cookbook.apk` is the whole cookbook inside an Android app (Android 8.1 or newer, 64-bit). It needs no Mac: recipes stay on that phone, and the AI key is filled in on its account page. `phone/build.sh` builds it from the same files as the Mac version. `phone/parts` holds node, python and `yt-dlp` for Android from https://packages.termux.dev. If video links stop working, it needs a newer `yt-dlp` there and a new build. It does not listen to speech in videos.
+
+### Updates
+
+`phone/publish.sh "What changed"` tests the cookbook, signs it with `android/update.key` and sends it to GitHub as `phone/update.json`. The app looks there when it starts and every hour, checks the signature, tries the new version out next to the running one, and uses it the next time it is opened after being away for five minutes. Changes to `phone/src`, `phone/res`, `phone/parts` or the packages need a new APK.
+
+Move recipes with account page > Save a backup, then Put a backup back on the phone.
+
+## Accounts
+
+The first person to open the app makes the first account, which also gets every recipe saved before. That account can invite others: person icon > Make an invitation code. Recipes and shopping lists are private; a shared recipe can be seen, but not changed, by everyone with an account.
+
+Forgotten password: run `npm run reset-password -- Name` on the Mac.
+
+## Needs
+
+- Node 24, `ffmpeg` and a current `yt-dlp`. If links stop working, update `yt-dlp` first: `/opt/homebrew/bin/python3.14 -m pip install -U --break-system-packages "yt-dlp[default]"`
+- Optional, to understand speech: `whisper-cli` and the model `ggml-small.bin` in `models/`, from https://huggingface.co/ggerganov/whisper.cpp
+
+## Backup
+
+Account page > Save a backup puts your recipes and photos in one file, without the shopping list. On the Mac, everything is also in `data/recipes.db`. Copy that file while the app is stopped.
+
+## Test
+
+`npm test`

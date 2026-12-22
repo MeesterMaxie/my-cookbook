@@ -1,0 +1,13 @@
+{
+  "name": "recipe-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "reset-password": "node server.js reset-password",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0"
+  }
+}

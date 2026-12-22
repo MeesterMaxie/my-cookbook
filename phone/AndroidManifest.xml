@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="home.cookbook.phone">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- The cookbook runs inside this app and is shown over plain http from this phone itself, hence usesCleartextTraffic.
+       extractNativeLibs: node and python are programs, so they have to be real files. -->
+  <application android:label="My Cookbook" android:icon="@mipmap/icon" android:theme="@style/App" android:usesCleartextTraffic="true" android:extractNativeLibs="true" android:allowBackup="false">
+    <activity android:name="home.cookbook.phone.Main" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

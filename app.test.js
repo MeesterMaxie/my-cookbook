@@ -1,0 +1,278 @@
+import assert from 'node:assert/strict'
+import { generateKeyPairSync, sign } from 'node:crypto'
+import { once } from 'node:events'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { test } from 'node:test'
+import { checkUrl, isVideo, publicLookup, readPage, squareAround } from './importer.js'
+import { toMetric } from './metric.js'
+import { update } from './phone/phone.js'
+import { createApp, resetPassword } from './server.js'
+
+const recipe = { title: ' Soup ', category: 'Dinner', dish: 'Soup', servings: '2', time: '', ingredients: ['1 leek', 'salt (amount not given)'], steps: ['Boil.'], notes: '', sourceUrl: '', image: Buffer.from('jpg').toString('base64') }
+
+async function start(t, options = {}) {
+  const app = createApp({ dbPath: ':memory:', ...options })
+  await new Promise(r => app.listen(0, '127.0.0.1', r))
+  t.after(() => app.close())
+  const base = `http://127.0.0.1:${app.address().port}`
+  const as = (cookie = '') => (method, path, body, headers = { 'content-type': 'application/json' }) => fetch(base + path, { method, headers: { cookie, ...headers }, body: body && JSON.stringify(body) })
+  const enter = async (path, body) => as((await as()('POST', path, body)).headers.get('set-cookie')?.split(';')[0])
+  return Object.assign(options.passcode || options.empty ? as() : await enter('/api/signup', { name: 'Ann', password: 'test-password-1' }), { guest: as(), enter })
+}
+
+test('only real web addresses are opened, and never the home network', async () => {
+  for (const ok of ['https://www.tiktok.com/@a/video/1', 'https://www.example.com/recipes/cake']) checkUrl(ok)
+  for (const bad of ['http://127.0.0.1:4321/', 'http://2130706433/', 'http://[::1]/', 'file:///etc/passwd', '--exec=x', ''])
+    assert.throws(() => checkUrl(bad), /link does not work/)
+  await assert.rejects(new Promise((ok, no) => publicLookup('localhost', {}, e => e ? no(e) : ok())), /private address/)
+  assert.ok(isVideo('https://vm.tiktok.com/x') && isVideo('https://youtu.be/x'))
+  assert.ok(!isVideo('https://eviltiktok.com/') && !isVideo('https://tiktok.com.evil.io/'))
+})
+
+test('a web page is cut down to its recipe', () => {
+  const data = { '@graph': [{ '@type': ['Recipe'], name: 'Soup', image: { url: '/soup.jpg?a=1&amp;b=2' }, recipeIngredient: ['1 leek'], recipeInstructions: [{ '@type': 'HowToSection', name: 'Base', itemListElement: [{ text: 'Boil.' }] }], review: 'LONG REVIEW' }] }
+  const full = readPage(`<p>My life story</p><script type="application/ld+json">${JSON.stringify(data)}</script>`, 'https://a.com/x')
+  assert.match(full.content, /1 leek.*Boil\./)
+  assert.doesNotMatch(full.content, /life story|REVIEW/)
+  assert.deepEqual(full.images, ['https://a.com/soup.jpg?a=1&b=2'])
+  // Without complete data the readable text is used, and broken data is no problem.
+  const plain = readPage('<script type="application/ld+json">{oops</script><nav>Menu</nav><h1>Soup</h1><li>1&nbsp;leek</li><script>track()</script>' + 'x'.repeat(50_000), 'https://a.com/x')
+  assert.match(plain.content, /^Soup\n1 leek/)
+  assert.equal(plain.content.length, 30_000)
+})
+
+test('a photo is cut to a square around the dish, inside the picture', () => {
+  const near = (box, x, y, size) => [box.x - x, box.y - y, box.size - size].forEach(d => assert.ok(Math.abs(d) < .002, JSON.stringify(box)))
+  near(squareAround({ left: 400, top: 200, right: 600, bottom: 500 }, .5), .394, .138, .212)
+  near(squareAround({ left: 900, top: 800, right: 1000, bottom: 1000 }, .5), .894, .788, .106)
+  near(squareAround({ left: 0, top: 0, right: 1000, bottom: 1000 }, .5), .25, 0, .5)
+  assert.equal(squareAround({ left: 500, top: 500, right: 500, bottom: 500 }, .5), null)
+})
+
+test('a recipe can be saved, changed and deleted', async t => {
+  const call = await start(t)
+  const { id } = await (await call('POST', '/api/recipes', recipe)).json()
+  assert.equal(await (await call('GET', `/api/recipes/${id}/image`)).text(), 'jpg')
+  assert.equal((await call('PUT', `/api/recipes/${id}`, { ...recipe, title: 'Stew', image: '' })).status, 200)
+  const [saved] = await (await call('GET', '/api/recipes')).json()
+  assert.equal(saved.title, 'Stew')
+  assert.equal(saved.category, 'Dinner')
+  assert.equal(saved.dish, 'Soup')
+  assert.equal(saved.imageSize, 3, 'editing keeps the picture')
+  await call('PUT', `/api/recipes/${id}`, { ...recipe, image: Buffer.from('new').toString('base64') })
+  assert.equal(await (await call('GET', `/api/recipes/${id}/image`)).text(), 'new')
+  assert.equal((await call('DELETE', `/api/recipes/${id}`)).status, 200)
+  assert.equal((await call('PUT', `/api/recipes/${id}`, recipe)).status, 404)
+})
+
+test('a recipe goes on the shopping list once and can be ticked off', async t => {
+  const call = await start(t)
+  const list = async () => (await call('GET', '/api/shopping')).json()
+  const { id } = await (await call('POST', '/api/recipes', recipe)).json()
+  const other = (await (await call('POST', '/api/recipes', { ...recipe, title: 'Stew' })).json()).id
+  for (const recipeId of [id, id, other]) assert.equal((await call('POST', '/api/shopping', { recipeId })).status, 201)
+  assert.deepEqual((await list()).map(i => [i.title, i.item, i.done]), [['Soup', '1 leek', false], ['Soup', 'salt', false], ['Stew', '1 leek', false], ['Stew', 'salt', false]])
+  const [leek] = await list()
+  await call('PUT', `/api/shopping/${leek.id}`, { done: true })
+  assert.equal((await list())[0].done, true)
+  await call('DELETE', '/api/shopping/done')
+  assert.equal((await list()).length, 3)
+  await call('DELETE', `/api/recipes/${id}`)
+  assert.equal((await list()).length, 3, 'deleting a recipe keeps its shopping')
+  await call('DELETE', `/api/shopping/recipe/${other}`)
+  assert.deepEqual((await list()).map(i => i.title), ['Soup'])
+  for (const recipeId of [999, 'x', undefined]) assert.equal((await call('POST', '/api/shopping', { recipeId })).status, 404)
+})
+
+test('bad recipes and non-JSON posts are refused', async t => {
+  const call = await start(t)
+  for (const bad of [{ ...recipe, title: ' ' }, { ...recipe, steps: 'Boil' }, { ...recipe, category: 'Brunch' }, { ...recipe, dish: 'Gravel' }, { ...recipe, sourceUrl: 'javascript:alert(1)' }])
+    assert.equal((await call('POST', '/api/recipes', bad)).status, 400)
+  assert.equal((await call('POST', '/api/recipes', recipe, { 'content-type': 'text/plain' })).status, 400)
+  assert.deepEqual(await (await call('GET', '/api/recipes')).json(), [])
+})
+
+test('the passcode protects every page', async t => {
+  const call = await start(t, { passcode: 'le:ek' })
+  const as = code => ({ authorization: 'Basic ' + Buffer.from('mum:' + code).toString('base64') })
+  assert.equal((await call('GET', '/')).status, 401)
+  assert.equal((await call('GET', '/api/recipes', undefined, as('wrong'))).status, 401)
+  assert.equal((await call('GET', '/api/me', undefined, as('le:ek'))).status, 200)
+})
+
+test('nothing works without logging in', async t => {
+  const call = await start(t)
+  const { id } = await (await call('POST', '/api/recipes', recipe)).json()
+  for (const [method, path] of [['GET', '/api/recipes'], ['GET', `/api/recipes/${id}/image`], ['DELETE', `/api/recipes/${id}`], ['GET', '/api/shopping'], ['POST', '/api/import'], ['POST', '/api/photos'], ['POST', '/api/invites']])
+    assert.equal((await call.guest(method, path, method === 'POST' ? {} : undefined)).status, 401, path)
+  await call('POST', '/api/logout', {})
+  assert.equal((await call('GET', '/api/recipes')).status, 401, 'an old cookie stops working after logging out')
+})
+
+test('people see their own recipes and shared ones, and change only their own', async t => {
+  const ann = await start(t)
+  const { code } = await (await ann('POST', '/api/invites', {})).json()
+  const bo = await ann.enter('/api/signup', { name: 'Bo', password: 'test-password-2', code: code.toLowerCase() })
+  const { id } = await (await ann('POST', '/api/recipes', recipe)).json()
+  const seen = async who => (await (await who('GET', '/api/recipes')).json()).map(r => [r.title, r.by])
+  assert.deepEqual(await seen(bo), [])
+  assert.equal((await bo('GET', `/api/recipes/${id}/image`)).status, 404)
+  assert.equal((await bo('POST', '/api/shopping', { recipeId: id })).status, 404)
+  await ann('PUT', `/api/recipes/${id}/shared`, { shared: true })
+  assert.deepEqual(await seen(bo), [['Soup', 'Ann']])
+  assert.deepEqual(await seen(ann), [['Soup', '']])
+  assert.equal((await bo('GET', `/api/recipes/${id}/image`)).status, 200)
+  for (const [method, path, body] of [['PUT', `/api/recipes/${id}`, { ...recipe, title: 'Hacked' }], ['PUT', `/api/recipes/${id}/shared`, { shared: false }], ['DELETE', `/api/recipes/${id}`]])
+    assert.equal((await bo(method, path, body)).status, 404)
+  assert.equal(await (await ann('GET', `/api/recipes/${id}/image`)).text(), 'jpg')
+  // Shopping lists are separate.
+  await bo('POST', '/api/shopping', { recipeId: id })
+  const [item] = await (await bo('GET', '/api/shopping')).json()
+  assert.deepEqual(await (await ann('GET', '/api/shopping')).json(), [])
+  assert.equal((await ann('PUT', `/api/shopping/${item.id}`, { done: true })).status, 404)
+  await ann('DELETE', `/api/shopping/recipe/${id}`)
+  assert.equal((await (await bo('GET', '/api/shopping')).json()).length, 2)
+})
+
+test('accounts need an invitation and the right password', async t => {
+  const ann = await start(t)
+  const join = (name, code, password = 'test-password-2') => ann.guest('POST', '/api/signup', { name, password, code })
+  assert.equal((await join('Bo')).status, 400, 'no code')
+  const { code } = await (await ann('POST', '/api/invites', {})).json()
+  assert.equal((await join('Bo', code, 'short')).status, 400)
+  assert.equal((await join('ANN', code)).status, 400, 'name taken')
+  assert.equal((await join('Bo', code)).status, 201)
+  assert.equal((await join('Cy', code)).status, 400, 'a code works once')
+  const bo = await ann.enter('/api/login', { name: 'bo', password: 'test-password-2' })
+  assert.equal((await bo('POST', '/api/invites', {})).status, 403)
+  const phone = await ann.enter('/api/login', { name: 'Bo', password: 'test-password-2' })
+  assert.equal((await bo('PUT', '/api/password', { current: 'wrong', password: 'test-password-3' })).status, 400)
+  assert.equal((await bo('PUT', '/api/password', { current: 'test-password-2', password: 'test-password-3' })).status, 200)
+  assert.equal((await bo('GET', '/api/recipes')).status, 200)
+  assert.equal((await phone('GET', '/api/recipes')).status, 401, 'other devices are logged out')
+  const login = password => ann.guest('POST', '/api/login', { name: 'Bo', password })
+  assert.equal((await login('test-password-2')).status, 400)
+  for (let i = 0; i < 9; i++) await login('wrong')
+  assert.match((await (await login('test-password-3')).json()).error, /Too many/)
+})
+
+test('recipes from before there were accounts go to the first one', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'cookbook-'))
+  t.after(() => rmSync(dir, { recursive: true }))
+  const dbPath = join(dir, 'recipes.db')
+  const old = new DatabaseSync(dbPath)
+  old.exec('CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, image BLOB, created TEXT DEFAULT CURRENT_TIMESTAMP)')
+  old.prepare('INSERT INTO recipes (data) VALUES (?)').run(JSON.stringify(recipe))
+  old.close()
+  const call = await start(t, { dbPath })
+  assert.equal((await (await call('GET', '/api/recipes')).json()).length, 1)
+  assert.deepEqual(await resetPassword(dbPath, 'Zoe'), { names: ['Ann'] })
+  const { password } = await resetPassword(dbPath, 'ann')
+  assert.equal((await call('GET', '/api/recipes')).status, 401)
+  assert.equal((await call.guest('POST', '/api/login', { name: 'Ann', password })).status, 200)
+})
+
+test('import passes links, text and pictures on', async t => {
+  const imp = { fromUrl: async (u, version) => ({ got: u + version }), fromText: async x => ({ got: x }), fromImages: async i => ({ got: i.length }) }
+  const call = await start(t, { imp })
+  const got = async body => (await (await call('POST', '/api/import', body)).json()).got
+  assert.equal(await got({ url: 'https://youtu.be/x' }), 'https://youtu.be/x')
+  assert.equal(await got({ url: 'https://a.com/cake ', version: 'Vegan' }), 'https://a.com/cake Vegan')
+  assert.equal(await got({ text: 'Leek soup' }), 'Leek soup')
+  assert.equal(await got({ images: ['a', 'b'] }), 2)
+  assert.equal((await call('POST', '/api/import', {})).status, 400)
+})
+
+test('ingredients are matched to the step that first uses them', () => {
+  const [, code] = readFileSync(new URL('index.html', import.meta.url), 'utf8').match(/\/\/ <match>.*\n([\s\S]*?)\/\/ <\/match>/)
+  const perStep = new Function(code + '; return perStep')()
+  assert.deepEqual(perStep(['120 g unsalted butter', '10 g butter, for greasing', '180 g chocolate', '4 eggs (2 whole eggs and 2 egg yolks)', '40 g caster sugar', '3 tbsp flour', 'Icing sugar, for dusting'], [
+    'Melt the 120 g butter and the chocolate in a bowl.', 'Grease 6 ramekins with the 10 g butter.', 'Whisk together the sugar, 2 eggs and 2 egg yolks.',
+    'Fold the flour through the egg mixture.', 'Mix the melted butter, sugar and chocolate.', 'Bake for 10 minutes.', 'Dust with icing sugar.']), [
+    ['120 g unsalted butter', '180 g chocolate'], ['10 g butter, for greasing'], ['4 eggs (2 whole eggs and 2 egg yolks)', '40 g caster sugar'], ['3 tbsp flour'], [], [], ['Icing sugar, for dusting']])
+  assert.deepEqual(perStep(['2,5 dl melk', '3 tomatoes', 'salt and pepper', '1 onion'], ['Add the tomato, onions, salt and melk.']), [['2,5 dl melk', '3 tomatoes', 'salt and pepper', '1 onion']])
+})
+
+test('cups and other American measures become metric', () => {
+  for (const [from, to] of [
+    ['2 cups all-purpose flour', '250 g all-purpose flour'], ['1 1/2 cups (packed) brown sugar', '300 g (packed) brown sugar'], ['1½ cups whole milk', '360 ml whole milk'],
+    ['1/4 cup of olive oil', '60 ml olive oil'], ['½ cup (115g) cold unsalted butter', '115g cold unsalted butter'], ['115 g (½ cup) butter', '115 g butter'], ['1 cup / 240 ml water', '240 ml water'],
+    ['2-3 cups spinach', '60-90 g spinach'], ['1 to 2 cups chicken stock', '240-480 ml chicken stock'], ['1 cup buttermilk', '240 ml buttermilk'], ['1 cup milk chocolate chips', '170 g milk chocolate chips'],
+    ['1 cup peanut butter', '250 g peanut butter'], ['Flour, 2 cups', 'Flour, 250 g'], ['1 cup + 2 tbsp flour', '125 g + 2 tbsp flour'], ['6 cups water', '1.44 l water'], ['1 cup dragon scales', '240 ml dragon scales'],
+    ['1 (14-ounce) can tomatoes', '1 (400 g) can tomatoes'], ['1.5 lbs ground beef', '680 g ground beef'], ['2 sticks butter', '225 g butter'], ['4 cinnamon sticks', '4 cinnamon sticks'], ['2 celery sticks', '2 celery sticks'],
+    ['Grease four 6 oz ramekins.', 'Grease four 180 ml ramekins.'], ['Bake at 350°F for 10 minutes.', 'Bake at 180°C for 10 minutes.'], ['Heat to 450°F (230°C).', 'Heat to 230°C.'], ['Heat to 230°C (450°F).', 'Heat to 230°C.'], ['Cook the chicken to 165 °F.', 'Cook the chicken to 74°C.'],
+    ['1 and 3/4 cups flour', '220 g flour'], ['1-1/2 cups flour', '190 g flour'], ['1/2-3/4 cup water', '120-180 ml water'], ['Fold in 3/4 cup of the walnuts.', 'Fold in 90 g of the walnuts.'], ['1 cup room temperature butter', '225 g room temperature butter'],
+    ['a 9x5 inch loaf pan', 'a 23x13 cm loaf pan'], ['an 8-inch tin', 'an 20 cm tin'], ['12mm (1/2 inch) of water', '12mm of water'], ['Roll out to 1/4 inch.', 'Roll out to 0.5 cm.'], ['a 9 inch (23 cm) pan', 'a 23 cm pan'],
+    ['Add 1 cup flour and 1/2 cup sugar.', 'Add 125 g flour and 100 g sugar.'], ['Fill 12 cupcake cases', 'Fill 12 cupcake cases'], ['2 tbsp sugar', '2 tbsp sugar'], ['200 g flour', '200 g flour'], ['3 eggs', '3 eggs'],
+  ]) assert.equal(toMetric(from), to)
+})
+
+test('a backup can be put back, and twice does no harm', async t => {
+  const call = await start(t)
+  await call('POST', '/api/recipes', recipe)
+  const backup = await (await call('GET', '/api/backup')).json()
+  assert.equal(backup.recipes[0].image, recipe.image)
+  const other = await call.enter('/api/signup', { name: 'Bob', password: 'test-password-2', code: (await (await call('POST', '/api/invites', {})).json()).code })
+  assert.equal((await (await other('GET', '/api/backup')).json()).recipes.length, 0)
+  assert.deepEqual(await (await other('POST', '/api/restore', backup)).json(), { added: 1, skipped: 0 })
+  assert.deepEqual(await (await other('POST', '/api/restore', backup)).json(), { added: 0, skipped: 1 })
+  assert.equal((await (await other('GET', '/api/recipes')).json())[0].title, 'Soup')
+  // The same recipe with a better name and photo is renewed, and keeps the notes made here.
+  const { id } = (await (await other('GET', '/api/recipes')).json())[0]
+  await other('PUT', `/api/recipes/${id}`, { ...recipe, notes: 'Mine' })
+  const photo = Buffer.from('new photo').toString('base64')
+  assert.deepEqual(await (await other('POST', '/api/restore', { cookbook: 1, recipes: [{ ...recipe, title: 'Plain soup', dish: 'Sandwiches', notes: 'Old', image: photo }] })).json(), { added: 0, skipped: 1 })
+  const [renewed] = (await (await other('GET', '/api/backup')).json()).recipes
+  assert.deepEqual([renewed.title, renewed.dish, renewed.notes, renewed.image], ['Plain soup', 'Sandwiches', 'Mine', photo])
+  // One bad recipe means that nothing is added.
+  assert.equal((await other('POST', '/api/restore', { cookbook: 1, recipes: [{ ...recipe, title: 'New' }, { title: 'Bad' }] })).status, 400)
+  assert.equal((await (await other('GET', '/api/recipes')).json()).length, 1)
+  assert.equal((await call.guest('GET', '/api/backup')).status, 401)
+  assert.equal((await call('PUT', '/api/key', { key: 'sk-ant-x' })).status, 404)
+})
+
+test('on the phone there is no login, but other apps are kept out', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'phone-')), before = process.env.ANTHROPIC_API_KEY
+  t.after(() => { rmSync(dir, { recursive: true }); if (before === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = before })
+  const call = await start(t, { dbPath: join(dir, 'r.db'), phone: true, passcode: 'secret' })
+  assert.equal((await call('GET', '/api/recipes')).status, 401)
+  const headers = { 'content-type': 'application/json', authorization: 'Basic ' + btoa('cookbook:secret') }
+  assert.equal((await call('POST', '/api/recipes', recipe, headers)).status, 201)
+  assert.equal((await call('PUT', '/api/key', { key: 'nonsense' }, headers)).status, 400)
+  assert.equal((await call('PUT', '/api/key', { key: ' sk-ant-test_1 ' }, headers)).status, 200)
+  assert.equal(readFileSync(join(dir, 'ai-key'), 'utf8'), 'sk-ant-test_1')
+  const me = await (await call('GET', '/api/me', undefined, headers)).json()
+  assert.deepEqual(me.user, { name: 'You', owner: true, phone: true, key: true, version: '' })
+})
+
+test('the phone takes only newer, signed updates that start', async t => {
+  const home = mkdtempSync(join(tmpdir(), 'home-')), { privateKey, publicKey } = generateKeyPairSync('ed25519')
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  cpSync(join(import.meta.dirname, 'phone/phone.js'), join(home, 'phone.js'))
+  writeFileSync(join(home, 'package.json'), '{"type":"module"}')
+  writeFileSync(join(home, 'version.txt'), '20260101000000')
+  writeFileSync(join(home, 'update.pub'), publicKey.export({ type: 'spki', format: 'pem' }))
+  symlinkSync(join(import.meta.dirname, 'node_modules'), join(home, 'node_modules'))
+  const files = Object.fromEntries(['server.js', 'importer.js', 'metric.js', 'index.html'].map(f => [f, readFileSync(join(import.meta.dirname, f), 'base64')]))
+  const pack = (version, files) => { const content = JSON.stringify({ version, files }); return { content, signature: sign(null, Buffer.from(content), privateKey).toString('base64') } }
+  let offer
+  const github = createServer((req, res) => res.end(JSON.stringify(offer))).listen(0, '127.0.0.1')
+  await once(github, 'listening')
+  t.after(() => github.close())
+  const get = o => { offer = o; return update(home, `http://127.0.0.1:${github.address().port}/`) }
+  const current = () => existsSync(join(home, 'updates/current')) && readFileSync(join(home, 'updates/current'), 'utf8')
+
+  assert.equal(await get(pack('20250101000000', files)), '')
+  const good = pack('20260202000000', files)
+  await assert.rejects(get({ ...good, content: good.content.replace('20260202', '20270202') }), /not signed/)
+  await assert.rejects(get(pack('20260202000000', { '../phone.js': '' })), /not valid/)
+  await assert.rejects(get(pack('20260202000000', { ...files, 'server.js': Buffer.from('broken(').toString('base64') })), /does not start/)
+  assert.equal(current(), false)
+  assert.equal(await get(good), '20260202000000')
+  assert.equal(current(), '20260202000000')
+  assert.equal(await get(good), '')
+})

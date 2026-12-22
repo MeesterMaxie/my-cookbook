@@ -1,0 +1,15 @@
+node_modules/
+data/
+models/
+.env
+# Private, or too large
+.claude/
+.DS_Store
+android/cookbook.keystore
+android/keystore.pass
+android/update.key
+*.apk
+*.af
+SVG Assets/
+cookbook-backup*.json
+phone/parts/

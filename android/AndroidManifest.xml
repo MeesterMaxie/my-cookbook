@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="home.cookbook">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- The Mac serves the cookbook over plain http on the home Wi-Fi, hence usesCleartextTraffic. -->
+  <application android:label="Cookbook" android:icon="@mipmap/icon" android:theme="@style/App" android:usesCleartextTraffic="true" android:allowBackup="false">
+    <activity android:name="home.cookbook.Main" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

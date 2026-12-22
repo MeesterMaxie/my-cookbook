@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ebebeb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cookbook">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.json">
+<title>Recipes</title>
+<style>
+  :root { --ink: #191919; --soft: #626262; --ground: #ebebeb; --sheet: #f8f8f8; --line: #dcdcdc; --chip: #e2e2e2; --chosen: #d2d2d2; --blue: #bec9cd; --peach: #e2b39f; --blush: #ecd3c8; --rust: #96472d; --bad: #b3261e; --nav: 6.5rem;
+    /* Bodoni 72 comes with every Mac and iPhone; Bodoni Moda is used where it is installed. */
+    --serif: "Bodoni Moda", "Bodoni 72", Didot, serif; color-scheme: light }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.5 Inter, system-ui, sans-serif }
+  main { max-width: 64rem; margin: 0 auto; padding: 1.25rem 1.25rem calc(var(--nav) + 1.5rem) }
+  h1 { font-size: 2rem; font-weight: 350; line-height: 1.1; letter-spacing: -.035em; margin: 0; text-wrap: balance; overflow-wrap: anywhere }
+  h1 b, .card b { font-family: var(--serif); font-weight: 700; font-size: 1.15em; letter-spacing: -.02em }
+  h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; margin: 2rem 0 .75rem }
+  p { margin: .75rem 0 }
+  a { color: inherit }
+  svg { width: 1.5rem; height: 1.5rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+  ul, ol { list-style: none; margin: 0; padding: 0 }
+  .soft { color: var(--soft) }
+  .bar { display: grid; grid-template-columns: 3rem 1fr; align-items: center; gap: 1rem; margin-bottom: 1.5rem }
+  .back { width: 3rem; height: 3rem; border-radius: 1rem; background: var(--sheet); display: grid; place-items: center }
+  label { display: block; font-weight: 600; margin: 1.25rem 0 .5rem }
+  .hint { color: var(--soft); font-weight: 400; margin: 0 }
+  input, textarea, select { width: 100%; font: inherit; color: inherit; background: var(--sheet); border: 1px solid #c4c4c4; border-radius: 1rem; padding: .875rem 1.125rem }
+  select { min-height: 3.375rem; appearance: none }
+  .select { position: relative } .select svg { position: absolute; right: 1rem; top: .9375rem; rotate: 90deg; pointer-events: none }
+  textarea { display: block; resize: vertical; field-sizing: content; min-height: 6rem }
+  button, .button { font: inherit; font-weight: 500; min-height: 3.25rem; padding: .75rem 1.5rem; border: 0; border-radius: 1.125rem; background: var(--chip); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .625rem; margin: 0 }
+  .main { background: var(--peach); font-weight: 600 }
+  @media (hover: hover) { button:hover, .button:hover { background: var(--chosen) } .main:hover { background: #dba58e } } /* a tap on a phone would leave the hover colour behind */
+  button:disabled { opacity: .55; cursor: default }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; align-items: center }
+  .error { color: var(--bad); font-weight: 600 } .error:empty, .status:empty { display: none }
+  .narrow { max-width: 40rem; margin-inline: auto }
+  input[type=file] { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0 }
+  input[type=file]:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 3px }
+  .add textarea { min-height: 7rem }
+  .add .row > :not(input) { flex: 1 1 12rem }
+  .tint0 { background: var(--blue) } .tint1 { background: var(--blush) }
+  .plate { border-radius: 50%; aspect-ratio: 1; object-fit: cover; object-position: 50% 35%; display: grid; place-items: center }
+  div.plate { background: var(--sheet) } div.plate svg { width: 35%; height: 35%; stroke-width: 1 }
+  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
+
+  nav { position: fixed; inset: auto 0 0; height: var(--nav); padding-bottom: env(safe-area-inset-bottom); display: flex; justify-content: center; align-items: center; --gap: clamp(.5rem, 4vw, 1.25rem); gap: var(--gap); background: linear-gradient(transparent, var(--ground) 35%); z-index: 2; pointer-events: none }
+  nav a { width: 3rem; height: 3rem; border-radius: 1rem; display: grid; place-items: center; color: #b0603f; pointer-events: auto }
+  nav svg { width: 1.625rem; height: 1.625rem; fill: currentColor; stroke: none }
+  nav .plus { background: var(--peach); color: var(--ink); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .12) } nav .plus svg { fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: butt }
+  nav [aria-current=page]:not(.plus) { color: var(--rust) }
+  nav::before { content: ""; position: absolute; z-index: -1; width: 3rem; height: 3rem; border-radius: 1rem; background: var(--blush); translate: calc((var(--at) - 2) * (3rem + var(--gap))) } nav:not(:has([aria-current=page]:not(.plus)))::before { opacity: 0 }
+
+  .home header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 1rem 0 1.25rem }
+  .home h1 { font-size: clamp(1.375rem, 6.4vw, 2.5rem) }
+  .home header .button { flex: none; min-height: 2.75rem; padding: .5rem .75rem; gap: .5rem; font-size: .875rem }
+  .resume { position: relative; display: flex; align-items: center; margin-bottom: 1rem; background: var(--sheet); border-radius: 1.5rem; overflow: hidden }
+  .resume a { flex: 1; min-width: 0; display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: .125rem .875rem; align-items: center; padding: .75rem 0 .875rem .75rem; text-decoration: none }
+  .resume .plate { width: 3rem; grid-row: 1 / 3 } .resume div.plate { background: var(--blue) }
+  .resume span { font-size: .875rem; color: var(--soft); align-self: end } .resume strong { font-weight: 600; letter-spacing: -.02em; align-self: start }
+  .resume button { flex: none; width: 3rem; height: 3rem; min-height: 0; padding: 0; margin: 0 .375rem; border-radius: 1rem; background: none } .resume button svg { width: 1.25rem; height: 1.25rem }
+  .resume i { position: absolute; inset: auto 0 0; height: .25rem; background: var(--chosen) } .resume i::before { content: ""; display: block; height: 100%; width: var(--done); background: #b0603f }
+  .resume ~ * { --taken: 26.5rem }
+  .moods { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; max-width: 40rem }
+  .moods button { display: grid; align-content: end; justify-content: start; justify-items: start; margin: 0; gap: .25rem; min-height: clamp(9rem, 26dvh, 14rem); padding: 1.25rem; border-radius: 1.75rem; text-align: left; font-weight: 400 }
+  .moods .tint0 { background: var(--blue) } .moods .tint1 { background: var(--blush) }
+  .moods strong { font-size: 1.5rem; font-weight: 500; letter-spacing: -.03em } .moods span { font-size: .9375rem }
+  .browse { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.25rem }
+  .slider { display: grid; position: relative } .slider > * { grid-area: 1 / 1 }
+  .meals { display: flex; flex-direction: column; justify-content: space-between; margin: 1rem 0 }
+  .meals button { flex: auto; flex-direction: column; gap: 0; writing-mode: vertical-rl; rotate: 180deg; position: relative; min-height: 0; padding: 0; border-radius: .75rem; background: none; color: #444; font-size: 1.125rem; font-weight: 400; letter-spacing: -.01em }
+  .meals button::before { content: attr(data-text); block-size: 0; overflow: hidden; visibility: hidden; font-weight: 700 } /* keeps room for the bold version, so both lists line up */
+  /* The same list in bold lies on top, and only the part over the chosen meal shows. */
+  .bold { position: relative; background: var(--ground); pointer-events: none; clip-path: inset(var(--top) 0 var(--bottom)) } .bold button { color: var(--ink); font-weight: 700 }
+  .bold i { position: absolute; right: .125rem; top: -.1875rem; width: .375rem; height: .375rem; border-radius: 50%; background: #d08a6e; translate: 0 var(--middle) }
+  .cards { --tall: clamp(19rem, 100dvh - var(--taken, 22rem), 34rem); display: flex; gap: 1.75rem; cursor: grab; user-select: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-left: .5rem; margin: 0 -1.25rem 0 -.5rem; padding: 1rem 3.75rem 1.5rem .5rem }
+  .card { flex: none; position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: min(54vw, 17rem); min-height: var(--tall); padding: 1.5rem; border-radius: 2rem; text-decoration: none; scroll-snap-align: start }
+  /* The text takes the room it needs and the photo fills the rest, so they never overlap. */
+  .spot { flex: 1 0 8rem; position: relative; container-type: size; margin: -.25rem -1.5rem 1rem }
+  .card .plate { position: absolute; top: 0; right: -1.25rem; width: min(108cqw, 100cqh); box-shadow: 0 1rem 1.75rem rgb(25 25 25 / .22) }
+  .card strong { font-size: 1.375rem; font-weight: 350; line-height: 1.15; letter-spacing: -.03em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden }
+  .card b { display: block }
+  .card .facts { color: var(--ink) }
+  .dishes { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.25rem; align-items: center; margin-top: .25rem }
+  .dishes > a { width: 2.75rem; height: 2.75rem; border-radius: .875rem; display: grid; place-items: center } .dishes svg { rotate: 90deg; fill: currentColor; stroke: none }
+  .dishes .chips { margin: 0 -1.25rem 0 0; padding: .375rem 1.25rem .375rem 0; mask: linear-gradient(to left, transparent, #000 3rem) }
+
+  .track { grid-column: 2; justify-self: center; width: 4.5rem; height: .25rem; border-radius: 1rem; background: var(--chosen); overflow: hidden; margin: -.5rem 0 0 -1.25rem }
+  .track i { display: block; height: 100%; border-radius: inherit; background: #b0603f }
+
+  .search { position: relative; margin-bottom: 1.25rem } .search svg { position: absolute; left: 1.125rem; top: 1rem; pointer-events: none }
+  .search input { padding-left: 3.25rem; min-height: 3.5rem }
+  .chips { display: flex; gap: .75rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1.25rem 1.25rem; padding: .25rem 1.25rem }
+  .chips button { flex: none; min-height: 2.875rem; padding: .5rem 1.25rem; border-radius: .875rem; font-weight: 400; letter-spacing: -.02em }
+  .chips [aria-pressed=true] { background: var(--peach); font-weight: 600 }
+  [hidden] { display: none !important }
+  .chosen { display: block; width: 100%; max-height: 22rem; object-fit: cover; object-position: 50% 35%; border-radius: 1.5rem }
+  .strip { display: flex; gap: .5rem; overflow-x: auto; margin: .5rem -1.25rem; padding: .375rem 1.25rem }
+  .strip button { flex: none; padding: 0; min-height: 0; border-radius: 1rem; overflow: hidden }
+  .strip img { display: block; width: 5rem; height: 6.5rem; object-fit: cover }
+  .strip [aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 2px }
+  .list { display: grid; gap: .625rem; grid-auto-rows: 1fr } /* all tiles as tall as the tallest, and two lines of title fit beside the photo */
+  .list a { display: grid; grid-template-columns: 5rem 1fr auto; gap: 1.125rem; align-items: center; height: 100%; background: var(--sheet); border-radius: 1.5rem; padding: .875rem; text-decoration: none }
+  .list strong { display: block; font-size: 1.1875rem; font-weight: 500; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+  .list a > div { min-width: 0 } .list .facts { flex-wrap: nowrap } .list .facts span { min-width: 0; flex: none; max-width: 50% } .list .facts span:first-child { flex: 0 1 auto; max-width: none }
+  .card .facts span { max-width: 100% }
+  .facts bdi, .resume span, .resume strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .list .plate { width: 5rem } .list div.plate { background: var(--blue) }
+  .facts { display: flex; flex-wrap: wrap; gap: .125rem .875rem; color: var(--soft); margin-top: .375rem; font-size: .9375rem }
+  .facts span { display: inline-flex; align-items: center; gap: .375rem } .facts svg { width: 1.125rem; height: 1.125rem }
+
+  .recipe { margin: -1.25rem -1.25rem 0 }
+  .hero { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) min(13rem, 100vw - 11.5rem); gap: 0 1rem; align-items: start; padding: 1.25rem 1.25rem 4.5rem }
+  .hero h1 { grid-column: 1 / -1; font-size: clamp(1.75rem, 8.5vw, 2.5rem); margin: 4.25rem 0 1.5rem }
+  .hero .plate { grid-column: 2; grid-row: 3; width: calc(100% + 3.75rem); box-shadow: 0 1rem 2.25rem rgb(25 25 25 / .25) }
+  .hero .back { position: fixed; z-index: 2; top: max(1.25rem, env(safe-area-inset-top)); left: 1.25rem; box-shadow: 0 .25rem .75rem rgb(25 25 25 / .14) }
+  .stats { display: grid; gap: 1.125rem; grid-column: 1; grid-row: 3; padding-top: 1rem }
+  .stats div { display: flex; gap: .75rem; align-items: center } .stats svg { color: var(--rust) }
+  .stats strong { font-size: .9375rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; min-width: 0 }
+  .sheet { position: relative; background: var(--sheet); border-radius: 2.5rem 2.5rem 0 0; margin-top: -2.5rem; padding: 2rem 1.5rem }
+  .sheet > h2:first-child { margin-top: 0 }
+  .ingredients li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .75rem; padding: .75rem 0; overflow-wrap: anywhere }
+  .ingredients li + li { border-top: 1px solid var(--line) }
+  .gap { background: var(--blush); color: #6b2f1b; border-radius: .625rem; padding: .125rem .75rem; font-size: .875rem; font-weight: 600 }
+  .steps { display: grid; gap: 1.25rem; counter-reset: step }
+  .steps li { counter-increment: step; display: grid; grid-template-columns: 1.75rem 1fr; gap: .75rem; font-size: 1.125rem }
+  .steps li span { overflow-wrap: anywhere; min-width: 0 }
+  .steps li::before { content: counter(step); color: var(--rust); font: 700 1.5rem/1.15 var(--serif) }
+  .shopping header { margin: 1rem 0 1.25rem }
+  .empty { display: grid; justify-items: center; align-content: center; gap: .75rem; min-height: 50dvh; font-size: 1.1875rem }
+  .shopping section { background: var(--sheet); border-radius: 1.75rem; padding: 1.25rem 1.25rem .5rem; margin-bottom: .75rem }
+  .shopping .top { display: flex; justify-content: space-between; align-items: center; gap: .75rem }
+  .shopping h2 { font-size: 1.125rem; margin: 0; overflow-wrap: anywhere; min-width: 0 } .shopping h2 a { text-decoration: none }
+  .shopping .top button { flex: none; min-height: 2.75rem; padding: .25rem .875rem; font-size: .875rem }
+  .checks li + li { border-top: 1px solid var(--line) }
+  .checks label { display: flex; gap: .875rem; align-items: center; min-height: 3.25rem; padding: .5rem 0; margin: 0; font-weight: 400; cursor: pointer }
+  .checks label span { overflow-wrap: anywhere; min-width: 0 }
+  .checks input { appearance: none; flex: none; width: 1.75rem; height: 1.75rem; padding: 0; margin: 0; border: 2px solid #b98068; border-radius: .625rem; cursor: pointer; background: transparent center / 0 no-repeat url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23191919" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg>') }
+  .checks input:checked { border-color: var(--peach); background-color: var(--peach); background-size: 100% }
+  .checks input + span { text-decoration: line-through transparent }
+  .checks input:checked + span { text-decoration-color: currentColor; color: var(--soft) }
+  .actions { position: fixed; inset: auto 0 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; padding: 2rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--ground) 45%); pointer-events: none }
+  .actions > * { pointer-events: auto } .actions p { flex: 1 0 100%; text-align: center; margin: 0 }
+  .actions svg { width: 1.25rem; height: 1.25rem; stroke-width: 2.25 }
+  .actions .button, .actions button { gap: .375rem; flex: 1 1 auto; max-width: 16rem; padding: .75rem; font-size: .9375rem; font-weight: 600; white-space: nowrap }
+  .actions > :not(.main, p) { background: #fff; box-shadow: 0 .25rem .75rem rgb(25 25 25 / .1) } .actions .main { box-shadow: 0 .25rem .75rem rgb(25 25 25 / .1) }
+
+  .cook { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom)) }
+  .cook > * { width: 100%; max-width: 48rem; margin-inline: auto; padding-inline: 1.5rem }
+  .cook header { display: flex; gap: 1rem; align-items: center } .cook header div { min-width: 0 }
+  .cook h1 { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .cook p { margin: 0; font-size: .9375rem }
+  .cook .back { flex: none; min-height: 0; padding: 0; background: rgb(255 255 255 / .55) }
+  .cook ol { flex: 1; min-height: 0; position: relative; overflow-y: auto; scrollbar-width: none; padding-block: 18dvh 45dvh; mask: linear-gradient(transparent, #000 12%, #000 80%, transparent) }
+  .cook ol > li { opacity: .38 } .cook ol > li:has([aria-current]) { opacity: 1 }
+  .cook ol button { display: block; width: 100%; text-align: left; background: none; padding: .875rem 0; border-radius: .75rem; font-size: clamp(1.625rem, 7.4vw, 2.5rem); font-weight: 700; line-height: 1.25; letter-spacing: -.035em; overflow-wrap: anywhere }
+  .cook .checks { background: rgb(255 255 255 / .45); border-radius: 1.5rem; padding: .25rem 1.125rem; margin: .25rem 0 1rem } .cook .checks li + li { border-color: rgb(25 25 25 / .12) }
+  .cook .checks input { border-color: var(--rust) } .cook .checks input:checked { border-color: var(--peach) }
+  .cook footer { display: flex; gap: .75rem } .cook footer button { flex: 1; background: rgb(255 255 255 / .55) } .cook footer .dark { flex: 2; background: var(--ink); color: #fff }
+  .quiet, .quiet:hover { background: none; color: var(--bad); text-decoration: underline; padding-inline: .5rem; margin-left: auto }
+  dialog { width: min(22rem, 100vw - 2.5rem); border: 0; border-radius: 1.75rem; padding: 1.25rem 1.5rem 1.5rem; background: var(--sheet); color: var(--ink) } dialog::backdrop { background: rgb(25 25 25 / .45) }
+  dialog button { flex: 1 } .danger, .danger:hover { background: var(--bad); color: #fff }
+  .login { min-height: calc(100dvh - 9.25rem); display: flex; flex-direction: column; justify-content: center; max-width: 26rem; margin-inline: auto }
+  .login form button, .panel form button { width: 100%; margin-top: 1.5rem }
+  .link, .link:hover { background: none; padding-inline: 0; text-decoration: underline }
+  .panel { background: var(--sheet); border-radius: 1.75rem; padding: 1.25rem; margin-bottom: .75rem } .panel h2 { margin: 0 } .panel input { background: #fff }
+  .panel summary { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; cursor: pointer }
+  .tips { margin-top: 2rem } .tips .steps { gap: .75rem; margin-top: .75rem } .tips li { font-size: 1rem }
+  .code { font: 700 2.25rem/1.2 var(--serif); letter-spacing: .06em; user-select: all }
+  .notes { white-space: pre-line; margin: 0 }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem }
+  .float { position: sticky; bottom: var(--nav); margin-top: 1.5rem; display: flex; justify-content: center; z-index: 1 } .float > * { width: min(100%, 22rem); box-shadow: 0 8px 24px rgb(25 25 25 / .18) }
+  .edit .float { bottom: 1.25rem }
+
+  @media (max-height: 44rem) { .card strong { -webkit-line-clamp: 3 } .meals button { font-size: .875rem } .home header { margin-top: 0 } }
+  @media (min-width: 44rem) { .list { grid-template-columns: 1fr 1fr } }
+  @media (min-width: 56rem) {
+    .card { flex: 1 0 17rem; max-width: 28rem }
+    .recipe { display: grid; grid-template-columns: 24rem 1fr; gap: 1.5rem; align-items: start; margin: 0 }
+    .hero { position: sticky; top: 1.25rem; border-radius: 2.5rem; padding: 1.5rem 1.5rem 3rem }
+    .hero .back { position: absolute; top: 1.5rem; left: 1.5rem }
+    .sheet { margin: 0; border-radius: 2.5rem; padding: 2.5rem }
+  }
+
+  /* Motion. data-go on <html> says how the page on screen was reached; render() sets it. */
+  :root { --out: cubic-bezier(.23, 1, .32, 1); --glide: cubic-bezier(.32, .72, 0, 1); interpolate-size: allow-keywords }
+  a, button, input, .checks span { transition: transform .16s var(--out), background-color .16s ease, color .16s ease, border-color .16s ease, text-decoration-color .2s ease, opacity .16s ease }
+  .error, .status { transition: opacity .2s ease; @starting-style { opacity: 0 } }
+  .cook ol > li { transition: opacity .35s ease }
+  dialog, dialog::backdrop { opacity: 0; transition: opacity .15s ease, scale .15s var(--out), display .15s allow-discrete, overlay .15s allow-discrete }
+  dialog[open], dialog[open]::backdrop { opacity: 1; transition-duration: .25s; @starting-style { opacity: 0 } }
+  ::view-transition { background: var(--ground); pointer-events: none }
+  ::view-transition-old(root) { animation: .1s ease both vanish } ::view-transition-new(root) { animation: .22s ease both appear }
+  @keyframes appear { from { opacity: 0 } }
+  @keyframes vanish { to { opacity: 0 } }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .card:active, .list a:active, .back:active, nav a:active, button:active, .button:active { transform: scale(.97) }
+    nav::before { transition: translate .35s var(--glide), opacity .16s ease }
+    .bold.slides, .bold.slides i { transition: clip-path .4s var(--glide), translate .4s var(--glide) }
+    .checks input { transition: transform .16s var(--out), background-color .16s ease, border-color .16s ease, background-size .22s var(--out) } .checks label:active input { transform: scale(.88) }
+    .card .plate { transition: scale .3s var(--out) } @media (hover: hover) { .card:hover .plate { scale: 1.03 } }
+    .cook ol > li { transform: scale(.95); transform-origin: 0 50%; transition: opacity .35s ease, transform .45s var(--glide) } .cook ol > li:has([aria-current]) { transform: none }
+    dialog { scale: .96 } dialog[open] { scale: 1; @starting-style { scale: .96 } }
+    details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .25s var(--glide), opacity .2s ease, content-visibility .25s allow-discrete } details[open]::details-content { height: auto; opacity: 1 }
+
+    /* Cards and lists arrive one after the other, also after choosing a meal or dish. Not while typing a search. */
+    @keyframes rise { from { opacity: 0; translate: 0 1rem } }
+    @keyframes slide { from { opacity: 0; translate: 2rem 0 } }
+    :is([data-go=start], [data-go=tab]) .card, .fresh .card { animation: slide .4s var(--out) backwards var(--wait, 0s) }
+    :is([data-go=start], [data-go=tab]) :is(.list li, .shopping section, .panel, .empty, .resume), [data-go=back] .resume, .fresh li, .login, .code { animation: rise .35s var(--out) backwards var(--wait, 0s) }
+    :is(.card, .list li, section, .panel, .stats div):nth-child(2) { --wait: 40ms } :is(.card, .list li, section, .panel, .stats div):nth-child(3) { --wait: 75ms } :is(.card, .list li, section, .panel, .stats div):nth-child(4) { --wait: 105ms } :is(.card, .list li, section):nth-child(n+5) { --wait: 130ms }
+
+    /* Opening a recipe: the photo flies from its card to the top and the rest comes up around it. */
+    .flies { view-transition-name: plate }
+    ::view-transition-group(plate) { animation-duration: .45s; animation-timing-function: var(--glide) }
+    :is([data-go=start], [data-go=dish]) :is(.hero h1, .stats div) { animation: rise .4s var(--out) backwards var(--wait, 0s) }
+    :is([data-go=start], [data-go=dish]) .sheet { animation: lift .5s var(--glide) backwards }
+    :is([data-go=start], [data-go=dish]) .actions { animation: rise .4s var(--out) backwards .12s }
+    .lands { animation: land .55s var(--out) backwards }
+    @keyframes lift { from { translate: 0 4rem } }
+    @keyframes land { from { opacity: 0; scale: .9; rotate: -25deg } }
+    /* Surprise me again: one plate rolls out, the next rolls in. */
+    [data-go=roll]::view-transition-old(plate) { animation: .3s var(--out) both roll-out } [data-go=roll]::view-transition-new(plate) { animation: .5s var(--out) both roll-in }
+    @keyframes roll-out { to { opacity: 0; translate: -60% 0; rotate: -60deg } }
+    @keyframes roll-in { from { opacity: 0; translate: 60% 0; rotate: 60deg } }
+    [data-go=open]::view-transition-new(root) { animation: .3s var(--out) both slide }
+
+    /* The menu stays put between pages and makes way for the recipe's own buttons. */
+    nav { view-transition-name: menu }
+    ::view-transition-old(menu) { display: none } ::view-transition-new(menu) { animation: none }
+    ::view-transition-old(menu):only-child { display: block; animation: .2s var(--out) both sink } ::view-transition-new(menu):only-child { animation: .35s var(--out) both emerge }
+    @keyframes sink { to { opacity: 0; translate: 0 60% } }
+    @keyframes emerge { from { opacity: 0; translate: 0 60% } }
+
+    /* Cooking mode comes up over the recipe and goes back down. */
+    .cook { view-transition-name: cook }
+    ::view-transition-new(cook):only-child { animation: .5s var(--glide) both up } ::view-transition-old(cook):only-child { animation: .3s var(--glide) both down }
+    [data-go=cook]::view-transition-old(root), [data-go=cooked]::view-transition-new(root) { animation: none }
+    [data-go=cook]::view-transition-new(root), [data-go=cooked]::view-transition-old(root) { display: none }
+    @keyframes up { from { translate: 0 100% } }
+    @keyframes down { to { translate: 0 100% } }
+
+    /* Something left the shopping list: the rest closes the gap. */
+    [data-go=stay]::view-transition-old(root), [data-go=stay]::view-transition-new(root) { animation-duration: .2s; animation-timing-function: linear }
+    [data-go=stay]::view-transition-group(*) { animation-duration: .3s; animation-timing-function: var(--glide) }
+
+    .fresh > svg path { stroke-dasharray: 24; animation: draw .35s var(--out) backwards .05s }
+    @keyframes draw { from { stroke-dashoffset: 24 } }
+    .add[aria-busy=true] .status::after { content: ""; display: block; height: .25rem; margin-top: .75rem; border-radius: 1rem; background: linear-gradient(90deg, transparent 30%, #b0603f 50%, transparent 70%) 0 / 300% var(--chosen); animation: busy 1.1s linear infinite }
+    @keyframes busy { from { background-position-x: 100% } }
+  }
+</style>
+<main id="main"></main>
+<nav aria-label="Main">
+  <a href="#/" aria-label="Home"><svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M885.27 462.29L556.25 182.6c-25.25-21.47-62.34-21.47-87.6 0L139.64 462.29c-21.47 18.25-8.56 53.36 19.61 53.36h58.39a9.29 9.29 0 0 1 9.29 9.29v269.42c0 30.84 25 55.83 55.83 55.83h459.36c30.84 0 55.83-25 55.83-55.83V524.94a9.29 9.29 0 0 1 9.29-9.29h58.39c28.18 0 41.08-35.11 19.61-53.36z"/></svg></a>
+  <a href="#/shopping" aria-label="Shopping list"><svg viewBox="0 0 32 32" aria-hidden="true"><path opacity=".65" d="M29.78,15.37A1,1,0,0,0,29,15H3a1,1,0,0,0-1,1.21L4.68,28.63A3,3,0,0,0,7.62,31H24.38a3,3,0,0,0,2.94-2.37L30,16.21A1,1,0,0,0,29.78,15.37Z"/><rect height="8" rx="1" ry="1" width="30" x="1" y="9"/><path opacity=".65" d="M8,13a1,1,0,0,1-.86-.49l-6-10a1,1,0,1,1,1.72-1l6,10a1,1,0,0,1-.35,1.37A1,1,0,0,1,8,13Z"/><path d="M10,26.5a1,1,0,0,1-1-1v-5a1,1,0,0,1,2,0v5A1,1,0,0,1,10,26.5Z"/><path d="M16,26.5a1,1,0,0,1-1-1v-5a1,1,0,0,1,2,0v5A1,1,0,0,1,16,26.5Z"/><path d="M22,26.5a1,1,0,0,1-1-1v-5a1,1,0,0,1,2,0v5A1,1,0,0,1,22,26.5Z"/><path opacity=".65" d="M24,13a1,1,0,0,1-.51-.14,1,1,0,0,1-.35-1.37l6-10a1,1,0,1,1,1.72,1l-6,10A1,1,0,0,1,24,13Z"/></svg></a>
+  <a href="#/add" class="plus" aria-label="Add new recipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+  <a href="#/recipes" aria-label="All recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".4" d="M12 5.30019V21.3302C12.17 21.3302 12.35 21.3002 12.49 21.2202L12.53 21.2002C14.45 20.1502 17.8 19.0502 19.97 18.7602L20.26 18.7202C21.22 18.6002 22 17.7002 22 16.7402V4.66018C22 3.47018 21.03 2.57019 19.84 2.67019C17.74 2.84019 14.56 3.90022 12.78 5.01022L12.53 5.16018C12.38 5.25018 12.19 5.30019 12 5.30019Z"/><path d="M2 4.67002V16.74C2 17.7 2.77999 18.6 3.73999 18.72L4.07001 18.76C6.25001 19.05 9.61003 20.16 11.53 21.22C11.66 21.3 11.82 21.3301 12 21.3301V5.30002C11.81 5.30002 11.62 5.25001 11.47 5.16001L11.3 5.05002C9.51999 3.93002 6.32998 2.86003 4.22998 2.68003H4.16998C2.97998 2.58003 2 3.47002 2 4.67002Z"/><path d="M19 2.78027V7.07025C19 7.47025 18.56 7.71023 18.22 7.49023L17 6.68024L15.78 7.49023C15.45 7.71023 15 7.47025 15 7.07025V3.92023C16.31 3.40023 17.77 2.98027 19 2.78027Z"/></svg></a>
+  <a href="#/account" aria-label="Account"><svg aria-hidden="true" viewBox="125 107 780 780"><path d="M518.71 471.28a25 25 0 0 1 0-50 112.19 112.19 0 1 0-112.19-112.19 111 111 0 0 0 12.56 51.65 25 25 0 1 1-44.36 23.05 162.53 162.53 0 0 1-18.2-74.7c0-89.43 72.76-162.19 162.19-162.19s162.2 72.76 162.2 162.19-72.76 162.19-162.2 162.19zM753.69 847.84H283.74A84.21 84.21 0 0 1 201.1 747a522.89 522.89 0 0 1 43.37-128c19.37-39.1 43.12-73.64 70.59-102.66 28.17-29.75 59.54-53 93.25-69 35.35-16.81 72.5-25.33 110.4-25.33a25 25 0 0 1 0 50c-60.74 0-118.61 27.21-167.34 78.69S266.69 675.44 250.1 757a33.8 33.8 0 0 0 7 28.24 34.26 34.26 0 0 0 26.64 12.64h470a34.27 34.27 0 0 0 33.6-41.09c-20.59-100.93-70.4-187.64-136.65-237.89a25 25 0 1 1 30.17-39.9c37.94 28.78 70.8 66.83 97.65 113.09s46.26 98.24 57.77 154.64a84.27 84.27 0 0 1-82.59 101.09z"/></svg></a>
+</nav>
+<script type="module">
+const main = document.getElementById('main')
+const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Dessert'] // same lists as in importer.js
+const DISHES = ['Pasta', 'Soup', 'Meat', 'Fish', 'Salad', 'Rice', 'Sandwiches', 'Bread', 'Cake', 'Sauce', 'Other']
+const EMPTY = { title: '', category: '', dish: '', servings: '', time: '', ingredients: [], steps: [], notes: '', sourceUrl: '', image: '' }
+let draft = null // an imported recipe that has not been saved yet
+
+// Text always goes in as text, never as HTML, because captions come from strangers.
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props)
+  node.append(...children.flat().filter(c => c != null && c !== ''))
+  return node
+}
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+let me = null
+async function api(method, path, body) {
+  const res = await fetch('/api/' + path, { method, ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) })
+    .catch(() => { throw new Error('Cannot reach the recipe app. Is the Mac on and the app running?') })
+  const data = await res.json().catch(() => ({}))
+  if (res.status === 401 && me) location.reload() // logged out somewhere else
+  if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.')
+  return data
+}
+
+const ICONS = {
+  back: '<path d="m15 5-7 7 7 7"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', next: '<path d="m9 5 7 7-7 7"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>',
+  cutlery: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2 0-3 3-3 6s1 5 3 5"/>',
+  filter: '<path fill-rule="evenodd" d="M9.90693 3.9999C9.93791 3.99996 9.96894 4.00001 10 4.00001C10.0311 4.00001 10.0621 3.99996 10.0931 3.9999C10.4618 3.99929 10.8242 3.99869 11.147 4.08519C12.0098 4.31636 12.6836 4.99023 12.9148 5.85296C13.0013 6.1758 13.0007 6.53821 13.0001 6.90693C13.0001 6.93792 13 6.96895 13 7.00001H21C21.5523 7.00001 22 7.44772 22 8.00001C22 8.55229 21.5523 9.00001 21 9.00001H13C13 9.03107 13.0001 9.0621 13.0001 9.09309C13.0007 9.46181 13.0013 9.82422 12.9148 10.1471C12.6836 11.0098 12.0098 11.6837 11.147 11.9148C10.8242 12.0013 10.4618 12.0007 10.0931 12.0001C10.0621 12.0001 10.0311 12 10 12C9.96894 12 9.93791 12.0001 9.90692 12.0001C9.5382 12.0007 9.17579 12.0013 8.85295 11.9148C7.99022 11.6837 7.31635 11.0098 7.08519 10.1471C6.99868 9.82421 6.99928 9.46181 6.9999 9.09308C6.99995 9.0621 7 9.03106 7 9.00001H5C4.44772 9.00001 4 8.55229 4 8.00001C4 7.44772 4.44772 7.00001 5 7.00001H7C7 6.96895 6.99995 6.93792 6.9999 6.90693C6.99928 6.53821 6.99868 6.1758 7.08519 5.85296C7.31635 4.99023 7.99022 4.31636 8.85295 4.08519C9.17579 3.99869 9.5382 3.99929 9.90693 3.9999ZM9.49861 6.00536C9.39195 6.01022 9.36685 6.01805 9.37059 6.01704C9.19804 6.06328 9.06327 6.19805 9.01704 6.3706C9.0162 6.37411 9.00963 6.40483 9.00535 6.49861C9.00024 6.61064 9 6.75845 9 7.00001V9.00001C9 9.24156 9.00024 9.38937 9.00535 9.5014C9.01021 9.60806 9.01804 9.63315 9.01704 9.62942C9.06327 9.80196 9.19804 9.93674 9.37059 9.98297C9.36685 9.98197 9.39195 9.98979 9.49861 9.99466C9.61063 9.99977 9.75844 10 10 10C10.2416 10 10.3894 9.99977 10.5014 9.99466C10.608 9.98979 10.6331 9.98197 10.6294 9.98297C10.802 9.93674 10.9367 9.80196 10.983 9.62942C10.982 9.63315 10.9898 9.60806 10.9946 9.5014C10.9998 9.38937 11 9.24156 11 9.00001V7.00001C11 6.75845 10.9998 6.61064 10.9946 6.49861C10.9898 6.39196 10.982 6.36686 10.983 6.3706M9.49861 6.00536C9.61063 6.00025 9.75844 6.00001 10 6.00001L9.49861 6.00536ZM10 6.00001C10.2416 6.00001 10.3894 6.00025 10.5014 6.00536L10 6.00001ZM10.5014 6.00536C10.5952 6.00963 10.6259 6.0162 10.6294 6.01704L10.5014 6.00536ZM10.6298 6.01713C10.6298 6.01713 10.6296 6.0171 10.6294 6.01704L10.6298 6.01713ZM15.9069 11.9999C15.9379 12 15.9689 12 16 12C16.0311 12 16.0621 12 16.0931 11.9999C16.4618 11.9993 16.8242 11.9987 17.147 12.0852C18.0098 12.3164 18.6836 12.9902 18.9148 13.853C19.0013 14.1758 19.0007 14.5382 19.0001 14.9069C19.0001 14.9379 19 14.9689 19 15H21C21.5523 15 22 15.4477 22 16C22 16.5523 21.5523 17 21 17H19C19 17.0311 19.0001 17.0621 19.0001 17.0931C19.0007 17.4618 19.0013 17.8242 18.9148 18.1471C18.6836 19.0098 18.0098 19.6837 17.147 19.9148C16.8242 20.0013 16.4618 20.0007 16.0931 20.0001C16.0621 20.0001 16.0311 20 16 20C15.9689 20 15.9379 20.0001 15.9069 20.0001C15.5382 20.0007 15.1758 20.0013 14.853 19.9148C13.9902 19.6837 13.3164 19.0098 13.0852 18.1471C12.9987 17.8242 12.9993 17.4618 12.9999 17.0931C12.9999 17.0621 13 17.0311 13 17H5C4.44772 17 4 16.5523 4 16C4 15.4477 4.44772 15 5 15H13C13 14.969 12.9999 14.9379 12.9999 14.9069C12.9993 14.5382 12.9987 14.1758 13.0852 13.853C13.3164 12.9902 13.9902 12.3164 14.853 12.0852C15.1758 11.9987 15.5382 11.9993 15.9069 11.9999ZM15.4986 14.0054C15.392 14.0102 15.3669 14.018 15.3706 14.017C15.198 14.0633 15.0633 14.1981 15.017 14.3706C15.018 14.3669 15.0102 14.392 15.0054 14.4986C15.0002 14.6106 15 14.7585 15 15V17C15 17.2416 15.0002 17.3894 15.0054 17.5014C15.0102 17.6081 15.018 17.6332 15.017 17.6294C15.0633 17.802 15.198 17.9367 15.3706 17.983C15.3669 17.982 15.392 17.9898 15.4986 17.9947C15.6106 17.9998 15.7584 18 16 18C16.2416 18 16.3894 17.9998 16.5014 17.9947C16.608 17.9898 16.6331 17.982 16.6294 17.983C16.802 17.9367 16.9367 17.802 16.983 17.6294C16.982 17.6332 16.9898 17.6081 16.9946 17.5014C16.9998 17.3894 17 17.2416 17 17V15C17 14.7585 16.9998 14.6106 16.9946 14.4986C16.9898 14.392 16.982 14.3669 16.983 14.3706C16.9367 14.1981 16.802 14.0633 16.6294 14.017C16.6331 14.018 16.608 14.0102 16.5014 14.0054C16.3894 14.0002 16.2416 14 16 14C15.7584 14 15.6106 14.0002 15.4986 14.0054Z"/>',
+  tag: '<path d="M4 4h8l8.500 8.500-8 8L4 12z"/><circle cx="8.500" cy="8.500" r="1"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c.5-4 3.500-6 7.500-6s7 2 7.500 6"/>',
+  shuffle: '<path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l2.5-2.5M14.500 9.500 17 7h4M18 4l3 3-3 3"/>',
+}
+function icon(name) {
+  const t = el('template', { innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>` })
+  return t.content.firstChild
+}
+const MISSING = /\s*\(amount not given\)\s*$/
+// Headings are light, with the last word in the bold serif.
+function twoTone(text) {
+  const words = text.trim().split(/\s+/)
+  const last = el('b', { textContent: words.pop() })
+  return words.length ? [words.join(' ') + ' ', last] : [last]
+}
+// In a long name, or one ending in "with parmesan", the last word is a side detail.
+const recipeName = text => text.trim().split(/\s+/).length > 5 || /\s(with|and|in|on|for|from|met|en|van|uit)\s+\S+$/i.test(text.trim()) ? [text] : twoTone(text)
+const back = href => el('a', { className: 'back', href, ariaLabel: 'Back' }, icon('back'))
+const bar = (title, href) => el('div', { className: 'bar' }, back(href), el('h1', {}, twoTone(title)))
+// The size makes the address change with the picture, so the browser never shows an old one.
+const imageUrl = r => `/api/recipes/${r.id}/image?v=${r.imageSize}`
+const picture = r => r.imageSize ? el('img', { className: 'plate', src: imageUrl(r), alt: '' }) : el('div', { className: 'plate' }, icon('cutlery'))
+const facts = r => el('div', { className: 'facts' }, [['clock', r.time], ['cutlery', servings(r)], ['person', r.by]].map(([symbol, textContent]) => textContent ? el('span', {}, icon(symbol), el('bdi', { textContent })) : null))
+
+// A row of buttons of which one is chosen. With `off`, tapping the chosen one again clears it.
+function choices(className, label, options, chosen, choose, off) {
+  const row = el('div', { className, role: 'group', ariaLabel: label })
+  row.append(...options.map(c => el('button', { type: 'button', textContent: c || 'All', ariaPressed: String(c === chosen), onclick() {
+    const next = off && this.ariaPressed === 'true' ? '' : c
+    for (const b of row.children) b.ariaPressed = String(b === this && (next === c))
+    choose(next)
+  } })))
+  return row
+}
+// Puts the buttons of a row in this order and lets each slide from its old place to its new one.
+function reorder(row, names) {
+  const buttons = [...row.children], from = buttons.map(b => b.getBoundingClientRect().left), focused = document.activeElement
+  row.append(...names.map(n => buttons.find(b => b.textContent === n)))
+  row.scrollLeft = 0
+  if (buttons.includes(focused)) focused.focus({ preventScroll: true }) // moving a button drops its focus
+  if (!calm()) buttons.forEach((b, i) => b.animate([{ translate: `${from[i] - b.getBoundingClientRect().left}px` }, { translate: 0 }], { duration: 280, easing: 'cubic-bezier(.23, 1, .32, 1)' }))
+}
+// Only meals that have recipes get a button, so no choice leads to an empty page.
+function chips(recipes, chosen, choose, extra = []) {
+  const used = [...CATEGORIES.filter(c => recipes.some(r => r.category === c)), ...extra]
+  return used.length ? choices('chips', 'Meal', ['', ...used], chosen, choose) : null
+}
+
+const lines = v => v.split('\n').map(s => s.trim()).filter(Boolean)
+const servings = r => r.servings.replace(/\s*servings?$/i, '') // the label already says it
+
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(`Could not read ${file.name}. Use a photo or screenshot.`) })
+  const scale = Math.min(1, 1568 / Math.max(bitmap.width, bitmap.height))
+  const canvas = el('canvas', { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) })
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
+}
+
+function importBox() {
+  const input = el('textarea', { id: 'source', rows: 1, placeholder: 'https://' })
+  const files = el('input', { type: 'file', id: 'files', accept: 'image/*', multiple: true })
+  const go = el('button', { className: 'main', textContent: 'Get recipe' })
+  const status = el('p', { className: 'status', role: 'status' })
+  const error = el('p', { className: 'error', role: 'alert' })
+
+  async function load(makeBody) {
+    error.textContent = ''
+    status.textContent = 'Reading the recipe. A video can take a minute or two, so keep this page open.'
+    go.disabled = files.disabled = form.ariaBusy = true
+    try {
+      draft = { ...EMPTY, ...await api('POST', 'import', await makeBody()) }
+      if (form.isConnected) location.hash = '#/new'
+    } catch (e) { error.textContent = e.message }
+    status.textContent = ''
+    go.disabled = files.disabled = form.ariaBusy = false
+    files.value = ''
+  }
+  files.onchange = () => files.files.length && load(async () => ({ images: await Promise.all([...files.files].map(shrink)) }))
+
+  const form = el('form', { className: 'add narrow', onsubmit(e) {
+    e.preventDefault()
+    const value = input.value.trim()
+    if (!value) { error.textContent = 'Paste a link or some recipe text first.'; return input.focus() }
+    // Phones often share "some words + link", so a short text with a link counts as a link.
+    const url = value.length < 400 && value.match(/https?:\/\/\S+/)?.[0]
+    load(() => url ? { url } : { text: value })
+  } },
+    el('label', { htmlFor: 'source' }, 'Link or recipe text', el('p', { className: 'hint', textContent: 'Paste a link to a recipe website, TikTok, Instagram or YouTube, or the recipe text.' })),
+    input, el('div', { className: 'row' }, go, files, el('label', { htmlFor: 'files', className: 'button', textContent: 'Use screenshots' })), status, error)
+  return form
+}
+
+// Touch and trackpads slide the row by themselves. This adds dragging with a mouse.
+function dragToSlide(row) {
+  let from = null, start, moved = false, timer
+  row.ondragstart = e => e.preventDefault() // otherwise the browser drags the link itself
+  row.onpointerdown = e => {
+    moved = false
+    if (e.pointerType !== 'mouse' || e.button) return
+    clearTimeout(timer)
+    from = e.clientX
+    start = row.scrollLeft
+  }
+  row.onpointermove = e => {
+    if (from === null || (!moved && Math.abs(e.clientX - from) < 6)) return
+    if (!moved) row.setPointerCapture(e.pointerId)
+    moved = true
+    row.style.scrollSnapType = 'none'
+    row.scrollLeft = start + from - e.clientX
+  }
+  row.onpointerup = row.onpointercancel = e => {
+    if (from === null) return
+    const way = Math.sign(from - e.clientX)
+    from = null
+    if (!moved) return
+    // Go on to the next card in the direction of the drag.
+    const edge = row.getBoundingClientRect().left + parseFloat(getComputedStyle(row).paddingLeft)
+    const gaps = [...row.children].map(c => c.getBoundingClientRect().left - edge)
+    const gap = way > 0 ? gaps.find(g => g > -1) ?? gaps.at(-1) : gaps.findLast(g => g < 1) ?? gaps[0]
+    row.scrollBy({ left: gap, behavior: calm() ? 'auto' : 'smooth' })
+    timer = setTimeout(() => { row.style.scrollSnapType = '' }, 600)
+  }
+  row.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation() } }, true) // a drag must not count as a tap
+  return row
+}
+
+// A small bar that shows how far a row has been slid. It hides when everything fits.
+function scrollTrack(row) {
+  const thumb = el('i')
+  const track = el('div', { className: 'track', ariaHidden: 'true' }, thumb)
+  const update = () => {
+    const { clientWidth, scrollWidth, scrollLeft } = row
+    track.hidden = scrollWidth <= clientWidth + 1
+    thumb.style.width = `${clientWidth / scrollWidth * 100}%`
+    thumb.style.translate = `${scrollLeft / clientWidth * 100}%`
+  }
+  row.addEventListener('scroll', update, { passive: true })
+  new ResizeObserver(update).observe(row)
+  return track
+}
+
+// Lets the bold text slide from one choice to the next, by moving a window over a bold copy of the row.
+function slidingBold(row) {
+  for (const b of row.children) b.dataset.text = b.textContent
+  const bold = row.cloneNode(true)
+  bold.classList.add('bold')
+  bold.inert = true
+  bold.append(el('i'))
+  const place = slide => {
+    const { offsetTop, offsetHeight } = row.querySelector('[aria-pressed=true]'), top = offsetTop - row.offsetTop
+    bold.classList.toggle('slides', slide)
+    for (const [name, px] of Object.entries({ top, bottom: row.offsetHeight - top - offsetHeight, middle: top + offsetHeight / 2 })) bold.style.setProperty(`--${name}`, `${px}px`)
+  }
+  row.addEventListener('click', () => place(true))
+  new ResizeObserver(() => place(false)).observe(row)
+  return el('div', { className: 'slider' }, row, bold)
+}
+
+// Where you are in the recipe you are cooking: { me, id, step, ticks }. It stays on this device for a week.
+// A cookie, because the Android app has no localStorage. shortcut: one recipe at a time, make it a list to cook several at once.
+const progress = {
+  get() { try { const p = JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )cooking=([^;]+)/)[1])); return p.me === me.name ? p : null } catch { return null } },
+  set(p) { document.cookie = `cooking=${encodeURIComponent(JSON.stringify({ me: me.name, ...p }))}; path=/; SameSite=Lax; max-age=${p ? 604800 : 0}` },
+}
+function resumeTile(recipes) {
+  const p = progress.get(), r = recipes.find(r => r.id === p?.id)
+  if (!r?.steps.length) return null
+  const step = Math.min(p.step, r.steps.length - 1) + 1
+  const bar = el('i', { ariaHidden: 'true' })
+  bar.style.setProperty('--done', `${step / r.steps.length * 100}%`)
+  return el('div', { className: 'resume' }, el('a', { href: `#/recipe/${r.id}/cook` }, picture(r), el('span', { textContent: `Continue · Step ${step} of ${r.steps.length}` }), el('strong', { textContent: r.title })),
+    el('button', { ariaLabel: `Stop cooking ${r.title}`, onclick() { progress.set(null); render() } }, icon('close')), bar)
+}
+
+let homeMeal = '', homeDish = ''
+async function showHome() {
+  document.title = 'Your Cookbook'
+  listMeal = ''
+  const recipes = await api('GET', 'recipes')
+  const cards = dragToSlide(el('div', { className: 'cards' }))
+  function draw(fresh = false) {
+    cards.classList.toggle('fresh', fresh)
+    const found = recipes.filter(r => (!homeMeal || r.category === homeMeal) && (!homeDish || r.dish === homeDish))
+    cards.replaceChildren(...found.map(r => el('a', { className: `card tint${r.id % 2}`, href: `#/recipe/${r.id}` }, el('div', { className: 'spot' }, picture(r)), el('strong', {}, recipeName(r.title)), facts(r))))
+    if (!found.length) cards.append(el('a', { className: 'card tint0', href: '#/add' }, el('strong', {}, recipes.length ? 'Nothing here yet' : 'No recipes yet'), el('div', { className: 'facts', textContent: 'Add a recipe' })))
+    cards.scrollLeft = 0
+  }
+  // Only dish types that the chosen meal has, so no button leads to an empty page.
+  const dishes = el('div', { className: 'dishes' })
+  function drawDishes() {
+    const used = DISHES.filter(d => recipes.some(r => r.dish === d && (!homeMeal || r.category === homeMeal)))
+    if (!used.includes(homeDish)) homeDish = ''
+    dishes.hidden = !used.length
+    const inOrder = () => [...used].sort((a, b) => (b === homeDish) - (a === homeDish)) // the chosen dish goes first
+    const row = dragToSlide(choices('chips', 'Dish', inOrder(), homeDish, c => { homeDish = c; reorder(row, inOrder()); draw(true) }, true))
+    dishes.replaceChildren(el('a', { href: '#/recipes', ariaLabel: 'Search all recipes' }, icon('filter')), row, scrollTrack(row))
+  }
+  drawDishes()
+  draw()
+  return [el('div', { className: 'home' },
+    el('header', {}, el('h1', {}, twoTone('Your Cookbook')), recipes.length ? el('a', { className: 'button', href: '#/surprise' }, icon('shuffle'), 'Surprise me') : null), resumeTile(recipes),
+    el('div', { className: 'browse' }, slidingBold(choices('meals', 'Meal', ['', ...CATEGORIES.toReversed()], homeMeal, c => { homeMeal = c; drawDishes(); draw(true) })), cards),
+    dishes)]
+}
+
+function showAdd() {
+  document.title = 'Add new recipe'
+  draft = null
+  return [bar('Add new recipe', '#/'), importBox(), el('p', { className: 'narrow' }, 'Nothing to import? ', el('a', { href: '#/new', textContent: 'Write it by hand' })),
+    el('section', { className: 'panel tips narrow' }, el('h2', { textContent: 'Tips' }), el('ol', { className: 'steps' }, [
+      'Recipes from cooking websites give the best results.',
+      'Videos with the ingredients and instructions in the caption work better than videos without.',
+    ].map(tip => el('li', {}, el('span', { textContent: tip })))))]
+}
+
+let lastPick, listMeal = ''
+const surprisePool = (all, meal) => all.filter(r => r.category === meal && r.dish !== 'Sauce') // a sauce is not a meal
+async function surprise(meal) {
+  document.title = 'Surprise me'
+  const all = await api('GET', 'recipes'), pool = surprisePool(all, meal)
+  if (!pool.length) return [bar('Surprise me', '#/'), el('p', { className: 'soft', textContent: 'What are you in the mood for?' }),
+    el('div', { className: 'moods' }, ['Breakfast', 'Lunch', 'Dinner', 'Snack'].map((m, i) => {
+      const n = surprisePool(all, m).length
+      return el('button', { className: `panel tint${(i + (i > 1)) % 2}`, disabled: !n, onclick() { location.hash = `#/surprise/${m}` } },
+        el('strong', { textContent: m }), el('span', { textContent: n ? `${n} recipe${n > 1 ? 's' : ''}` : 'No recipes yet' }))
+    }))]
+  const others = pool.length > 1 ? pool.filter(r => r.id !== lastPick) : pool
+  lastPick = others[Math.floor(Math.random() * others.length)].id
+  location.replace(`#/recipe/${lastPick}/surprise`) // replace, so the back button returns to the choice instead of picking again
+}
+
+// Condiments is a tab for sauces of any meal, not a meal itself.
+const inTab = (r, tab) => tab === 'Condiments' ? r.dish === 'Sauce' : r.category === tab
+async function showList() {
+  document.title = 'Recipes'
+  const recipes = await api('GET', 'recipes')
+  const grid = el('ul', { className: 'list' })
+  const none = el('p', { role: 'status' })
+  const search = el('input', { type: 'search', id: 'search', placeholder: 'Name or ingredient', oninput: () => draw() })
+  function draw(fresh = false) {
+    grid.classList.toggle('fresh', fresh)
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
+    const found = recipes.filter(r => { if (listMeal && !inTab(r, listMeal)) return false; const all = [r.title, ...r.ingredients].join(' ').toLowerCase(); return words.every(w => all.includes(w)) })
+    grid.replaceChildren(...found.map(r => el('li', {}, el('a', { href: `#/recipe/${r.id}` },
+      picture(r), el('div', {}, el('strong', { textContent: r.title }), facts(r)),
+      icon('next')))))
+    none.textContent = found.length ? '' : recipes.length ? 'No recipes match that search.' : 'No recipes yet.'
+  }
+  if (!recipes.some(r => inTab(r, listMeal))) listMeal = ''
+  draw()
+  return [bar('All recipes', '#/'),
+    recipes.length ? el('div', { className: 'search' }, icon('search'), el('label', { className: 'hidden', htmlFor: 'search', textContent: 'Search by name or ingredient' }), search) : null, chips(recipes, listMeal, c => { listMeal = c; draw(true) }, recipes.some(r => inTab(r, 'Condiments')) ? ['Condiments'] : []), grid, none,
+    recipes.length ? null : el('a', { className: 'button main', href: '#/add', textContent: 'Add new recipe' })]
+}
+
+async function showShopping() {
+  document.title = 'Shopping list'
+  const items = await api('GET', 'shopping')
+  const left = el('p', { className: 'soft', role: 'status' })
+  const error = el('p', { className: 'error', role: 'alert' })
+  const attempt = async work => { error.textContent = ''; try { await work() } catch (e) { error.textContent = e.message } }
+  const clear = el('button', { textContent: 'Remove ticked items', onclick: () => attempt(async () => { await api('DELETE', 'shopping/done'); await render() }) })
+  function count() {
+    const open = items.filter(i => !i.done).length
+    left.textContent = !items.length ? '' : open ? `${open} of ${items.length} left to buy` : 'All done!'
+    clear.hidden = open === items.length
+  }
+  count()
+  const tick = item => {
+    const box = el('input', { type: 'checkbox', checked: item.done, onchange: () => attempt(async () => {
+      item.done = box.checked
+      count()
+      try { await api('PUT', `shopping/${item.id}`, { done: item.done }) } catch (e) { item.done = box.checked = !item.done; count(); throw e }
+    }) })
+    return el('li', { id: `item${item.id}` }, el('label', {}, box, el('span', { textContent: item.item })))
+  }
+  return [el('div', { className: 'shopping narrow' }, el('header', {}, el('h1', {}, twoTone('Shopping list')), left),
+    Object.values(Object.groupBy(items, i => i.recipeId)).map(group => el('section', { id: `group${group[0].recipeId}` },
+      el('div', { className: 'top' }, el('h2', {}, el('a', { href: `#/recipe/${group[0].recipeId}`, textContent: group[0].title })),
+        el('button', { textContent: 'Remove', ariaLabel: `Remove ${group[0].title}`, onclick: () => attempt(async () => { await api('DELETE', `shopping/recipe/${group[0].recipeId}`); await render() }) })),
+      el('ul', { className: 'checks' }, group.map(tick)))),
+    items.length ? null : el('div', { className: 'empty' }, el('p', { textContent: 'No recipes in basket' }), el('a', { className: 'button main', href: '#/recipes', textContent: 'Add Recipe' })),
+    error, el('div', { className: 'row' }, clear))]
+}
+
+async function find(id, all) {
+  const recipe = (all ?? await api('GET', 'recipes')).find(r => r.id === id)
+  if (!recipe) throw new Error('That recipe no longer exists.')
+  return recipe
+}
+
+async function showRecipe(id, picked) {
+  // A problem with the shopping list must not hide the recipe.
+  const [all, shopping] = await Promise.all([api('GET', 'recipes'), api('GET', 'shopping').catch(() => [])])
+  const r = await find(id, all)
+  document.title = r.title
+  const error = el('p', { className: 'error', role: 'alert' })
+  // Not confirm(): browsers block that inside a frame, and then the button does nothing.
+  const sure = el('dialog', { ariaLabel: 'Delete recipe' }, el('p', { textContent: `Delete “${r.title}”? This cannot be undone.` }),
+    el('div', { className: 'row' }, el('button', { textContent: 'Keep it', onclick: () => sure.close() }),
+      el('button', { className: 'danger', textContent: 'Delete', async onclick() {
+        this.disabled = true
+        try { await api('DELETE', `recipes/${id}`); location.replace('#/recipes') } catch (e) { error.textContent = e.message; this.disabled = false; sure.close() }
+      } })))
+  const shareNote = el('p', { className: 'status soft', role: 'status' })
+  const share = el('button', { ariaPressed: String(!!r.shared), async onclick() {
+    share.disabled = true
+    try {
+      await api('PUT', `recipes/${id}/shared`, { shared: !r.shared })
+      r.shared = !r.shared
+      share.ariaPressed = String(r.shared)
+      share.classList.add('fresh')
+      share.replaceChildren(...shareLabel())
+      shareNote.textContent = r.shared ? 'Everyone with an account can now see this recipe.' : 'Only you can see this recipe now.'
+    } catch (e) { error.textContent = e.message }
+    share.disabled = false
+  } })
+  const shareLabel = () => r.shared ? [icon('check'), 'Shared'] : ['Share']
+  share.append(...shareLabel())
+  const remove = el('button', { className: 'quiet', textContent: 'Delete', onclick: () => sure.showModal() })
+  const actions = el('div', { className: 'actions' })
+  const actionError = el('p', { className: 'error', role: 'alert' })
+  const listed = () => el('a', { className: 'button', href: '#/shopping' }, icon('check'), 'On shopping list')
+  if (r.steps.length) actions.append(el('a', { className: 'button main', href: `#/recipe/${id}/cook`, textContent: progress.get()?.id === id ? 'Continue Cooking' : 'Start Cooking' }))
+  if (r.ingredients.length) actions.append(shopping.some(i => i.recipeId === id) ? listed() : el('button', { textContent: 'Add to shopping list', async onclick() {
+    this.disabled = true
+    try { await api('POST', 'shopping', { recipeId: id }); const link = listed(); link.classList.add('fresh'); this.replaceWith(link); link.focus() } catch (e) { actionError.textContent = e.message; this.disabled = false }
+  } }))
+  actions.prepend(actionError)
+  const stat = (symbol, label, value) => value ? el('div', {}, icon(symbol), el('span', { className: 'hidden', textContent: label }), el('strong', { textContent: value })) : null
+  return [el('article', { className: 'recipe' },
+    el('div', { className: `hero tint${r.id % 2}` }, back(picked ? '#/surprise' : cameFrom), el('h1', {}, recipeName(r.title)), picture(r),
+      el('div', { className: 'stats' }, stat('clock', 'Time', r.time), stat('cutlery', 'Servings', servings(r).replace(/^[\d\s–-]+$/, 'Serves $&')), stat('tag', 'Meal', [r.category, r.dish].filter(Boolean).join(', ')), stat('person', 'Shared by', r.by))),
+    el('div', { className: 'sheet' }, r.ingredients.length ? [el('h2', { textContent: `Ingredients (${r.ingredients.length})` }),
+        el('ul', { className: 'ingredients' }, r.ingredients.map(i => el('li', {}, el('span', { textContent: i.replace(MISSING, '') }), MISSING.test(i) ? el('span', { className: 'gap', textContent: 'amount not given' }) : null)))] : null,
+      r.steps.length ? [el('h2', { textContent: 'Method' }), el('ol', { className: 'steps' }, r.steps.map(s => el('li', {}, el('span', { textContent: s }))))] : null,
+      r.notes ? [el('h2', { textContent: 'Notes' }), el('p', { className: 'notes', textContent: r.notes })] : null,
+      r.sourceUrl ? el('p', { className: 'row' }, el('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open the original' })) : null,
+      r.by ? null : [el('div', { className: 'row' }, el('a', { className: 'button', href: `#/recipe/${id}/edit`, textContent: 'Edit' }), me.phone ? null : share, remove), shareNote], error, sure,
+      picked && surprisePool(all, r.category).length > 1 ? el('div', { className: 'float' }, el('a', { className: 'button', href: `#/surprise/${r.category}` }, icon('shuffle'), 'Pick another')) : null)), actions]
+}
+
+// <match> app.test.js runs this part on its own.
+// Amounts, units and descriptions say nothing about which ingredient a step means.
+const VAGUE = new Set(`gram grams kilo cup tbsp tsp tablespoon teaspoon pinch handful clove slice piece can tin pack large small medium big fresh freshly dried ground whole
+  unsalted salted melted chopped sliced diced grated minced cooked raw cold warm hot boiling extra virgin the and for with some into from about optional
+  eetlepel theelepel snuf snufje teen teentje plak stuk stuks blik pak grote kleine verse gedroogde gemalen hele ongezouten gezouten gesmolten gehakte warme koude een het met voor van`.split(/\s+/))
+const nameWords = text => text.toLowerCase().split(/[^\p{L}]+/u).map(w => w.length < 4 ? w : w.replace(/ies$/, 'y').replace(/(o|ch|sh)es$/, '$1').replace(/([^s])s$/, '$1')).filter(w => w.length > 2 && !VAGUE.has(w))
+// Finds which ingredients each step uses for the first time.
+// shortcut: it compares words, so a step that says "dry ingredients" matches nothing. Let the AI link them on import if that matters.
+function perStep(ingredients, steps) {
+  const known = ingredients.map(text => ({ text, words: [...new Set(nameWords(text.split(/,(?!\d)|\(/)[0]))], amount: text.match(/^\d+(?:[.,]\d+)?/)?.[0] }))
+  const used = new Set()
+  return steps.map(step => {
+    const words = new Set(nameWords(step)), amounts = new Set(step.match(/\d+(?:[.,]\d+)?/g))
+    const claimed = new Set()
+    const found = known.map(k => ({ k, hits: k.words.filter(w => words.has(w)) })).filter(f => f.hits.length)
+    // The best match gets the word: "icing sugar" beats "sugar", and "10 g butter" the right one of two butters.
+    const score = f => f.hits.length + (amounts.has(f.k.amount) ? .5 : 0) + (used.has(f.k) ? .25 : 0)
+    const now = []
+    for (const { k, hits } of found.sort((a, b) => score(b) - score(a))) {
+      if (hits.every(w => claimed.has(w))) continue
+      hits.forEach(w => claimed.add(w))
+      if (!used.has(k)) now.push(k)
+    }
+    now.forEach(k => used.add(k))
+    return known.filter(k => now.includes(k)).map(k => k.text)
+  })
+}
+// </match>
+
+// The steps as large lines, with the current one highlighted. Scrolling, tapping a step and the buttons all move it.
+async function showCook(id) {
+  const r = await find(id)
+  const leave = () => location.replace(recipeHash === `#/recipe/${id}/surprise` ? recipeHash : `#/recipe/${id}`)
+  if (!r.steps.length) return leave()
+  document.title = `Cooking ${r.title}`
+  let at, moving
+  const ingredients = r.ingredients.map(i => i.replace(MISSING, ''))
+  const needed = perStep(ingredients, r.steps)
+  const unplaced = ingredients.filter(i => !needed.flat().includes(i))
+  const steps = r.steps.map((s, i) => el('li', {}, el('button', { type: 'button', textContent: s, onclick: () => go(i) }),
+    needed[i].length > 1 ? el('ul', { className: 'checks', ariaLabel: 'Ingredients for this step' }, needed[i].map(n =>
+      el('li', {}, el('label', {}, el('input', { type: 'checkbox', onchange() { if (i === at) label(); else go(i) } }), el('span', { textContent: n }))))) : null))
+  // Go on where this recipe was left.
+  const before = progress.get()?.id === id ? progress.get() : { step: 0, ticks: [] }
+  const boxes = steps.flatMap(li => [...li.querySelectorAll('input')])
+  for (const i of before.ticks) if (boxes[i]) boxes[i].checked = true
+  if (unplaced.length) steps[0].append(el('p', { textContent: `Not mentioned in the steps: ${unplaced.join(', ')}` }))
+  const label = () => {
+    progress.set({ id, step: at, ticks: boxes.flatMap((b, i) => b.checked ? [i] : []) })
+    const open = steps[at].querySelectorAll('input:not(:checked)').length
+    next.textContent = (at === steps.length - 1 ? 'Done' : open ? 'Next' : 'Next step') + (open ? ` (${open} to add)` : '')
+  }
+  const list = el('ol', { onscroll() {
+    if (moving) return
+    const middle = list.scrollTop + list.clientHeight / 2
+    mark(Math.max(0, steps.findLastIndex(li => li.offsetTop <= middle)))
+  } }, steps)
+  const count = el('p', { role: 'status' })
+  const previous = el('button', { textContent: 'Previous', onclick: () => go(at - 1) })
+  const next = el('button', { className: 'dark', onclick() { if (at < steps.length - 1) return go(at + 1); progress.set(null); leave() } })
+  function mark(i) {
+    if (i === at) return
+    at = i
+    steps.forEach((li, n) => { li.firstChild.ariaCurrent = n === i ? 'step' : null })
+    count.textContent = `Step ${i + 1} of ${steps.length}`
+    previous.disabled = i === 0
+    label()
+  }
+  function go(i, now) {
+    mark(i)
+    clearTimeout(moving)
+    moving = setTimeout(() => { moving = 0 }, 800) // the sliding itself must not change the step
+    const li = steps[i]
+    list.scrollTo({ top: Math.min(li.offsetTop - (list.clientHeight - li.offsetHeight) / 2, li.offsetTop - 32), behavior: now || calm() ? 'auto' : 'smooth' })
+  }
+  mark(Math.min(before.step, steps.length - 1))
+  keepAwake()
+  return [el('div', { className: `cook tint${id % 2}`, arrive() { if (at) go(at, true) } }, // it can only scroll once it is on the page
+    el('header', {}, el('button', { className: 'back', ariaLabel: 'Stop cooking', onclick: leave }, icon('close')), el('div', {}, el('h1', { textContent: r.title }), count)),
+    list, el('footer', {}, previous, next))]
+}
+
+// Browsers only allow this on localhost or https, so on a phone over Wi-Fi the screen can still switch off.
+let awake
+const cooking = () => location.hash.endsWith('/cook')
+async function keepAwake() {
+  if (!cooking() || document.hidden) return
+  awake = await navigator.wakeLock?.request('screen').catch(() => null)
+  if (!cooking()) awake?.release()
+}
+document.addEventListener('visibilitychange', keepAwake)
+
+function photoPicker(r, id) {
+  const src = data => 'data:image/jpeg;base64,' + data
+  const chosen = el('img', { className: 'chosen', alt: 'Chosen photo', hidden: !r.image && !r.imageSize, src: r.image ? src(r.image) : r.imageSize ? imageUrl(r) : '' })
+  const strip = el('div', { className: 'strip', role: 'group', ariaLabel: 'Photos to choose from', hidden: true })
+  const status = el('p', { className: 'status', role: 'status' })
+  function fill(photos) {
+    strip.hidden = !photos.length
+    strip.replaceChildren(...photos.map((data, i) => el('button', { type: 'button', ariaPressed: String(data === r.image), onclick() {
+      r.image = data
+      chosen.src = src(data)
+      chosen.animate({ opacity: [.3, 1] }, { duration: 200, easing: 'ease' })
+      chosen.hidden = false
+      for (const b of strip.children) b.ariaPressed = String(b === this)
+    } }, el('img', { src: src(data), alt: `Photo ${i + 1}` }))))
+  }
+  if (r.photos?.length) {
+    fill(r.photos)
+    status.textContent = 'Tap another photo to use that one.'
+    return [chosen, strip, status]
+  }
+  const change = el('button', { type: 'button', textContent: 'Change photo', async onclick() {
+    change.disabled = true
+    status.textContent = 'Getting photos…'
+    try { fill((await api('POST', 'photos', { url: r.sourceUrl })).photos); change.remove(); status.textContent = 'Tap a photo to use it.' }
+    catch (e) { status.textContent = e.message; change.disabled = false }
+  } })
+  return [chosen, strip, status, r.sourceUrl ? el('div', { className: 'row' }, change) : null]
+}
+
+// A page can hold several versions of a dish. Each is read once, so going back to one is free.
+function versionPicker(r) {
+  if (!(r.versions?.length > 1)) return null
+  r.version ??= r.versions[0]
+  r.read ??= { [r.version]: r }
+  const status = el('p', { className: 'status', role: 'status' })
+  const error = el('p', { className: 'error', role: 'alert' })
+  const row = choices('chips', 'Version', r.versions, r.version, async version => {
+    if (version === r.version) return
+    error.textContent = ''
+    status.textContent = `Reading ${version}…`
+    for (const b of row.children) b.disabled = true
+    try {
+      const next = r.read[version] ??= { ...EMPTY, ...await api('POST', 'import', { url: r.sourceUrl, version }), versions: r.versions, version, read: r.read }
+      if (draft === r && row.isConnected) { draft = next; await render() }
+    } catch (e) {
+      error.textContent = e.message
+      status.textContent = ''
+      for (const b of row.children) { b.disabled = false; b.ariaPressed = String(b.textContent === r.version) }
+    }
+  })
+  return el('div', { className: 'narrow' }, el('h2', { textContent: `This page has ${r.versions.length} versions. Which one do you want?` }), row, status, error)
+}
+
+function showForm(r, id) {
+  document.title = id ? `Edit ${r.title}` : 'New recipe'
+  const field = (name, label, value, { hint, tag = 'input', ...props } = {}) =>
+    el('div', {}, el('label', { htmlFor: name }, label, hint ? el('p', { className: 'hint', textContent: hint }) : null), el(tag, { id: name, name, value, ...props }))
+  const select = (name, label, options) => el('div', {}, el('label', { htmlFor: name, textContent: label }), el('div', { className: 'select' },
+    el('select', { id: name, name }, ['', ...options].map(c => el('option', { value: c, textContent: c || 'None', selected: c === (r[name] ?? '') }))), icon('next')))
+  const error = el('p', { className: 'error', role: 'alert' })
+  const save = el('button', { className: 'main', textContent: 'Save recipe' })
+  return [bar(id ? 'Edit recipe' : r === draft ? 'Check the recipe' : 'New recipe', id ? `#/recipe/${id}` : '#/add'),
+    r === draft ? el('p', { className: 'narrow soft', textContent: 'Compare this with the original before you save it. Amounts the source left out are marked.' }) : null, r === draft ? versionPicker(r) : null,
+    el('form', { className: 'edit narrow', async onsubmit(e) {
+      e.preventDefault()
+      const f = Object.fromEntries(new FormData(e.target))
+      save.disabled = true
+      try {
+        const body = { ...f, ingredients: lines(f.ingredients), steps: lines(f.steps), sourceUrl: r.sourceUrl, image: r.image ?? '' }
+        const saved = await api(id ? 'PUT' : 'POST', id ? `recipes/${id}` : 'recipes', body)
+        draft = null
+        location.replace(`#/recipe/${saved.id}`)
+      } catch (err) { error.textContent = err.message; save.disabled = false }
+    } },
+      el('div', {}, photoPicker(r, id)),
+      field('title', 'Title', r.title, { required: true, maxLength: 300 }),
+      el('div', { className: 'pair' }, field('time', 'Time', r.time, { maxLength: 200 }), field('servings', 'Servings', r.servings, { maxLength: 200 })),
+      el('div', { className: 'pair' }, select('category', 'Meal', CATEGORIES), select('dish', 'Dish', DISHES)),
+      field('ingredients', 'Ingredients', r.ingredients.join('\n'), { tag: 'textarea', hint: 'One per line', rows: 8 }),
+      field('steps', 'Method', r.steps.join('\n'), { tag: 'textarea', hint: 'One step per line', rows: 8 }),
+      field('notes', 'Notes', r.notes, { tag: 'textarea', rows: 3 }),
+      error, el('div', { className: 'float' }, save))]
+}
+
+// A form with name and password fields that sends itself to the server.
+function accountForm(fields, button, send) {
+  const error = el('p', { className: 'error', role: 'alert' })
+  const go = el('button', { className: 'main', textContent: button })
+  return el('form', { async onsubmit(e) {
+    e.preventDefault()
+    go.disabled = true
+    error.textContent = ''
+    try { await send(Object.fromEntries(new FormData(e.target)), e.target) } catch (err) { error.textContent = err.message }
+    go.disabled = false
+  } }, fields.flatMap(([name, label, props, hint]) => [el('label', { htmlFor: name }, label, hint ? el('p', { className: 'hint', textContent: hint }) : null), el('input', { id: name, name, required: true, ...props })]), error, go)
+}
+const NAME = ['name', 'Name', { autocomplete: 'username', maxLength: 40, autocapitalize: 'words' }]
+const NEW_PASSWORD = ['password', 'Password', { type: 'password', autocomplete: 'new-password', minLength: 8, maxLength: 200 }, 'At least 8 characters']
+
+function showLogin(mode) {
+  document.title = 'Your Cookbook'
+  const enter = path => async values => { await api('POST', path, values); location.reload() }
+  const other = (textContent, next) => el('button', { type: 'button', className: 'link', textContent, onclick: () => { main.replaceChildren(...showLogin(next)); main.querySelector('input').focus() } })
+  const view = {
+    first: () => ['Create your account', 'You are the first, so you can invite others later.', accountForm([NAME, NEW_PASSWORD], 'Create account', enter('signup')), null],
+    join: () => ['Create your account', 'You need an invitation code from the person who runs this cookbook.', accountForm([['code', 'Invitation code', { autocomplete: 'off', autocapitalize: 'characters', maxLength: 20 }], NAME, NEW_PASSWORD], 'Create account', enter('signup')), other('I already have an account', 'login')],
+    login: () => ['Your Cookbook', '', accountForm([NAME, ['password', 'Password', { type: 'password', autocomplete: 'current-password', maxLength: 200 }]], 'Log in', enter('login')), other('I have an invitation code', 'join')],
+  }[mode]()
+  return [el('div', { className: 'login' }, el('h1', {}, twoTone(view[0])), view[1] ? el('p', { className: 'soft', textContent: view[1] }) : null, view[2], view[3])]
+}
+
+function showAccount() {
+  document.title = 'Account'
+  const error = el('p', { className: 'error', role: 'alert' })
+  const code = el('div', { role: 'status' })
+  const invite = el('button', { textContent: 'Make an invitation code', async onclick() {
+    invite.disabled = true
+    error.textContent = ''
+    try { code.replaceChildren(el('p', { className: 'code', textContent: (await api('POST', 'invites', {})).code }), el('p', { className: 'soft', textContent: 'Works once, for a week. They open the app, tap “I have an invitation code” and fill it in. It is shown only now.' })) } catch (e) { error.textContent = e.message }
+    invite.disabled = false
+  } })
+  const changed = el('p', { className: 'status', role: 'status' })
+  const change = accountForm([['current', 'Current password', { type: 'password', autocomplete: 'current-password', maxLength: 200 }], ['password', 'New password', ...NEW_PASSWORD.slice(2)]], 'Change password',
+    async (values, form) => { changed.textContent = ''; await api('PUT', 'password', values); form.reset(); changed.textContent = 'Password changed. Your other devices have to log in again.' })
+  const restored = el('p', { className: 'status', role: 'status' }), restoreError = el('p', { className: 'error', role: 'alert' })
+  const file = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, async onchange() {
+    if (!file.files[0]) return
+    restored.textContent = restoreError.textContent = ''
+    try {
+      const backup = await file.files[0].text().then(JSON.parse).catch(() => { throw new Error('That file is not a cookbook backup.') })
+      const { added, skipped } = await api('POST', 'restore', backup)
+      restored.textContent = `${added} recipe${added === 1 ? '' : 's'} added.` + (skipped ? ` ${skipped} ${skipped === 1 ? 'was' : 'were'} already here.` : '')
+    } catch (e) { restoreError.textContent = e.message }
+    file.value = ''
+  } })
+  const backup = el('div', { className: 'panel' }, el('h2', { textContent: 'Backup' }), el('p', { className: 'soft', textContent: 'Saves all your recipes and photos in one file. Keep it somewhere safe, such as Google Drive.' }),
+    el('div', { className: 'row' }, el('a', { className: 'button', href: '/api/backup', download: '', textContent: 'Save a backup' }), el('button', { textContent: 'Put a backup back', onclick: () => file.click() })), file, restored, restoreError)
+  if (me.phone) {
+    const saved = el('p', { className: 'status', role: 'status', textContent: me.key ? 'Your key is saved on this phone.' : '' })
+    const key = accountForm([['key', me.key ? 'New key' : 'Your key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'sk-ant-…' }]], 'Save key',
+      async (values, form) => { await api('PUT', 'key', values); me.key = true; form.reset(); saved.textContent = 'Your key is saved on this phone.' })
+    return [el('div', { className: 'narrow' }, el('div', { className: 'shopping' }, el('header', {}, el('h1', {}, twoTone('Your Settings')))),
+      el('div', { className: 'panel' }, el('h2', { textContent: 'AI key' }), el('p', { className: 'soft', textContent: 'Needed to add recipes from links, text and pictures. It stays on this phone.' }), key, saved), backup,
+      me.version ? el('p', { className: 'soft', textContent: `Version ${me.version.replace(/(....)(..)(..)(..)(..).*/, '$1-$2-$3, $4:$5')} UTC. Updates arrive by themselves.` }) : null)]
+  }
+  return [el('div', { className: 'narrow' }, el('div', { className: 'shopping' }, el('header', {}, el('h1', {}, 'Hello ', el('b', { textContent: me.name })))),
+    me.owner ? el('div', { className: 'panel' }, el('h2', { textContent: 'Invite someone' }), el('p', { className: 'soft', textContent: 'They get their own cookbook. Recipes they add use your AI credit.' }), code, invite, error) : null,
+    backup,
+    el('details', { className: 'panel' }, el('summary', { textContent: 'Change password' }), change, changed),
+    el('div', { className: 'row' }, el('button', { textContent: 'Log out', async onclick() { this.disabled = true; try { await api('POST', 'logout', {}); location.hash = '#/'; location.reload() } catch (e) { error.textContent = e.message; this.disabled = false } } })), me.owner ? null : error)]
+}
+
+// How the next page should arrive, from the page on screen and the one asked for.
+const depth = ([, page, , action]) => action === 'cook' ? 3 : action === 'edit' ? 2 : page === 'recipe' ? 1 : page === 'new' ? .5 : 0
+function wayTo(next) {
+  if (shown === null) return 'start'
+  if (shown === next) return 'stay'
+  const from = shown.split('/'), to = next.split('/'), step = depth(to) - depth(from)
+  if (depth(to) === 3) return 'cook'
+  if (depth(from) === 3) return 'cooked'
+  if (from[1] === 'recipe' && to[1] === 'recipe' && !step) return 'roll'
+  return step < 0 ? 'back' : !step ? 'tab' : to[1] === 'recipe' && !to[3]?.startsWith('edit') ? 'dish' : 'open'
+}
+// Changes the page, with the browser's own view transition where it has one.
+async function swap(view, go, path) {
+  const id = [path, shown ?? ''].map(p => p.match(/^#\/recipe\/(\d+)/)?.[1]).find(Boolean)
+  // The one photo that is on both pages, so it can travel between them.
+  const plate = () => ['dish', 'back', 'roll'].includes(go) && main.querySelector(`.hero .plate, a[href="#/recipe/${id}"] .plate`)
+  const name = () => { if (go === 'stay' && !calm()) for (const e of main.querySelectorAll('.shopping [id]')) e.style.viewTransitionName = e.id }
+  const change = () => {
+    const flying = !!main.querySelector('.flies')
+    document.documentElement.dataset.go = go
+    document.querySelector('nav').hidden = !me || path.startsWith('#/new') || path.startsWith('#/recipe/') // these pages have their own buttons there
+    ;[...document.querySelectorAll('nav a')].forEach((a, i) => {
+      a.ariaCurrent = a.hash === `#/${path.split('/')[1] ?? ''}` ? 'page' : null
+      if (a.ariaCurrent) a.parentNode.style.setProperty('--at', i)
+    })
+    main.replaceChildren(...view)
+    view[0].arrive?.()
+    if (go !== 'stay') scrollTo(0, 0)
+    if (go === 'back') main.querySelector(`a[href="#/recipe/${id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'start' }) // back to where you were
+    const next = plate()
+    if (next) next.classList.add(flying || go === 'back' ? 'flies' : 'lands')
+    name()
+  }
+  shown = path
+  if (go === 'start' || swiped || !document.startViewTransition) { swiped = false; return change() }
+  for (const e of main.querySelectorAll('.flies')) e.classList.remove('flies')
+  plate()?.classList?.add('flies')
+  name()
+  const transition = document.startViewTransition(change)
+  transition.ready.catch(() => {}) // a quick second tap skips the first animation
+  transition.finished.finally(() => { for (const e of main.querySelectorAll('.shopping [id]')) e.style.viewTransitionName = '' })
+  await transition.updateCallbackDone
+}
+// Swiping back on a phone already shows its own animation.
+let shown = null, swiped = false
+addEventListener('popstate', e => { swiped = !!e.hasUAVisualTransition })
+
+let turn = 0, cameFrom = '#/recipes', recipeHash = ''
+async function render() {
+  const mine = ++turn
+  const [, page, id, action] = location.hash.split('/')
+  if (['', undefined, 'recipes', 'shopping'].includes(page)) cameFrom = location.hash || '#/'
+  if (page === 'recipe' && action !== 'cook') recipeHash = location.hash
+  if (action !== 'cook') awake?.release()
+  let view
+  try {
+    let first
+    if (!me) ({ user: me, first } = await api('GET', 'me').catch(e => { throw e.message === 'Not found.' ? new Error('The app was updated. Restart it in the Terminal: press Ctrl+C, then run npm start.') : e }))
+    if (!me) view = showLogin(first ? 'first' : 'login')
+    else if (page === 'account') view = showAccount()
+    else if (page === 'new') view = showForm(draft ?? { ...EMPTY })
+    else if (page === 'recipe') view = action === 'cook' ? await showCook(+id) : action === 'edit' ? showForm(await find(+id), +id) : await showRecipe(+id, action === 'surprise')
+    else if (page === 'recipes') view = await showList()
+    else if (page === 'shopping') view = await showShopping()
+    else if (page === 'add') view = showAdd()
+    else if (page === 'surprise') view = await surprise(id)
+    else view = await showHome()
+  } catch (e) { view = [bar('Recipes', '#/'), el('p', { className: 'error', role: 'alert', textContent: e.message })] }
+  if (mine !== turn || !view) return
+  view = view.filter(Boolean)
+  const path = location.hash || '#/', go = wayTo(path)
+  // Wait a moment for the photo, so it does not blink in halfway.
+  const photo = go === 'dish' || go === 'roll' ? view[0].querySelector?.('.hero img') : null
+  if (photo) await Promise.race([photo.decode().catch(() => {}), new Promise(done => setTimeout(done, 200))])
+  if (mine === turn) await swap(view, go, path)
+}
+addEventListener('hashchange', render)
+render()
+</script>
+</html>

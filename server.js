@@ -207,7 +207,9 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         if (body?.cookbook !== 1 || !Array.isArray(body.recipes)) throw new UserError('That file is not a cookbook backup.')
         const recipes = body.recipes.map(r => [JSON.stringify(checkRecipe(r)), isText(r.image, MAX_BODY) && r.image ? Buffer.from(r.image, 'base64') : null, r.favorite === true])
         // A recipe that is already here is not added again. It only takes over the name, dish type and photo, so notes made since are kept.
-        const same = ['sourceUrl', 'ingredients', 'steps'].map(f => `json_extract(data, '$.${f}') IS json_extract(:data, '$.${f}')`).join(' AND ')
+        // The steps may have been shortened here or there, so they only count when there are no ingredients to go by.
+        const [url, ingredients, steps] = ['sourceUrl', 'ingredients', 'steps'].map(f => `json_extract(data, '$.${f}') IS json_extract(:data, '$.${f}')`)
+        const same = `${url} AND ${ingredients} AND (json_array_length(data, '$.ingredients') > 0 OR ${steps})`
         const renew = db.prepare(`UPDATE recipes SET data = json_set(data, '$.title', json_extract(:data, '$.title'), '$.dish', json_extract(:data, '$.dish')), image = coalesce(:image, image) WHERE userId = :user AND ${same} RETURNING id`), add = db.prepare('INSERT INTO recipes (data, image, userId) VALUES (?, ?, ?)')
         let added = 0
         db.exec('BEGIN')
@@ -253,6 +255,15 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         const recipe = checkRecipe(body)
         if (isText(body.image, MAX_BODY) && body.image) db.prepare('UPDATE recipes SET image = ? WHERE id = ? AND userId = ?').run(Buffer.from(body.image, 'base64'), id, user.id)
         return db.prepare('UPDATE recipes SET data = ? WHERE id = ? AND userId = ?').run(JSON.stringify(recipe), id, user.id).changes ? json({ id }) : missing()
+      }
+      case 'POST /api/recipes/:id/shorten': {
+        await readBody(req)
+        const row = db.prepare('SELECT data FROM recipes WHERE id = ? AND userId = ?').get(id, user.id)
+        if (!row) return missing()
+        const steps = await imp.shorten(JSON.parse(row.data))
+        // Only if nobody changed the recipe while the AI was busy.
+        const { changes } = db.prepare("UPDATE recipes SET data = json_set(data, '$.steps', json(?)) WHERE id = ? AND data = ?").run(JSON.stringify(steps), id, row.data)
+        return changes ? json({ steps }) : json({ error: 'This recipe was changed in the meantime.' }, 409)
       }
       case 'PUT /api/recipes/:id/shared':
         return db.prepare('UPDATE recipes SET shared = ? WHERE id = ? AND userId = ?').run((await readBody(req))?.shared ? 1 : 0, id, user.id).changes ? json({ id }) : missing()

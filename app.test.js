@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
-import { checkUrl, isVideo, publicLookup, readPage, squareAround } from './importer.js'
+import { checkUrl, isVideo, lostFigures, publicLookup, readPage, squareAround } from './importer.js'
 import { toMetric } from './metric.js'
 import { update } from './phone/phone.js'
 import { createApp, resetPassword } from './server.js'
@@ -195,6 +195,29 @@ test('ingredients are matched to the step that first uses them', () => {
     'Fold the flour through the egg mixture.', 'Mix the melted butter, sugar and chocolate.', 'Bake for 10 minutes.', 'Dust with icing sugar.']), [
     ['120 g unsalted butter', '180 g chocolate'], ['10 g butter, for greasing'], ['4 eggs (2 whole eggs and 2 egg yolks)', '40 g caster sugar'], ['3 tbsp flour'], [], [], ['Icing sugar, for dusting']])
   assert.deepEqual(perStep(['2,5 dl melk', '3 tomatoes', 'salt and pepper', '1 onion'], ['Add the tomato, onions, salt and melk.']), [['2,5 dl melk', '3 tomatoes', 'salt and pepper', '1 onion']])
+})
+
+test('times in a step become timers, and a title is split off', () => {
+  const [, code] = readFileSync(new URL('index.html', import.meta.url), 'utf8').match(/\/\/ <steps>.*\n([\s\S]*?)\/\/ <\/steps>/)
+  const [stepParts, timesIn] = new Function(code + '; return [stepParts, timesIn]')()
+  assert.deepEqual(stepParts('Toast the buns: medium heat, 2 minutes'), ['Toast the buns', 'Medium heat, 2 minutes'])
+  assert.deepEqual(stepParts('Stir at 12:30 until done.'), ['', 'Stir at 12:30 until done.'])
+  for (const [text, seconds] of [['about 4–5 minutes', 240], ['3 1/2 hours', 12600], ['1/2 hour', 1800], ['1 hour 30 minutes', 5400], ['1 uur en 15 minuten', 4500], ['30-60 seconds', 30], ['1 more minute', 60], ['a 20-minute rest', 1200], ['1½ hours', 5400], ['2 to 3 min', 120]])
+    assert.deepEqual(timesIn(text).filter(p => p.seconds).map(p => p.seconds), [seconds], text)
+  for (const text of ['Heat to 180°C', '3 minced cloves', 'a second bowl', '2 sections', '12 mini buns', '0 minutes']) assert.deepEqual(timesIn(text), [text])
+  assert.deepEqual(timesIn('Fry 2 minutes, rest 1 hour.'), ['Fry ', { text: '2 minutes', seconds: 120 }, ', rest ', { text: '1 hour', seconds: 3600 }, '.'])
+})
+
+test('a recipe gets shorter steps, and losing a figure is noticed', async t => {
+  assert.deepEqual(lostFigures(['Bake 10-12 minutes at 180°C, 4" (10cm) apart'], ['Bake: 180°C, 10 minutes']), ['12'])
+  const call = await start(t, { imp: { shorten: async r => [r.title + ': short'] } })
+  const { id } = await (await call('POST', '/api/recipes', recipe)).json(), before = await (await call('GET', '/api/backup')).json()
+  assert.equal((await call('POST', `/api/recipes/${id}/shorten`, {})).status, 200)
+  assert.deepEqual((await (await call('GET', '/api/recipes')).json())[0].steps, ['Soup: short'])
+  assert.equal((await call('POST', '/api/recipes/99/shorten', {})).status, 404)
+  // An older backup still recognises the recipe, and leaves the short steps alone.
+  assert.deepEqual(await (await call('POST', '/api/restore', before)).json(), { added: 0, skipped: 1 })
+  assert.deepEqual((await (await call('GET', '/api/recipes')).json())[0].steps, ['Soup: short'])
 })
 
 test('cups and other American measures become metric', () => {

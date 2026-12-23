@@ -83,6 +83,11 @@ async function get(url, limit) {
   throw new Error('Too many redirects')
 }
 
+// "Toast the buns: cut side down, medium heat, 2 minutes". index.html shows the part before the colon large.
+const STEPS = { type: 'array', items: { type: 'string' }, description: `The method, without numbering, in the order the cook does it. Anything used in a later step, such as a sauce or filling, is made before that step.
+Someone reads this at a glance with their hands full. Write every entry as a command of 2 to 6 words, a colon, and then only the details needed, in short phrases of together at most 18 words. Example: "Toast the buns: cut side down in the butter, medium heat, about 2 minutes, until golden".
+One action per entry; split long ones. Name the ingredients that go in, without their amounts, because the cook sees the ingredient list next to it; give an amount only where the source's method does. Keep every time, temperature and size exactly as given, and the sign that shows it is ready. Keep food safety warnings. Leave out small talk, reasons and advice any cook knows. If nothing needs adding, write only the command, without a colon` }
+
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -95,7 +100,7 @@ const SCHEMA = {
     servings: { type: 'string', description: 'Empty if not stated' },
     time: { type: 'string', description: 'Total time, such as "35 min". Empty if not stated' },
     ingredients: { type: 'array', items: { type: 'string' }, description: 'One per entry, amount first: "200 g flour"' },
-    steps: { type: 'array', items: { type: 'string' }, description: 'One action per entry, without numbering, in the order the cook does them. Anything used in a later step, such as a sauce or filling, is made before that step' },
+    steps: STEPS,
     notes: { type: 'string', description: 'Useful tips from the source. Empty if none' },
     // Last, so the AI has written out the whole recipe before it decides.
     dish: { type: 'string', enum: DISHES, description: 'The kind of dish, by its main part: chicken curry is Meat even when served with rice, anything served as a sandwich, such as a panini, torta or fried chicken sandwich, is Sandwiches, burgers are Meat, sweet bakes such as brownies are Cake. Sauce: only when what you end up with is just a sauce, dressing, dip, pesto or spread. A sandwich, burrito or plate of meat is never Sauce, even if most steps make its sauces. Other if nothing fits' },
@@ -127,14 +132,31 @@ async function ask(content, effort = 'medium', schema = SCHEMA) {
 const text = t => ({ type: 'text', text: t })
 const jpeg = data => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })
 
+const bare = step => step.replace(/\s*\(amounts? not given\)/g, '').replace(/:\s*$/, '') // that note belongs in the ingredient list
 function finish(recipe, extra = {}) {
   if (!recipe.isRecipe) throw new UserError('No recipe found there. Try another link, or paste the recipe text.')
   const { isRecipe, complete, ...fields } = recipe
-  return { ...fields, ingredients: fields.ingredients.map(toMetric), steps: fields.steps.map(toMetric), notes: toMetric(fields.notes), sourceUrl: '', image: '', ...extra }
+  return { ...fields, ingredients: fields.ingredients.map(toMetric), steps: fields.steps.map(s => toMetric(bare(s))), notes: toMetric(fields.notes), sourceUrl: '', image: '', ...extra }
 }
 
 export const fromText = async t => finish(await ask([text(t)]))
 export const fromImages = async images => finish(await ask([...images.map(jpeg), text('These are screenshots or photos of one recipe.')]))
+
+// The amounts, times and temperatures in a text. Sizes in inches are left out, because the centimetres are next to them.
+const figures = lines => [...new Set(lines.join(' ').replace(/\d+(?:\/\d+)?\s*["”]/g, ' ').match(/\d+(?:[.,/]\d+)*/g))]
+export const lostFigures = (before, after) => { const kept = figures(after); return figures(before).filter(n => !kept.includes(n)) }
+
+// Rewrites the method so it can be read at a glance. If an amount or time got lost, it tries once more and then gives up.
+export async function shorten({ title, steps }) {
+  const source = `Recipe: ${title}\n\nMethod:\n${steps.join('\n')}\n\n---\nRewrite this method in the same language, following the description of steps. Change nothing about how the dish is made.`
+  let lost = []
+  for (let i = 0; i < 2; i++) {
+    const { steps: short } = await ask([text(source + (lost.length ? ` Do not lose these figures: ${lost.join(', ')}.` : ''))], 'low', { type: 'object', additionalProperties: false, required: ['steps'], properties: { steps: STEPS } })
+    lost = lostFigures(steps, short)
+    if (short.length && !lost.length && !lostFigures(short, steps).length) return short.map(bare)
+  }
+  throw new UserError(`The short version of ${title} missed something, so the old text stays.`)
+}
 
 async function ytdlp(args, url) {
   try {

@@ -158,9 +158,25 @@
   .cook header { display: flex; gap: 1rem; align-items: center } .cook header div { min-width: 0 }
   .cook h1 { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .cook p { margin: 0; font-size: .9375rem }
   .cook .back { flex: none; min-height: 0; padding: 0; background: rgb(255 255 255 / .55) }
-  .cook ol { flex: 1; min-height: 0; position: relative; overflow-y: auto; scrollbar-width: none; padding-block: 18dvh 45dvh; mask: linear-gradient(transparent, #000 12%, #000 80%, transparent) }
-  .cook ol > li { opacity: .38 } .cook ol > li:has([aria-current]) { opacity: 1 }
-  .cook ol button { display: block; width: 100%; text-align: left; background: none; padding: .875rem 0; border-radius: .75rem; font-size: clamp(1.625rem, 7.4vw, 2.5rem); font-weight: 700; line-height: 1.25; letter-spacing: -.035em; overflow-wrap: anywhere }
+  .cook ol { flex: 1; min-height: 0; position: relative; overflow-y: auto; scrollbar-width: none; mask: linear-gradient(transparent, #000 12%, #000 80%, transparent) }
+  .cook ol > li:first-child { margin-top: 14dvh } .cook ol > li:last-child { margin-bottom: 45dvh } /* not padding: that would push the buttons off the screen */
+  .cook ol > li { opacity: .38 } .cook ol > li[aria-current] { opacity: 1 }
+  .cook .step { padding: .875rem 0; cursor: pointer; overflow-wrap: anywhere } .cook .step strong { display: block; font-size: clamp(1.75rem, 7.8vw, 2.5rem); font-weight: 700; line-height: 1.15; letter-spacing: -.035em }
+  .cook .step p { font-size: clamp(1.1875rem, 5.2vw, 1.5rem); line-height: 1.4; letter-spacing: -.01em } .cook .step strong + p { margin-top: .5rem }
+  .cook .step button { display: inline-flex; gap: .3rem; min-height: 0; padding: .125rem .625rem .125rem .4rem; border-radius: .75rem; background: rgb(255 255 255 / .75); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; vertical-align: baseline } .cook .step button svg { width: 1.125rem; height: 1.125rem }
+  .pins { padding-block: .875rem .25rem } .pins > .row { margin: 0; flex-wrap: nowrap } .pins > .row button { flex: 1; min-height: 2.875rem; padding: .5rem .75rem; background: rgb(255 255 255 / .55); font-size: .9375rem; white-space: nowrap } .pins > .row button svg { width: 1.25rem; height: 1.25rem }
+  .pins > .checks { max-height: 38dvh; overflow-y: auto; margin: .625rem 0 0 }
+  .timers { display: grid; gap: .5rem } .pins .timers:not(:empty) { margin-top: .625rem; max-height: 11.5rem; overflow-y: auto } .timers:empty { display: none }
+  body > .timers { position: sticky; z-index: 2; top: calc(.5rem + env(safe-area-inset-top)); max-width: 26rem; margin: 0 auto; padding: .75rem 1.25rem 0 }
+  .timer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .25rem; min-height: 3.25rem; padding: .125rem .25rem .125rem 1rem; border-radius: 1.125rem; background: var(--ink); color: #fff }
+  .timer strong { font-size: 1.375rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em } .timer span { padding-left: .5rem; font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .timer button, .timer button:hover { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .5rem; border-radius: .875rem; background: none; color: inherit; font-size: .9375rem } .timer.done { background: var(--rust) } .timer.still strong { opacity: .6 }
+  .clock { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem } .clock label { margin: .75rem 0 .5rem; font-weight: 500 } .clock input { text-align: center; font-size: 1.375rem; padding-inline: .25rem }
+  .steps b { display: block; font-weight: 600 }
+  .deck { position: relative; height: clamp(19rem, 100dvh - 21rem, 34rem); max-width: 24rem; margin: 0 auto; user-select: none }
+  .deck .card.pick { position: absolute; inset: 0; width: auto; max-width: none; min-height: 0; animation: none; touch-action: pan-y; cursor: grab; box-shadow: 0 .5rem 1.5rem rgb(25 25 25 / .1) } .deck .pick .plate { right: 50%; translate: 50% 0; width: min(88cqw, 100cqh) } .deck .pick strong { font-size: 1.75rem } .deck .pick[inert] { scale: .94; translate: 0 1rem; opacity: .7 }
+  .deck .pick em { position: absolute; z-index: 1; top: 1.5rem; padding: .375rem 1rem; border-radius: .875rem; background: var(--ink); color: #fff; font-style: normal; font-weight: 600; opacity: 0 } .deck .no { right: 1.5rem } .deck .yes { left: 1.5rem }
+  .verdict { display: flex; gap: .75rem; max-width: 24rem; margin: 1.75rem auto 0 } .verdict button { flex: 1; padding-inline: .5rem; white-space: nowrap } .verdict [disabled] { visibility: hidden }
   .cook .checks { background: rgb(255 255 255 / .45); border-radius: 1.5rem; padding: .25rem 1.125rem; margin: .25rem 0 1rem } .cook .checks li + li { border-color: rgb(25 25 25 / .12) }
   .cook .checks input { border-color: var(--rust) } .cook .checks input:checked { border-color: var(--peach) }
   .cook footer { display: flex; gap: .75rem } .cook footer button { flex: 1; background: rgb(255 255 255 / .55) } .cook footer .dark { flex: 2; background: var(--ink); color: #fff }
@@ -207,7 +223,7 @@
     .bold.slides, .bold.slides i { transition: clip-path .4s var(--glide), translate .4s var(--glide) }
     .checks input { transition: transform .16s var(--out), background-color .16s ease, border-color .16s ease, background-size .22s var(--out) } .checks label:active input { transform: scale(.88) }
     .card .plate { transition: scale .3s var(--out) } @media (hover: hover) { .card:hover .plate { scale: 1.03 } }
-    .cook ol > li { transform: scale(.95); transform-origin: 0 50%; transition: opacity .35s ease, transform .45s var(--glide) } .cook ol > li:has([aria-current]) { transform: none }
+    .cook ol > li { transform: scale(.95); transform-origin: 0 50%; transition: opacity .35s ease, transform .45s var(--glide) } .cook ol > li[aria-current] { transform: none }
     dialog { scale: .96 } dialog[open] { scale: 1; @starting-style { scale: .96 } }
     details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .25s var(--glide), opacity .2s ease, content-visibility .25s allow-discrete } details[open]::details-content { height: auto; opacity: 1 }
 
@@ -304,6 +320,7 @@ const ICONS = {
   cutlery: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2 0-3 3-3 6s1 5 3 5"/>',
   filter: '<path fill-rule="evenodd" d="M9.90693 3.9999C9.93791 3.99996 9.96894 4.00001 10 4.00001C10.0311 4.00001 10.0621 3.99996 10.0931 3.9999C10.4618 3.99929 10.8242 3.99869 11.147 4.08519C12.0098 4.31636 12.6836 4.99023 12.9148 5.85296C13.0013 6.1758 13.0007 6.53821 13.0001 6.90693C13.0001 6.93792 13 6.96895 13 7.00001H21C21.5523 7.00001 22 7.44772 22 8.00001C22 8.55229 21.5523 9.00001 21 9.00001H13C13 9.03107 13.0001 9.0621 13.0001 9.09309C13.0007 9.46181 13.0013 9.82422 12.9148 10.1471C12.6836 11.0098 12.0098 11.6837 11.147 11.9148C10.8242 12.0013 10.4618 12.0007 10.0931 12.0001C10.0621 12.0001 10.0311 12 10 12C9.96894 12 9.93791 12.0001 9.90692 12.0001C9.5382 12.0007 9.17579 12.0013 8.85295 11.9148C7.99022 11.6837 7.31635 11.0098 7.08519 10.1471C6.99868 9.82421 6.99928 9.46181 6.9999 9.09308C6.99995 9.0621 7 9.03106 7 9.00001H5C4.44772 9.00001 4 8.55229 4 8.00001C4 7.44772 4.44772 7.00001 5 7.00001H7C7 6.96895 6.99995 6.93792 6.9999 6.90693C6.99928 6.53821 6.99868 6.1758 7.08519 5.85296C7.31635 4.99023 7.99022 4.31636 8.85295 4.08519C9.17579 3.99869 9.5382 3.99929 9.90693 3.9999ZM9.49861 6.00536C9.39195 6.01022 9.36685 6.01805 9.37059 6.01704C9.19804 6.06328 9.06327 6.19805 9.01704 6.3706C9.0162 6.37411 9.00963 6.40483 9.00535 6.49861C9.00024 6.61064 9 6.75845 9 7.00001V9.00001C9 9.24156 9.00024 9.38937 9.00535 9.5014C9.01021 9.60806 9.01804 9.63315 9.01704 9.62942C9.06327 9.80196 9.19804 9.93674 9.37059 9.98297C9.36685 9.98197 9.39195 9.98979 9.49861 9.99466C9.61063 9.99977 9.75844 10 10 10C10.2416 10 10.3894 9.99977 10.5014 9.99466C10.608 9.98979 10.6331 9.98197 10.6294 9.98297C10.802 9.93674 10.9367 9.80196 10.983 9.62942C10.982 9.63315 10.9898 9.60806 10.9946 9.5014C10.9998 9.38937 11 9.24156 11 9.00001V7.00001C11 6.75845 10.9998 6.61064 10.9946 6.49861C10.9898 6.39196 10.982 6.36686 10.983 6.3706M9.49861 6.00536C9.61063 6.00025 9.75844 6.00001 10 6.00001L9.49861 6.00536ZM10 6.00001C10.2416 6.00001 10.3894 6.00025 10.5014 6.00536L10 6.00001ZM10.5014 6.00536C10.5952 6.00963 10.6259 6.0162 10.6294 6.01704L10.5014 6.00536ZM10.6298 6.01713C10.6298 6.01713 10.6296 6.0171 10.6294 6.01704L10.6298 6.01713ZM15.9069 11.9999C15.9379 12 15.9689 12 16 12C16.0311 12 16.0621 12 16.0931 11.9999C16.4618 11.9993 16.8242 11.9987 17.147 12.0852C18.0098 12.3164 18.6836 12.9902 18.9148 13.853C19.0013 14.1758 19.0007 14.5382 19.0001 14.9069C19.0001 14.9379 19 14.9689 19 15H21C21.5523 15 22 15.4477 22 16C22 16.5523 21.5523 17 21 17H19C19 17.0311 19.0001 17.0621 19.0001 17.0931C19.0007 17.4618 19.0013 17.8242 18.9148 18.1471C18.6836 19.0098 18.0098 19.6837 17.147 19.9148C16.8242 20.0013 16.4618 20.0007 16.0931 20.0001C16.0621 20.0001 16.0311 20 16 20C15.9689 20 15.9379 20.0001 15.9069 20.0001C15.5382 20.0007 15.1758 20.0013 14.853 19.9148C13.9902 19.6837 13.3164 19.0098 13.0852 18.1471C12.9987 17.8242 12.9993 17.4618 12.9999 17.0931C12.9999 17.0621 13 17.0311 13 17H5C4.44772 17 4 16.5523 4 16C4 15.4477 4.44772 15 5 15H13C13 14.969 12.9999 14.9379 12.9999 14.9069C12.9993 14.5382 12.9987 14.1758 13.0852 13.853C13.3164 12.9902 13.9902 12.3164 14.853 12.0852C15.1758 11.9987 15.5382 11.9993 15.9069 11.9999ZM15.4986 14.0054C15.392 14.0102 15.3669 14.018 15.3706 14.017C15.198 14.0633 15.0633 14.1981 15.017 14.3706C15.018 14.3669 15.0102 14.392 15.0054 14.4986C15.0002 14.6106 15 14.7585 15 15V17C15 17.2416 15.0002 17.3894 15.0054 17.5014C15.0102 17.6081 15.018 17.6332 15.017 17.6294C15.0633 17.802 15.198 17.9367 15.3706 17.983C15.3669 17.982 15.392 17.9898 15.4986 17.9947C15.6106 17.9998 15.7584 18 16 18C16.2416 18 16.3894 17.9998 16.5014 17.9947C16.608 17.9898 16.6331 17.982 16.6294 17.983C16.802 17.9367 16.9367 17.802 16.983 17.6294C16.982 17.6332 16.9898 17.6081 16.9946 17.5014C16.9998 17.3894 17 17.2416 17 17V15C17 14.7585 16.9998 14.6106 16.9946 14.4986C16.9898 14.392 16.982 14.3669 16.983 14.3706C16.9367 14.1981 16.802 14.0633 16.6294 14.017C16.6331 14.018 16.608 14.0102 16.5014 14.0054C16.3894 14.0002 16.2416 14 16 14C15.7584 14 15.6106 14.0002 15.4986 14.0054Z"/>',
   tag: '<path d="M4 4h8l8.500 8.500-8 8L4 12z"/><circle cx="8.500" cy="8.500" r="1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', pause: '<path d="M9 6v12M15 6v12"/>', play: '<path d="M8 5.500v13l10.500-6.500z"/>',
   heart: '<path d="M12 20.500C7 16.500 3 13 3 8.800 3 6 5.200 4 7.700 4c1.700 0 3.300.9 4.300 2.500C13 4.900 14.600 4 16.300 4 18.800 4 21 6 21 8.800c0 4.200-4 7.700-9 11.700z"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c.5-4 3.500-6 7.500-6s7 2 7.500 6"/>',
   shuffle: '<path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l2.5-2.5M14.500 9.500 17 7h4M18 4l3 3-3 3"/>',
@@ -521,20 +538,15 @@ function showAdd() {
     ].map(tip => el('li', {}, el('span', { textContent: tip })))))]
 }
 
-let lastPick, listMeal = ''
+let listMeal = ''
 // What is chosen on the Surprise me page: a list of names, or null for all. Leaving the page clears it, see render.
 let mood = { category: null, dish: null }
 const surprisePool = all => all.filter(r => r.dish !== 'Sauce' && Object.entries(mood).every(([kind, names]) => !names || names.includes(r[kind]))) // a sauce is not a meal
 async function surprise(pick) {
   document.title = 'Surprise me'
   const all = await api('GET', 'recipes')
-  if (pick) {
-    const pool = surprisePool(all), others = pool.length > 1 ? pool.filter(r => r.id !== lastPick) : pool
-    if (!pool.length) return location.replace('#/surprise')
-    lastPick = others[Math.floor(Math.random() * others.length)].id
-    return location.replace(`#/recipe/${lastPick}/surprise`) // replace, so the back button returns to the choice instead of picking again
-  }
-  const count = el('p', { className: 'soft', role: 'status' }), go = el('button', { className: 'main', onclick() { location.hash = '#/surprise/pick' } }, icon('shuffle'), 'Surprise me')
+  if (pick) return surprisePool(all).length ? showDeck(surprisePool(all)) : location.replace('#/surprise')
+  const count = el('p', { className: 'soft', role: 'status' }), go = el('button', { className: 'main', onclick() { deck = null; location.hash = '#/surprise/pick' } }, icon('shuffle'), 'Surprise me')
   // With everything on, the first tap chooses only that one. More taps add or remove, and an empty choice means everything again.
   const group = (className, label, kind, names) => el('div', { className, role: 'group', ariaLabel: label }, names.map(name => el('button', { textContent: name, disabled: !all.some(r => r[kind] === name && r.dish !== 'Sauce'), onclick() {
     const now = mood[kind] ?? [], next = now.includes(name) ? now.filter(n => n !== name) : [...now, name]
@@ -550,6 +562,60 @@ async function surprise(pick) {
   }
   show()
   return [bar('Surprise me', '#/'), el('p', { className: 'soft', textContent: 'Everything is on. Tap what you feel like to narrow it down.' }), groups.category, el('h2', { textContent: 'Kind of dish' }), groups.dish, count, el('div', { className: 'float' }, go)]
+}
+
+// One recipe at a time: swipe left for another one, right to open it. The order is kept, so coming back from a recipe shows the same card.
+let deck = null
+function showDeck(pool) {
+  deck ??= pool.map(r => [Math.random(), r.id]).sort(([a], [b]) => a - b).map(([, id]) => id)
+  const stage = el('div', { className: 'deck' })
+  const no = el('button', { onclick: () => decide(-1) }, icon('close'), 'Not this'), yes = el('button', { className: 'main', onclick: () => decide(1) }, icon('check'), 'Looks good')
+  const move = x => `translate(${x}px) rotate(${x / 24}deg)`
+  let deciding = false
+  async function decide(way, from = 0) {
+    const card = stage.lastChild
+    if (deciding || !deck.length) return
+    deciding = true
+    if (!calm()) await card.animate([{ transform: move(from) }, { transform: move(way * innerWidth), opacity: .4 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).finished
+    deciding = false
+    if (way > 0) location.hash = `#/recipe/${deck[0]}/surprise`
+    else { deck.shift(); draw() }
+  }
+  function drag(card) {
+    let start = null, x = 0, moved = false
+    card.ondragstart = e => e.preventDefault()
+    card.onpointerdown = e => { if (!e.button && !deciding) { start = e; x = 0; moved = false } }
+    card.onpointermove = e => {
+      if (!start || (!moved && Math.abs(e.clientX - start.clientX) < 8)) return
+      if (!moved) card.setPointerCapture(e.pointerId)
+      moved = true
+      x = e.clientX - start.clientX
+      card.style.transform = move(x)
+      card.querySelector('.no').style.opacity = Math.min(1, -x / 90)
+      card.querySelector('.yes').style.opacity = Math.min(1, x / 90)
+    }
+    card.onpointerup = card.onpointercancel = e => {
+      if (!start) return
+      const quick = Math.abs(x) > 30 && Math.abs(x) / (e.timeStamp - start.timeStamp) > .5
+      start = null
+      if (e.type === 'pointerup' && (Math.abs(x) > 90 || quick)) return decide(Math.sign(x), x)
+      card.style.transform = ''
+      for (const word of card.querySelectorAll('em')) word.style.opacity = 0
+      if (moved && !calm()) card.animate([{ transform: move(x) }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.23, 1, .32, 1)' })
+    }
+    card.addEventListener('click', e => { if (moved) e.preventDefault() }) // a swipe must not count as a tap
+    return card
+  }
+  function draw() {
+    deck = deck.filter(id => pool.some(r => r.id === id)) // deleted in the meantime
+    no.disabled = yes.disabled = !deck.length
+    const cards = deck.slice(0, 2).map(id => pool.find(r => r.id === id)).map((r, i) => drag(el('a', { className: `card pick tint${r.id % 2}`, href: `#/recipe/${r.id}/surprise`, inert: i > 0 }, el('em', { className: 'no', ariaHidden: 'true', textContent: 'Not this' }), el('em', { className: 'yes', ariaHidden: 'true', textContent: 'Looks good' }),
+      el('div', { className: 'spot' }, picture(r)), el('strong', {}, recipeName(r.title)), facts(r))))
+    stage.replaceChildren(...cards.reverse())
+    if (!cards.length) stage.append(el('div', { className: 'empty' }, el('p', { role: 'status', textContent: 'That was everything!' }), el('button', { className: 'main', textContent: 'Go again', onclick() { deck = null; render() } })))
+  }
+  draw()
+  return [bar('Surprise me', '#/surprise'), stage, el('div', { className: 'verdict' }, no, yes)]
 }
 
 // Condiments is a tab for sauces of any meal, not a meal itself.
@@ -606,6 +672,26 @@ async function showShopping() {
     error, el('div', { className: 'row' }, clear))]
 }
 
+// <steps> app.test.js runs this part on its own.
+// "Toast the buns: medium heat, 2 minutes" is a title with details. Older steps have no title.
+const stepParts = step => { const [, title = '', rest = step] = step.match(/^([^:]{2,60}): +(\S.*)$/s) ?? []; return [title, title ? rest[0].toUpperCase() + rest.slice(1) : rest] }
+const AMOUNT = '(?:\\d+/\\d+|\\d+(?:[.,]\\d+)?(?:\\s+\\d+/\\d+|\\s*[½¼¾])?|[½¼¾])', SECONDS = { h: 3600, u: 3600, m: 60, s: 1 }
+const TIME = new RegExp(`(?<![\\d.,/])(${AMOUNT})(?:\\s*(?:-|–|to|or|tot|of)\\s*${AMOUNT})?[\\s-]*(?:(?:more|additional|extra)\\s+)?(hours?|hrs?|uur|min(?:ute|uut|uten)?s?|sec(?:ond|onde|onden)?s?)\\b(?:\\s*(?:and|en)?\\s*(\\d+)\\s*(min(?:ute|uut|uten)?s?|sec(?:ond|onde|onden)?s?)\\b)?`, 'gi')
+const toCount = text => (text.replace(',', '.').match(/\d+\/\d+|\d+(?:\.\d+)?|[½¼¾]/g) ?? []).reduce((sum, part) => { const [a, b] = part.split('/'); return sum + ({ '½': .5, '¼': .25, '¾': .75 }[part] ?? (b ? a / b : +a)) }, 0)
+// Cuts a text into plain pieces and { text, seconds } for every time in it. Of "4-5 minutes" it takes the 4, so you look in time.
+function timesIn(text) {
+  const pieces = []
+  let from = 0
+  for (const m of text.matchAll(TIME)) {
+    const seconds = Math.round(toCount(m[1]) * SECONDS[m[2][0].toLowerCase()] + (m[3] ? m[3] * SECONDS[m[4][0].toLowerCase()] : 0))
+    if (!seconds) continue
+    pieces.push(text.slice(from, m.index), { text: m[0], seconds })
+    from = m.index + m[0].length
+  }
+  return [...pieces, text.slice(from)].filter(Boolean)
+}
+// </steps>
+
 async function find(id, all) {
   const recipe = (all ?? await api('GET', 'recipes')).find(r => r.id === id)
   if (!recipe) throw new Error('That recipe no longer exists.')
@@ -658,15 +744,14 @@ async function showRecipe(id, picked) {
   actions.prepend(actionError)
   const stat = (symbol, label, value) => value ? el('div', {}, icon(symbol), el('span', { className: 'hidden', textContent: label }), el('strong', { textContent: value })) : null
   return [el('article', { className: 'recipe' },
-    el('div', { className: `hero tint${r.id % 2}` }, back(picked ? '#/surprise' : cameFrom), heart, el('h1', {}, recipeName(r.title)), picture(r),
+    el('div', { className: `hero tint${r.id % 2}` }, back(picked ? '#/surprise/pick' : cameFrom), heart, el('h1', {}, recipeName(r.title)), picture(r),
       el('div', { className: 'stats' }, stat('clock', 'Time', r.time), stat('cutlery', 'Servings', servings(r).replace(/^[\d\s–-]+$/, 'Serves $&')), stat('tag', 'Meal', [r.category, r.dish].filter(Boolean).join(', ')), stat('person', 'Shared by', r.by))),
     el('div', { className: 'sheet' }, r.ingredients.length ? [el('h2', { textContent: `Ingredients (${r.ingredients.length})` }),
         el('ul', { className: 'ingredients' }, r.ingredients.map(i => el('li', {}, el('span', { textContent: i.replace(MISSING, '') }), MISSING.test(i) ? el('span', { className: 'gap', textContent: 'amount not given' }) : null)))] : null,
-      r.steps.length ? [el('h2', { textContent: 'Method' }), el('ol', { className: 'steps' }, r.steps.map(s => el('li', {}, el('span', { textContent: s }))))] : null,
+      r.steps.length ? [el('h2', { textContent: 'Method' }), el('ol', { className: 'steps' }, r.steps.map(s => { const [title, rest] = stepParts(s); return el('li', {}, el('span', {}, title ? el('b', { textContent: title }) : null, rest)) }))] : null,
       r.notes ? [el('h2', { textContent: 'Notes' }), el('p', { className: 'notes', textContent: r.notes })] : null,
       r.sourceUrl ? el('p', { className: 'row' }, el('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open the original' })) : null,
-      r.by ? null : [el('div', { className: 'row' }, el('a', { className: 'button', href: `#/recipe/${id}/edit`, textContent: 'Edit' }), me.phone ? null : share, remove), shareNote], error, sure,
-      picked && surprisePool(all).length > 1 ? el('div', { className: 'float' }, el('a', { className: 'button', href: '#/surprise/pick' }, icon('shuffle'), 'Pick another')) : null)), actions]
+      r.by ? null : [el('div', { className: 'row' }, el('a', { className: 'button', href: `#/recipe/${id}/edit`, textContent: 'Edit' }), me.phone ? null : share, remove), shareNote], error, sure)), actions]
 }
 
 // <match> app.test.js runs this part on its own.
@@ -698,7 +783,77 @@ function perStep(ingredients, steps) {
 }
 // </match>
 
-// The steps as large lines, with the current one highlighted. Scrolling, tapping a step and the buttons all move it.
+// Kitchen timers. They run on by the clock when you leave the page or close the app, and are kept in a cookie like `progress`.
+// shortcut: a phone only lets this page ring while the app is open. For ringing in the background the Android app needs a real alarm.
+const clock = el('section', { className: 'timers', ariaLabel: 'Timers' })
+let timers = [], ticking, audio, lastRing = 0
+try { timers = JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )timers=([^;]+)/)[1])) } catch {}
+const timeLeft = t => t.end ? t.end - Date.now() : t.left
+const asClock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), two = n => String(n).padStart(2, '0'); return (s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)) + ':' + two(s % 60) }
+// Sound is only allowed after a tap, so every tap wakes it up while there are timers.
+addEventListener('pointerdown', () => { if (timers.length) { audio ??= new AudioContext(); audio.resume() } }, true)
+function ring() {
+  if (!audio) return
+  for (const wait of [0, .25, .5]) {
+    const tone = audio.createOscillator(), volume = audio.createGain(), at = audio.currentTime + wait
+    tone.frequency.value = 880
+    volume.gain.setValueAtTime(.5, at)
+    volume.gain.exponentialRampToValueAtTime(.001, at + .2)
+    tone.connect(volume).connect(audio.destination)
+    tone.start(at)
+    tone.stop(at + .2)
+  }
+}
+function tick() {
+  timers.forEach((t, i) => {
+    const row = clock.children[i], ms = timeLeft(t)
+    if (ms <= 0 && !row.classList.contains('done')) return drawTimers()
+    row.firstChild.textContent = asClock(ms)
+    if (ms <= 0 && ms > -180_000 && Date.now() - lastRing > 2000) { lastRing = Date.now(); ring() } // stops by itself after three minutes
+  })
+}
+function drawTimers() {
+  document.cookie = `timers=${encodeURIComponent(JSON.stringify(timers))}; path=/; SameSite=Lax; max-age=${timers.length ? 86400 : 0}`
+  clock.replaceChildren(...timers.map(t => {
+    const done = timeLeft(t) <= 0, change = work => () => { work(); drawTimers() }
+    return el('div', { className: `timer${done ? ' done' : t.end ? '' : ' still'}`, role: done ? 'alert' : 'group', ariaLabel: `Timer: ${t.label}` }, el('strong', { textContent: asClock(timeLeft(t)) }), el('span', { textContent: done ? `${t.label} is done` : t.label }),
+      done ? el('button', { textContent: '+1 min', onclick: change(() => { t.end = Date.now() + 60_000 }) })
+        : t.end ? el('button', { ariaLabel: `Pause ${t.label}`, onclick: change(() => { t.left = timeLeft(t); delete t.end }) }, icon('pause')) : el('button', { ariaLabel: `Resume ${t.label}`, onclick: change(() => { t.end = Date.now() + t.left; delete t.left }) }, icon('play')),
+      el('button', { ariaLabel: `${done ? 'Stop' : 'Remove'} ${t.label}`, onclick: change(() => { timers = timers.filter(x => x !== t) }) }, icon('close')))
+  }))
+  clearInterval(ticking)
+  if (timers.some(t => t.end)) { ticking = setInterval(tick, 250); tick() }
+}
+function startTimer(label, seconds) {
+  audio ??= new AudioContext()
+  audio.resume()
+  // A second tap on the same time must not start it twice.
+  const same = timers.find(t => t.label === label && t.total === seconds && timeLeft(t) > 0)
+  if (!same) timers = [...timers, { label, total: seconds, end: Date.now() + seconds * 1000 }].slice(-10) // more do not fit in a cookie
+  drawTimers()
+  const row = clock.children[same ? timers.indexOf(same) : timers.length - 1]
+  row.scrollIntoView({ block: 'nearest' })
+  if (!calm()) row.animate([{ scale: .94 }, { scale: 1 }], { duration: 250, easing: 'cubic-bezier(.23, 1, .32, 1)' })
+}
+function timerDialog() {
+  const fields = [['Hours', 99], ['Minutes', 999], ['Seconds', 59]].map(([name, max]) => [name, el('input', { type: 'number', id: `timer${name}`, inputMode: 'numeric', min: 0, max, placeholder: '0' })])
+  const error = el('p', { className: 'error', role: 'alert' })
+  const box = el('dialog', { ariaLabel: 'New timer' }, el('form', { onsubmit(e) {
+    e.preventDefault()
+    const [h, m, s] = fields.map(([, input]) => +input.value), seconds = h * 3600 + m * 60 + s
+    if (!seconds) { error.textContent = 'Fill in how long.'; return fields[1][1].focus() }
+    let n = 1
+    while (timers.some(t => t.label === `Timer ${n}`)) n++
+    startTimer(`Timer ${n}`, seconds)
+    error.textContent = ''
+    e.target.reset()
+    box.close()
+  } }, el('div', { className: 'clock' }, fields.map(([name, input]) => el('div', {}, el('label', { htmlFor: input.id, textContent: name }), input))), error,
+    el('div', { className: 'row' }, el('button', { type: 'button', textContent: 'Cancel', onclick: () => box.close() }), el('button', { className: 'main', textContent: 'Start timer' }))))
+  return Object.assign(box, { ask() { box.showModal(); fields[1][1].focus() } })
+}
+
+// The steps with the current one highlighted. Scrolling, tapping a step and the buttons all move it. Ingredients and timers stay on top.
 async function showCook(id) {
   const r = await find(id)
   const leave = () => location.replace(recipeHash === `#/recipe/${id}/surprise` ? recipeHash : `#/recipe/${id}`)
@@ -707,19 +862,35 @@ async function showCook(id) {
   let at, moving
   const ingredients = r.ingredients.map(i => i.replace(MISSING, ''))
   const needed = perStep(ingredients, r.steps)
-  const unplaced = ingredients.filter(i => !needed.flat().includes(i))
-  const steps = r.steps.map((s, i) => el('li', {}, el('button', { type: 'button', textContent: s, onclick: () => go(i) }),
-    needed[i].length > 1 ? el('ul', { className: 'checks', ariaLabel: 'Ingredients for this step' }, needed[i].map(n =>
-      el('li', {}, el('label', {}, el('input', { type: 'checkbox', onchange() { if (i === at) label(); else go(i) } }), el('span', { textContent: n }))))) : null))
   // Go on where this recipe was left.
   const before = progress.get()?.id === id ? progress.get() : { step: 0, ticks: [] }
-  const boxes = steps.flatMap(li => [...li.querySelectorAll('input')])
-  for (const i of before.ticks) if (boxes[i]) boxes[i].checked = true
-  if (unplaced.length) steps[0].append(el('p', { textContent: `Not mentioned in the steps: ${unplaced.join(', ')}` }))
-  const label = () => {
-    progress.set({ id, step: at, ticks: boxes.flatMap((b, i) => b.checked ? [i] : []) })
-    const open = steps[at].querySelectorAll('input:not(:checked)').length
-    next.textContent = (at === steps.length - 1 ? 'Done' : open ? 'Next' : 'Next step') + (open ? ` (${open} to add)` : '')
+  const ticked = new Set(before.ticks)
+  // An ingredient can be in the list on top and under its step, so both boxes follow each other.
+  const boxes = ingredients.map(() => [])
+  const checks = (names, label, step) => el('ul', { className: 'checks', ariaLabel: label }, names.map(name => {
+    const n = ingredients.indexOf(name), box = el('input', { type: 'checkbox', checked: ticked.has(n), onchange() {
+      ticked[box.checked ? 'add' : 'delete'](n)
+      for (const b of boxes[n]) b.checked = box.checked
+      if (step === undefined || step === at) relabel(); else go(step)
+    } })
+    boxes[n].push(box)
+    return el('li', {}, el('label', {}, box, el('span', { textContent: name })))
+  }))
+  const steps = r.steps.map((s, i) => {
+    const [title, rest] = stepParts(s)
+    return el('li', {}, el('div', { className: 'step', onclick: () => go(i) }, title ? el('strong', { textContent: title }) : null,
+      el('p', {}, timesIn(rest).map(p => p.seconds ? el('button', { type: 'button', ariaLabel: `Start a timer for ${p.text}`, onclick(e) { e.stopPropagation(); startTimer(title || `Step ${i + 1}`, p.seconds) } }, icon('clock'), p.text) : p))),
+      needed[i].length > 1 ? checks(needed[i], 'Ingredients for this step', i) : null)
+  })
+  const all = checks(ingredients, 'All ingredients')
+  all.hidden = true
+  const open = el('button', { ariaExpanded: 'false', onclick() { all.hidden = !all.hidden; open.ariaExpanded = String(!all.hidden); go(at, true) } })
+  const newTimer = timerDialog()
+  const relabel = () => {
+    progress.set({ id, step: at, ticks: [...ticked] })
+    open.textContent = `Ingredients (${ticked.size} of ${ingredients.length})`
+    const missing = steps[at].querySelectorAll('input:not(:checked)').length
+    next.textContent = (at === steps.length - 1 ? 'Done' : missing ? 'Next' : 'Next step') + (missing ? ` (${missing} to add)` : '')
   }
   const list = el('ol', { onscroll() {
     if (moving) return
@@ -732,10 +903,10 @@ async function showCook(id) {
   function mark(i) {
     if (i === at) return
     at = i
-    steps.forEach((li, n) => { li.firstChild.ariaCurrent = n === i ? 'step' : null })
+    steps.forEach((li, n) => { li.ariaCurrent = n === i ? 'step' : null })
     count.textContent = `Step ${i + 1} of ${steps.length}`
     previous.disabled = i === 0
-    label()
+    relabel()
   }
   function go(i, now) {
     mark(i)
@@ -746,9 +917,10 @@ async function showCook(id) {
   }
   mark(Math.min(before.step, steps.length - 1))
   keepAwake()
-  return [el('div', { className: `cook tint${id % 2}`, arrive() { if (at) go(at, true) } }, // it can only scroll once it is on the page
+  return [el('div', { className: `cook tint${id % 2}`, arrive() { this.querySelector('.pins').append(clock); if (at) go(at, true) } }, // it can only scroll once it is on the page
     el('header', {}, el('button', { className: 'back', ariaLabel: 'Stop cooking', onclick: leave }, icon('close')), el('div', {}, el('h1', { textContent: r.title }), count)),
-    list, el('footer', {}, previous, next))]
+    el('div', { className: 'pins' }, el('div', { className: 'row' }, ingredients.length ? open : null, el('button', { onclick: () => newTimer.ask() }, icon('plus'), 'Timer')), all),
+    list, el('footer', {}, previous, next), newTimer)]
 }
 
 // Browsers only allow this on localhost or https, so on a phone over Wi-Fi the screen can still switch off.
@@ -840,7 +1012,7 @@ function showForm(r, id) {
       el('div', { className: 'pair' }, field('time', 'Time', r.time, { maxLength: 200 }), field('servings', 'Servings', r.servings, { maxLength: 200 })),
       el('div', { className: 'pair' }, select('category', 'Meal', CATEGORIES), select('dish', 'Dish', DISHES)),
       field('ingredients', 'Ingredients', r.ingredients.join('\n'), { tag: 'textarea', hint: 'One per line', rows: 8 }),
-      field('steps', 'Method', r.steps.join('\n'), { tag: 'textarea', hint: 'One step per line', rows: 8 }),
+      field('steps', 'Method', r.steps.join('\n'), { tag: 'textarea', hint: 'One step per line. In “Toast the buns: medium heat, 2 minutes” the first part is shown large.', rows: 8 }),
       field('notes', 'Notes', r.notes, { tag: 'textarea', rows: 3 }),
       error, el('div', { className: 'float' }, save))]
 }
@@ -898,17 +1070,34 @@ function showAccount() {
   } })
   const backup = el('div', { className: 'panel' }, el('h2', { textContent: 'Backup' }), el('p', { className: 'soft', textContent: 'Saves all your recipes and photos in one file. Keep it somewhere safe, such as Google Drive.' }),
     el('div', { className: 'row' }, el('a', { className: 'button', href: '/api/backup', download: '', textContent: 'Save a backup' }), el('button', { textContent: 'Put a backup back', onclick: () => file.click() })), file, restored, restoreError)
+  // Recipes from before the steps had titles.
+  const short = el('div', { className: 'panel', hidden: true }), wordy = r => !r.by && r.steps.filter(s => s.length > 60 && !stepParts(s)[0]).length > r.steps.length / 3
+  api('GET', 'recipes').then(all => {
+    const todo = all.filter(wordy), status = el('p', { className: 'status', role: 'status' }), error = el('p', { className: 'error', role: 'alert' })
+    short.hidden = !todo.length
+    short.append(el('h2', { textContent: 'Shorter instructions' }), el('p', { className: 'soft', textContent: `Rewrites the steps of ${todo.length} recipe${todo.length > 1 ? 's' : ''} into short ones that are easy to read while cooking. It uses a little AI credit and replaces the old text, so save a backup first if you want to keep that.` }),
+      el('button', { textContent: 'Make them shorter', async onclick() {
+        this.disabled = true
+        error.textContent = ''
+        let done = 0, failed = 0, inRow = 0
+        for (const r of todo) {
+          status.textContent = `${done + failed + 1} of ${todo.length}: ${r.title}`
+          try { await api('POST', `recipes/${r.id}/shorten`, {}); done++; inRow = 0 } catch (e) { error.textContent = e.message; failed++; if (++inRow === 2) break }
+        }
+        status.textContent = `${done} recipe${done === 1 ? '' : 's'} done.` + (done < todo.length ? ` ${todo.length - done} kept the old text. Open this page again to retry.` : '')
+      } }), status, error)
+  }).catch(() => {})
   if (me.phone) {
     const saved = el('p', { className: 'status', role: 'status', textContent: me.key ? 'Your key is saved on this phone.' : '' })
     const key = accountForm([['key', me.key ? 'New key' : 'Your key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'sk-ant-…' }]], 'Save key',
       async (values, form) => { await api('PUT', 'key', values); me.key = true; form.reset(); saved.textContent = 'Your key is saved on this phone.' })
     return [el('div', { className: 'narrow' }, el('div', { className: 'shopping' }, el('header', {}, el('h1', {}, twoTone('Your Settings')))),
-      el('div', { className: 'panel' }, el('h2', { textContent: 'AI key' }), el('p', { className: 'soft', textContent: 'Needed to add recipes from links, text and pictures. It stays on this phone.' }), key, saved), backup,
+      el('div', { className: 'panel' }, el('h2', { textContent: 'AI key' }), el('p', { className: 'soft', textContent: 'Needed to add recipes from links, text and pictures. It stays on this phone.' }), key, saved), short, backup,
       me.version ? el('p', { className: 'soft', textContent: `Version ${me.version.replace(/(....)(..)(..)(..)(..).*/, '$1-$2-$3, $4:$5')} UTC. Updates arrive by themselves.` }) : null)]
   }
   return [el('div', { className: 'narrow' }, el('div', { className: 'shopping' }, el('header', {}, el('h1', {}, 'Hello ', el('b', { textContent: me.name })))),
     me.owner ? el('div', { className: 'panel' }, el('h2', { textContent: 'Invite someone' }), el('p', { className: 'soft', textContent: 'They get their own cookbook. Recipes they add use your AI credit.' }), code, invite, error) : null,
-    backup,
+    short, backup,
     el('details', { className: 'panel' }, el('summary', { textContent: 'Change password' }), change, changed),
     el('div', { className: 'row' }, el('button', { textContent: 'Log out', async onclick() { this.disabled = true; try { await api('POST', 'logout', {}); location.hash = '#/'; location.reload() } catch (e) { error.textContent = e.message; this.disabled = false } } })), me.owner ? null : error)]
 }
@@ -940,6 +1129,7 @@ async function swap(view, go, path) {
     })
     main.replaceChildren(...view)
     view[0].arrive?.()
+    if (!clock.isConnected) main.before(clock) // on other pages the timers stay at the top
     if (go !== 'stay') scrollTo(0, 0)
     if (go === 'back') main.querySelector(`a[href="#/recipe/${id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'start' }) // back to where you were
     const next = plate()
@@ -966,7 +1156,7 @@ async function render() {
   const [, page, id, action] = location.hash.split('/')
   if (['', undefined, 'recipes', 'shopping'].includes(page)) cameFrom = location.hash || '#/'
   if (page === 'recipe' && action !== 'cook') recipeHash = location.hash
-  if (!['surprise', 'recipe'].includes(page)) mood = { category: null, dish: null }
+  if (!['surprise', 'recipe'].includes(page)) mood = { category: null, dish: null }, deck = null
   if (action !== 'cook') awake?.release()
   let view
   try {
@@ -991,6 +1181,7 @@ async function render() {
   if (mine === turn) await swap(view, go, path)
 }
 addEventListener('hashchange', render)
+drawTimers()
 render()
 </script>
 </html>

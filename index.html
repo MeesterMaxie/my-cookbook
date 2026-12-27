@@ -307,7 +307,7 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 let me = null
 async function api(method, path, body) {
   const res = await fetch('/api/' + path, { method, ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) })
-    .catch(() => { throw new Error('Cannot reach the recipe app. Is the Mac on and the app running?') })
+    .catch(() => { throw new Error(me?.phone ? 'The cookbook stopped. Close the app and open it again.' : 'Cannot reach the recipe app. Is the Mac on and the app running?') })
   const data = await res.json().catch(() => ({}))
   if (res.status === 401 && me) location.reload() // logged out somewhere else
   if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.')
@@ -705,7 +705,7 @@ async function showRecipe(id, picked) {
   document.title = r.title
   const error = el('p', { className: 'error', role: 'alert' })
   // Not confirm(): browsers block that inside a frame, and then the button does nothing.
-  const sure = el('dialog', { ariaLabel: 'Delete recipe' }, el('p', { textContent: `Delete “${r.title}”? This cannot be undone.` }),
+  const sure = el('dialog', { ariaLabel: 'Delete recipe' }, el('p', { textContent: `Delete “${r.title}”? ${me.share?.on ? 'It disappears for everyone who shares these recipes.' : 'This cannot be undone.'}` }),
     el('div', { className: 'row' }, el('button', { textContent: 'Keep it', onclick: () => sure.close() }),
       el('button', { className: 'danger', textContent: 'Delete', async onclick() {
         this.disabled = true
@@ -1088,11 +1088,29 @@ function showAccount() {
       } }), status, error)
   }).catch(() => {})
   if (me.phone) {
-    const saved = el('p', { className: 'status', role: 'status', textContent: me.key ? 'Your key is saved on this phone.' : '' })
+    const here = me.mac ? 'this Mac' : 'this phone'
+    const sharing = el('p', { className: 'status', role: 'status' }), shareError = el('p', { className: 'error', role: 'alert' })
+    const again = el('button', { textContent: 'Update now', onclick: () => share() })
+    async function share() {
+      again.hidden = !me.share.on
+      if (!me.share.on) return
+      again.disabled = true
+      shareError.textContent = ''
+      sharing.textContent = 'Sharing recipes… The first time this can take a few minutes.'
+      try { await syncNow() } catch (e) { me.share.error = e.message }
+      again.disabled = false
+      sharing.textContent = me.share.error ? '' : `Up to date since ${new Date(me.share.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+      shareError.textContent = me.share.error
+    }
+    const shareForm = accountForm([['share', me.share.on ? 'New sharing key' : 'Sharing key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'github_pat_…' }]], 'Save sharing key',
+      async (values, form) => { await api('PUT', 'share-key', { key: values.share }); me.share.on = true; form.reset(); share() })
+    share()
+    const saved = el('p', { className: 'status', role: 'status', textContent: me.key ? `Your key is saved on ${here}.` : '' })
     const key = accountForm([['key', me.key ? 'New key' : 'Your key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'sk-ant-…' }]], 'Save key',
-      async (values, form) => { await api('PUT', 'key', values); me.key = true; form.reset(); saved.textContent = 'Your key is saved on this phone.' })
+      async (values, form) => { await api('PUT', 'key', values); me.key = true; form.reset(); saved.textContent = `Your key is saved on ${here}.` })
     return [el('div', { className: 'narrow' }, el('div', { className: 'shopping' }, el('header', {}, el('h1', {}, twoTone('Your Settings')))),
-      el('div', { className: 'panel' }, el('h2', { textContent: 'AI key' }), el('p', { className: 'soft', textContent: 'Needed to add recipes from links, text and pictures. It stays on this phone.' }), key, saved), short, backup,
+      el('div', { className: 'panel' }, el('h2', { textContent: 'AI key' }), el('p', { className: 'soft', textContent: `Needed to add recipes from links, text and pictures. It stays on ${here}.` }), key, saved),
+      el('div', { className: 'panel' }, el('h2', { textContent: 'Shared recipes' }), el('p', { className: 'soft', textContent: 'Everyone with the sharing key sees the same recipes and can add, change and delete them. Favorites and the shopping list stay your own.' }), shareForm, el('div', { className: 'row' }, again), sharing, shareError), short, backup,
       me.version ? el('p', { className: 'soft', textContent: `Version ${me.version.replace(/(....)(..)(..)(..)(..).*/, '$1-$2-$3, $4:$5')} UTC. Updates arrive by themselves.` }) : null)]
   }
   return [el('div', { className: 'narrow' }, el('div', { className: 'shopping' }, el('header', {}, el('h1', {}, 'Hello ', el('b', { textContent: me.name })))),
@@ -1180,8 +1198,17 @@ async function render() {
   if (photo) await Promise.race([photo.decode().catch(() => {}), new Promise(done => setTimeout(done, 200))])
   if (mine === turn) await swap(view, go, path)
 }
+// Fetches what others added, and shows it if a page with recipes is open and nobody is searching in it.
+async function syncNow() {
+  const { changed, ...share } = await api('POST', 'sync', {})
+  me.share = share
+  if (changed && ['', undefined, 'recipes'].includes(location.hash.split('/')[1]) && !main.querySelector('input')?.value) render()
+}
+const syncQuietly = () => { if (me?.share?.on && !document.hidden) syncNow().catch(() => {}) }
+document.addEventListener('visibilitychange', syncQuietly)
+setInterval(syncQuietly, 10 * 60_000)
 addEventListener('hashchange', render)
 drawTimers()
-render()
+render().then(syncQuietly)
 </script>
 </html>

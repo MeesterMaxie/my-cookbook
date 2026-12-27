@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 npm test
 node --input-type=module -e "
 import { sign, createPrivateKey } from 'node:crypto'; import { readFileSync, writeFileSync } from 'node:fs'
-const files = Object.fromEntries(['server.js', 'importer.js', 'metric.js', 'index.html', 'icon.png', 'manifest.json'].map(f => [f, readFileSync(f, 'base64')]))
+const files = Object.fromEntries(['server.js', 'importer.js', 'metric.js', 'sync.js', 'index.html', 'icon.png', 'manifest.json'].map(f => [f, readFileSync(f, 'base64')]))
 const content = JSON.stringify({ version: new Date().toISOString().replace(/\D/g, '').slice(0, 14), files })
 writeFileSync('phone/update.json', JSON.stringify({ content, signature: sign(null, Buffer.from(content), createPrivateKey(readFileSync('android/update.key'))).toString('base64') }))"
 git add -A

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { generateKeyPairSync, sign } from 'node:crypto'
 import { once } from 'node:events'
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,7 +10,8 @@ import { test } from 'node:test'
 import { checkUrl, isVideo, lostFigures, publicLookup, readPage, squareAround } from './importer.js'
 import { toMetric } from './metric.js'
 import { update } from './phone/phone.js'
-import { createApp, resetPassword } from './server.js'
+import { checkRecipe, createApp, resetPassword } from './server.js'
+import { createSync } from './sync.js'
 
 const recipe = { title: ' Soup ', category: 'Dinner', dish: 'Soup', servings: '2', time: '', ingredients: ['1 leek', 'salt (amount not given)'], steps: ['Boil.'], notes: '', sourceUrl: '', image: Buffer.from('jpg').toString('base64') }
 
@@ -291,7 +292,7 @@ test('on the phone there is no login, but other apps are kept out', async t => {
   assert.equal((await call('PUT', '/api/key', { key: ' sk-ant-test_1 ' }, headers)).status, 200)
   assert.equal(readFileSync(join(dir, 'ai-key'), 'utf8'), 'sk-ant-test_1')
   const me = await (await call('GET', '/api/me', undefined, headers)).json()
-  assert.deepEqual(me.user, { name: 'You', owner: true, phone: true, key: true, version: '' })
+  assert.deepEqual(me.user, { name: 'You', owner: true, phone: true, mac: false, share: { on: false, busy: false, last: 0, error: '' }, key: true, version: '' })
 })
 
 test('the phone takes only newer, signed updates that start', async t => {
@@ -302,7 +303,7 @@ test('the phone takes only newer, signed updates that start', async t => {
   writeFileSync(join(home, 'version.txt'), '20260101000000')
   writeFileSync(join(home, 'update.pub'), publicKey.export({ type: 'spki', format: 'pem' }))
   symlinkSync(join(import.meta.dirname, 'node_modules'), join(home, 'node_modules'))
-  const files = Object.fromEntries(['server.js', 'importer.js', 'metric.js', 'index.html'].map(f => [f, readFileSync(join(import.meta.dirname, f), 'base64')]))
+  const files = Object.fromEntries(['server.js', 'importer.js', 'metric.js', 'sync.js', 'index.html'].map(f => [f, readFileSync(join(import.meta.dirname, f), 'base64')]))
   const pack = (version, files) => { const content = JSON.stringify({ version, files }); return { content, signature: sign(null, Buffer.from(content), privateKey).toString('base64') } }
   let offer
   const github = createServer((req, res) => res.end(JSON.stringify(offer))).listen(0, '127.0.0.1')
@@ -320,4 +321,82 @@ test('the phone takes only newer, signed updates that start', async t => {
   assert.equal(await get(good), '20260202000000')
   assert.equal(current(), '20260202000000')
   assert.equal(await get(good), '')
+})
+
+// A pretend GitHub with the three answers the sharing uses.
+async function storage(t) {
+  const files = new Map(), blobs = new Map(), hub = { files, status: 0, stale: null, puts: 0 }
+  const server = createServer(async (req, res) => {
+    const json = (value, status = 200) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value))
+    if (hub.status || req.headers.authorization !== 'Bearer k') return json({}, hub.status || 401)
+    if (req.url.startsWith('/git/trees/main')) return json({ tree: [{ path: 'README.md', sha: 'x' }, ...hub.stale ?? [...files].map(([path, sha]) => ({ path, sha }))] })
+    if (req.url.startsWith('/git/blobs/')) return res.end(blobs.get(req.url.slice(11)))
+    const path = req.url.replace('/contents/', ''), body = JSON.parse(Buffer.concat(await req.toArray()))
+    if (body.sha !== files.get(path)) return json({}, files.has(path) && !body.sha ? 422 : 409)
+    const content = Buffer.from(body.content, 'base64'), sha = createHash('sha1').update(content).digest('hex')
+    files.set(path, sha); blobs.set(sha, content); hub.puts++
+    json({ content: { sha } }, 201)
+  }).listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => server.close())
+  hub.add = (uid, recipe) => { const text = JSON.stringify(recipe), sha = createHash('sha1').update(text).digest('hex'); files.set(`recipes/${uid}.json`, sha); blobs.set(sha, text) }
+  hub.device = () => {
+    const db = new DatabaseSync(':memory:')
+    db.exec('CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT, image BLOB, userId INTEGER)')
+    const sync = createSync({ db, userId: 1, check: checkRecipe, key: () => 'k', store: `http://127.0.0.1:${server.address().port}` })
+    const { image, ...rest } = recipe
+    return { db, sync: async () => { await sync.run(); assert.equal(sync.state().error, '') }, run: sync.run, state: sync.state,
+      add: (title, more) => db.prepare('INSERT INTO recipes (data, image, userId) VALUES (?, ?, 1)').run(JSON.stringify({ ...rest, title, sourceUrl: `https://a.com/${title}`, ...more }), Buffer.from('jpg')),
+      set: (title, field, value) => db.prepare(`UPDATE recipes SET data = json_set(data, '$.${field}', ?) WHERE data ->> 'title' = ?`).run(value, title),
+      remove: title => db.prepare("DELETE FROM recipes WHERE data ->> 'title' = ?").run(title),
+      get: field => db.prepare('SELECT data, image FROM recipes').all().map(r => JSON.parse(r.data)[field ?? 'title']).sort() }
+  }
+  return hub
+}
+
+test('recipes added, changed or deleted in one app arrive in the others', async t => {
+  const hub = await storage(t), mac = hub.device(), mum = hub.device()
+  mac.add('Soup'); mac.add('Pie'); mum.add('Stew')
+  await mac.sync(); await mum.sync(); await mac.sync()
+  assert.deepEqual([mac.get(), mum.get()], [['Pie', 'Soup', 'Stew'], ['Pie', 'Soup', 'Stew']])
+  assert.equal(Buffer.from(mum.db.prepare("SELECT image FROM recipes WHERE data ->> 'title' = 'Pie'").get().image).toString(), 'jpg')
+  mum.set('Pie', 'title', 'Apple pie'); mac.remove('Stew')
+  await mum.sync(); await mac.sync(); await mum.sync()
+  assert.deepEqual([mac.get(), mum.get()], [['Apple pie', 'Soup'], ['Apple pie', 'Soup']])
+  // When nothing changed, nothing is sent. Undoing a change on the other side arrives too.
+  const { puts } = hub
+  await mac.sync(); await mum.sync()
+  assert.equal(hub.puts, puts)
+  mac.set('Apple pie', 'title', 'Pie'); await mac.sync(); await mum.sync()
+  assert.deepEqual(mum.get(), ['Pie', 'Soup'])
+})
+
+test('sharing never loses a recipe', async t => {
+  const hub = await storage(t), mac = hub.device(), mum = hub.device()
+  // The same recipe that was already on both is not doubled, and notes made on one stay.
+  mac.add('Soup'); mum.add('Leek soup', { sourceUrl: 'https://a.com/Soup', notes: 'Less salt' })
+  await mac.sync(); await mum.sync(); await mac.sync()
+  assert.deepEqual([mac.get(), mum.get(), mac.get('notes')], [['Soup'], ['Soup'], ['Less salt']])
+  // Changed in both: both versions stay.
+  mac.set('Soup', 'title', 'Mac soup'); mum.set('Soup', 'title', 'Mum soup')
+  await mac.sync(); await mum.sync(); await mac.sync()
+  assert.deepEqual([mac.get(), mum.get()], [['Mac soup', 'Mum soup'], ['Mac soup', 'Mum soup']])
+  // Deleted in one while changed in the other: the change wins.
+  mac.remove('Mac soup'); mum.set('Mac soup', 'time', '1 hour')
+  await mac.sync(); await mum.sync(); await mac.sync()
+  assert.deepEqual([mac.get(), mum.get()], [['Mac soup', 'Mum soup'], ['Mac soup', 'Mum soup']])
+  // An old answer from GitHub does not undo a newer change.
+  const old = [...hub.files].map(([path, sha]) => ({ path, sha }))
+  mac.set('Mac soup', 'title', 'New soup'); await mac.sync()
+  hub.stale = old; await mac.sync(); hub.stale = null
+  assert.deepEqual(mac.get(), ['Mum soup', 'New soup'])
+  // An emptied storage is filled again, and a broken file in it does no harm.
+  hub.files.clear(); hub.add('bad', { title: 'No fields' }); hub.add('bad2', { ...recipe, sourceUrl: 'javascript:alert(1)' })
+  await mac.sync()
+  assert.deepEqual([mac.get(), hub.files.size], [['Mum soup', 'New soup'], 4])
+  // Without a connection or with a wrong key everything stays, and it says why.
+  for (const [status, words] of [[401, /wrong/], [403, /not change/], [404, /does not open/], [500, /problem/]]) {
+    hub.status = status; await mac.run(); assert.match(mac.state().error, words)
+  }
+  assert.equal(mac.get().length, 2)
 })

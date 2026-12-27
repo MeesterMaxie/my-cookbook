@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 import * as importer from './importer.js'
+import { createSync, SAME } from './sync.js'
 
 const { UserError } = importer
 const MAX_BODY = 25 * 1024 * 1024
@@ -93,13 +94,20 @@ export async function resetPassword(dbPath, name) {
   return { name: user.name, password }
 }
 
-// phone: the cookbook runs inside the Android app, for one person, so there is nothing to log in to.
-export function createApp({ dbPath, passcode = '', imp = importer, phone = false }) {
+// phone: the cookbook runs inside the Android or Mac app, for one person, so there is nothing to log in to.
+export function createApp({ dbPath, passcode = '', imp = importer, phone = false, store }) {
   const db = openDatabase(dbPath), like = db.prepare('INSERT OR IGNORE INTO favorites (userId, recipeId) VALUES (?, ?)')
   const keyFile = join(dirname(dbPath), 'ai-key')
   if (phone) {
     if (!db.prepare('SELECT 1 FROM users').get()) db.prepare("INSERT INTO users (name, password) VALUES ('You', ?)").run(NOBODY)
     if (existsSync(keyFile)) process.env.ANTHROPIC_API_KEY = readFileSync(keyFile, 'utf8')
+  }
+  const shareFile = join(dirname(dbPath), 'share-key')
+  let shareKey = phone && existsSync(shareFile) ? readFileSync(shareFile, 'utf8') : ''
+  const sync = phone ? createSync({ db, userId: db.prepare('SELECT min(id) AS id FROM users').get().id, check: checkRecipe, key: () => shareKey, store }) : null
+  if (sync) {
+    sync.run()
+    setInterval(sync.run, 10 * 60_000).unref()
   }
   const userCount = () => db.prepare('SELECT count(*) AS n FROM users').get().n
 
@@ -143,6 +151,8 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
     const missing = () => json({ error: 'That recipe no longer exists.' }, 404)
 
     const user = userOf(req)
+    // Whatever is added, changed or deleted goes to the other apps straight away.
+    if (sync && req.method !== 'GET' && /^\/api\/(recipes|restore)/.test(pathname)) res.on('finish', () => sync.run())
 
     switch (route) {
       case 'GET /':
@@ -151,7 +161,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
           'content-security-policy': "default-src 'self' 'unsafe-inline'; img-src 'self' data: blob:",
         }).end(readFileSync(join(import.meta.dirname, 'index.html')))
       case 'GET /api/me':
-        return json({ user: user ? { name: user.name, owner: !!user.owner, ...phone && { phone, key: !!process.env.ANTHROPIC_API_KEY, version: process.env.VERSION ?? '' } } : null, first: !userCount() })
+        return json({ user: user ? { name: user.name, owner: !!user.owner, ...phone && { phone, mac: process.env.MAC === '1', share: sync.state(), key: !!process.env.ANTHROPIC_API_KEY, version: process.env.VERSION ?? '' } } : null, first: !userCount() })
       case 'POST /api/signup': {
         const body = await readBody(req)
         const name = isText(body?.name, 40) ? body.name.trim() : ''
@@ -197,6 +207,18 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         process.env.ANTHROPIC_API_KEY = key.trim()
         return json({})
       }
+      case 'PUT /api/share-key': {
+        if (!phone) return json({ error: 'Not found.' }, 404)
+        const { key } = await readBody(req) ?? {}
+        if (!isText(key, 300) || !/^github_pat_\w+$/.test(key.trim())) throw new UserError('That is not the right kind of key. It starts with github_pat_')
+        shareKey = key.trim()
+        writeFileSync(shareFile, shareKey, { mode: 0o600 })
+        return json({})
+      }
+      case 'POST /api/sync':
+        await readBody(req)
+        if (!phone) return json({ error: 'Not found.' }, 404)
+        return json({ ...await sync.run(), ...sync.state() })
       case 'GET /api/backup': {
         const recipes = db.prepare('SELECT data, image, id IN (SELECT recipeId FROM favorites WHERE userId = recipes.userId) AS favorite FROM recipes WHERE userId = ? ORDER BY id').all(user.id)
           .map(r => ({ ...JSON.parse(r.data), image: r.image ? Buffer.from(r.image).toString('base64') : '', favorite: !!r.favorite }))
@@ -207,10 +229,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         if (body?.cookbook !== 1 || !Array.isArray(body.recipes)) throw new UserError('That file is not a cookbook backup.')
         const recipes = body.recipes.map(r => [JSON.stringify(checkRecipe(r)), isText(r.image, MAX_BODY) && r.image ? Buffer.from(r.image, 'base64') : null, r.favorite === true])
         // A recipe that is already here is not added again. It only takes over the name, dish type and photo, so notes made since are kept.
-        // The steps may have been shortened here or there, so they only count when there are no ingredients to go by.
-        const [url, ingredients, steps] = ['sourceUrl', 'ingredients', 'steps'].map(f => `json_extract(data, '$.${f}') IS json_extract(:data, '$.${f}')`)
-        const same = `${url} AND ${ingredients} AND (json_array_length(data, '$.ingredients') > 0 OR ${steps})`
-        const renew = db.prepare(`UPDATE recipes SET data = json_set(data, '$.title', json_extract(:data, '$.title'), '$.dish', json_extract(:data, '$.dish')), image = coalesce(:image, image) WHERE userId = :user AND ${same} RETURNING id`), add = db.prepare('INSERT INTO recipes (data, image, userId) VALUES (?, ?, ?)')
+        const renew = db.prepare(`UPDATE recipes SET data = json_set(data, '$.title', json_extract(:data, '$.title'), '$.dish', json_extract(:data, '$.dish')), image = coalesce(:image, image) WHERE userId = :user AND ${SAME} RETURNING id`), add = db.prepare('INSERT INTO recipes (data, image, userId) VALUES (?, ?, ?)')
         let added = 0
         db.exec('BEGIN')
         try {

@@ -20,6 +20,16 @@ For family on the same Wi-Fi, set `PASSCODE` in `.env` and restart. The app prin
 
 Move recipes with account page > Save a backup, then Put a backup back on the phone.
 
+## On the Mac as an app
+
+`mac/build.sh` puts My Cookbook in Applications: the same cookbook in its own window, for one person and without a Terminal. It uses node, `ffmpeg` and `yt-dlp` from this Mac (see Needs). Recipes are in `~/Library/Application Support/My Cookbook/data`, apart from those of `npm start`. It takes the same updates as the phone. Changes to `mac/` or the packages need a new build.
+
+## Shared recipes
+
+The phone and Mac apps can share recipes through the private repository `my-cookbook-recipes`, one file per recipe with its photo (`sync.js`). Each app needs the sharing key on its account page: a fine-grained GitHub token for only that repository, with Contents: Read and write. The key is stored on the device and is never in the code. `npm start` does not share.
+
+A recipe changed in two places at once is kept twice. Only a file marked as deleted removes a recipe from the apps, never a missing file. Older versions of a recipe are in the history on GitHub. Cancel a key at https://github.com/settings/personal-access-tokens.
+
 ## Accounts
 
 The first person to open the app makes the first account, which also gets every recipe saved before. That account can invite others: person icon > Make an invitation code. Recipes and shopping lists are private; a shared recipe can be seen, but not changed, by everyone with an account.

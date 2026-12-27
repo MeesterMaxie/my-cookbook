@@ -17,10 +17,10 @@ const VIDEO_HOSTS = ['tiktok.com', 'instagram.com', 'youtube.com', 'youtu.be', '
 const MAX_SECONDS = 20 * 60
 const FRAMES = 24
 const MODEL = 'claude-haiku-5-5' // the cheapest; if recipes come out wrong, try claude-sonnet-5-6 (about 20 times the price)
-const WHISPER_MODEL = join(import.meta.dirname, 'models/ggml-small.bin')
+const WHISPER_MODEL = process.env.WHISPER_MODEL || join(import.meta.dirname, 'models/ggml-small.bin')
 
 // Inside the Android app there is no ffmpeg: the app (Main.java) takes the stills. It reads a job from our output and answers on our input.
-const PHONE = process.env.PHONE === '1'
+const PHONE = process.env.PHONE === '1' && process.env.MAC !== '1'
 const jobs = new Map()
 if (PHONE) createInterface({ input: process.stdin }).on('line', line => {
   const { id, error } = JSON.parse(line)

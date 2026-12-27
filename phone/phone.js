@@ -1,4 +1,4 @@
-// Starts the cookbook on the phone, and fetches a newer version from GitHub for the next start.
+// Starts the cookbook inside the Android or Mac app, and fetches a newer version from GitHub for the next start.
 import { spawn } from 'node:child_process'
 import { createPublicKey, verify } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -49,6 +49,7 @@ export async function update(home, url = FROM) {
 }
 
 if (import.meta.main) {
+  if (process.env.MAC === '1') process.stdin.on('close', () => process.exit()).resume() // the Mac app is gone
   const home = import.meta.dirname, pointer = join(home, 'updates/current')
   if (process.argv[2] === 'try') await start(process.argv[3])
   else {

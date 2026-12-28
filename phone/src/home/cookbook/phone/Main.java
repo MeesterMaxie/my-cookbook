@@ -37,7 +37,7 @@ public class Main extends Activity {
     // A new version waits until the app was away for a while, so choosing a photo or file never interrupts anything.
     boolean renew = left > 0 && SystemClock.elapsedRealtime() - left > 5 * 60 * 1000 && kitchen != null && kitchen.outdated();
     if (web == null || kitchen == null || !kitchen.running() || renew) start(renew);
-    else if (wanted != null) { web.evaluateJavascript("location.hash = '#" + wanted + "'", null); wanted = null; }
+    else if (wanted != null) { web.loadUrl(address() + "/#" + wanted); wanted = null; }
   }
 
   @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); }

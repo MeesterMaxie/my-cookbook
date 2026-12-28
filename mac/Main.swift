@@ -104,8 +104,7 @@ final class Main: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         switch result {
         case .success:
           self.kitchen = new
-          self.web.load(URLRequest(url: URL(string: "http://127.0.0.1:\(new.port)/" + ((self.wanted ?? page).map { "#" + $0 } ?? ""))!))
-          self.wanted = nil
+          self.show(self.wanted ?? page)
         case .failure(let error):
           let alert = NSAlert()
           alert.messageText = "The cookbook could not start"
@@ -117,12 +116,17 @@ final class Main: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
     }
   }
 
+  func show(_ page: String?) {
+    web.load(URLRequest(url: URL(string: "http://127.0.0.1:\(kitchen!.port)/" + (page.map { "#" + $0 } ?? ""))!))
+    wanted = nil
+  }
+
   // A recipe someone sent. Any website can send a link like this, so only the exact form is used. The page asks before it copies anything.
   func application(_ application: NSApplication, open urls: [URL]) {
     guard let link = urls.first, link.scheme == "mycookbook", link.path.range(of: "^/[a-z0-9]{1,40}/[A-Za-z0-9_-]{1,60}$", options: .regularExpression) != nil else { return }
     wanted = "/shared" + link.path
     window?.makeKeyAndOrderFront(nil)
-    if kitchen?.running == true, !starting { web.evaluateJavaScript("location.hash = '#\(wanted!)'"); wanted = nil }
+    if kitchen?.running == true, !starting { show(wanted) }
   }
 
   // A new version waits until the app was away for a while, so it never interrupts anything.
@@ -131,7 +135,7 @@ final class Main: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
     guard let kitchen else { return }
     if !kitchen.running || (kitchen.outdated && left.map { Date().timeIntervalSince($0) > 300 } == true) { open() }
   }
-  func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool { window.makeKeyAndOrderFront(nil); return true }
+  func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool { window?.makeKeyAndOrderFront(nil); return true }
   func applicationWillTerminate(_ notification: Notification) { kitchen?.stop() }
 
   func ours(_ url: URL?) -> Bool { url?.host == "127.0.0.1" && url?.port == kitchen?.port }

@@ -7,9 +7,11 @@ import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 import * as importer from './importer.js'
+import { PEOPLE, unlock } from './people.js'
 import { createSync, SAME } from './sync.js'
 
 const { UserError } = importer
+const SHARE_PAGE = 'https://meestermaxie.github.io/my-cookbook/'
 const MAX_BODY = 25 * 1024 * 1024
 const MAX_BACKUP = 300 * 1024 * 1024
 const isText = (v, max) => typeof v === 'string' && v.length <= max
@@ -95,7 +97,7 @@ export async function resetPassword(dbPath, name) {
 }
 
 // phone: the cookbook runs inside the Android or Mac app, for one person, so there is nothing to log in to.
-export function createApp({ dbPath, passcode = '', imp = importer, phone = false, store }) {
+export function createApp({ dbPath, passcode = '', imp = importer, phone = false, store, people = PEOPLE }) {
   const db = openDatabase(dbPath), like = db.prepare('INSERT OR IGNORE INTO favorites (userId, recipeId) VALUES (?, ?)')
   const keyFile = join(dirname(dbPath), 'ai-key')
   if (phone) {
@@ -104,7 +106,28 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
   }
   const shareFile = join(dirname(dbPath), 'share-key')
   let shareKey = phone && existsSync(shareFile) ? readFileSync(shareFile, 'utf8') : ''
-  const sync = phone ? createSync({ db, userId: db.prepare('SELECT min(id) AS id FROM users').get().id, check: checkRecipe, key: () => shareKey, store }) : null
+  // Who uses this device: { code, id, name, key, ai, owner, fresh }. fresh: still has to choose how to start.
+  const profileFile = join(dirname(dbPath), 'profile.json')
+  let profile = phone && existsSync(profileFile) ? JSON.parse(readFileSync(profileFile, 'utf8')) : null
+  function useProfile(p) {
+    if (p !== profile) writeFileSync(profileFile, JSON.stringify(p), { mode: 0o600 })
+    profile = p
+    shareKey = p.key
+    if (!existsSync(keyFile)) process.env.ANTHROPIC_API_KEY = p.ai // a key filled in on this device goes first
+  }
+  async function openCode(code) {
+    const res = await fetch(people, { signal: AbortSignal.timeout(30_000) }).catch(() => { throw new UserError('No connection. You need internet to log in.') })
+    if (!res.ok) throw new UserError('The codes cannot be checked now. Try again later.')
+    return unlock(await res.json(), code)
+  }
+  if (profile) {
+    useProfile(profile)
+    // Keys that were replaced on the Mac arrive by themselves.
+    openCode(profile.code).then(p => { if (p && (p.key !== profile.key || p.ai !== profile.ai || p.name !== profile.name)) { useProfile({ ...profile, ...p }); sync.run() } }).catch(() => {})
+  }
+  const sync = phone ? createSync({ db, userId: db.prepare('SELECT min(id) AS id FROM users').get().id, check: checkRecipe, key: () => shareKey, person: () => profile?.id ?? 'recipes', store }) : null
+  // Only a new app asks for a code. One that has recipes or a key already keeps working without.
+  const needsCode = () => !profile && !shareKey && !db.prepare('SELECT 1 FROM recipes').get()
   if (sync) {
     sync.run()
     setInterval(sync.run, 10 * 60_000).unref()
@@ -145,14 +168,14 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
     if (req.method === 'GET' && req.url === '/manifest.json') return res.writeHead(200, { 'content-type': 'application/manifest+json' }).end(readFileSync(join(import.meta.dirname, 'manifest.json')))
     if (!allowed(req)) return res.writeHead(401, { 'www-authenticate': 'Basic realm="Recipes", charset="UTF-8"' }).end('Passcode needed')
 
-    const { pathname } = new URL(req.url, 'http://localhost')
+    const { pathname, searchParams } = new URL(req.url, 'http://localhost')
     const route = `${req.method} ${pathname.replace(/\d+/, ':id')}`
     const id = Number(pathname.match(/\d+/)?.[0])
     const missing = () => json({ error: 'That recipe no longer exists.' }, 404)
 
     const user = userOf(req)
     // Whatever is added, changed or deleted goes to the other apps straight away.
-    if (sync && req.method !== 'GET' && /^\/api\/(recipes|restore)/.test(pathname)) res.on('finish', () => sync.run())
+    if (sync && req.method !== 'GET' && /^\/api\/(recipes|restore|shared|start)/.test(pathname)) res.on('finish', () => sync.run())
 
     switch (route) {
       case 'GET /':
@@ -161,7 +184,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
           'content-security-policy': "default-src 'self' 'unsafe-inline'; img-src 'self' data: blob:",
         }).end(readFileSync(join(import.meta.dirname, 'index.html')))
       case 'GET /api/me':
-        return json({ user: user ? { name: user.name, owner: !!user.owner, ...phone && { phone, mac: process.env.MAC === '1', share: sync.state(), key: !!process.env.ANTHROPIC_API_KEY, version: process.env.VERSION ?? '' } } : null, first: !userCount() })
+        return json({ user: user ? { name: profile?.name ?? user.name, owner: !!user.owner, ...phone && { phone, profile: !!profile, needsCode: needsCode(), copyFrom: profile?.fresh ? profile.owner : '', mac: process.env.MAC === '1', share: sync.state(), key: !!process.env.ANTHROPIC_API_KEY, version: process.env.VERSION ?? '' } } : null, first: !userCount() })
       case 'POST /api/signup': {
         const body = await readBody(req)
         const name = isText(body?.name, 40) ? body.name.trim() : ''
@@ -214,6 +237,44 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         shareKey = key.trim()
         writeFileSync(shareFile, shareKey, { mode: 0o600 })
         return json({})
+      }
+      case 'POST /api/profile': {
+        if (!phone) return json({ error: 'Not found.' }, 404)
+        const { code } = await readBody(req) ?? {}
+        checkTries('profile:')
+        const found = isText(code, 40) ? await openCode(code) : null
+        if (!found) failed('profile:', 'That code is not right. Check it and try again.')
+        if (profile ? profile.id !== found.id : found.id !== 'recipes' && sync.used()) throw new UserError('This device already has another cookbook. Remove the app, install it again and then fill in this code.')
+        const before = shareKey
+        shareKey = found.key
+        const fresh = await sync.look(found.id).then(there => !there.size && !db.prepare('SELECT 1 FROM recipes').get(), e => { shareKey = before; throw e })
+        useProfile({ ...found, code, fresh })
+        return json({})
+      }
+      case 'POST /api/start': {
+        const { copy } = await readBody(req) ?? {}
+        if (!profile?.fresh) return json({})
+        if (copy) sync.keep(await sync.borrow('recipes'))
+        useProfile({ ...profile, fresh: false })
+        return json({})
+      }
+      // A recipe someone sent a link to: GET shows it, POST copies it.
+      case 'GET /api/shared': case 'POST /api/shared': {
+        if (!phone) return json({ error: 'Not found.' }, 404)
+        const [from, uid] = [searchParams.get('from'), searchParams.get('recipe')]
+        if (!/^[a-z0-9]{1,40}$/.test(from) || !/^[\w-]{1,60}$/.test(uid)) throw new UserError('That link is not complete. Ask for a new one.')
+        if (req.method === 'POST') await readBody(req)
+        if (!shareKey) throw new UserError('Fill in your code first, under Settings.')
+        const [recipe] = await sync.borrow(from, uid)
+        if (!recipe) throw new UserError('This recipe is no longer there.')
+        return json(req.method === 'POST' ? { id: sync.keep([recipe])[0] } : recipe)
+      }
+      case 'GET /api/recipes/:id/link': {
+        if (!phone) return json({ error: 'Not found.' }, 404)
+        if (!db.prepare('SELECT 1 FROM recipes WHERE id = ?').get(id)) return missing()
+        if (!sync.uidOf(id)) await sync.run()
+        if (!sync.uidOf(id)) throw new UserError(sync.state().error || 'Fill in your code first, under Settings.')
+        return json({ url: `${SHARE_PAGE}#${profile?.id ?? 'recipes'}/${sync.uidOf(id)}` })
       }
       case 'POST /api/sync':
         await readBody(req)

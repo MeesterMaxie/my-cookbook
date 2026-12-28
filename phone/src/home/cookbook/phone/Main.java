@@ -28,13 +28,27 @@ public class Main extends Activity {
   private boolean starting;
   private long left; // when this screen was last put away
   private ValueCallback<Uri[]> picking;
+  private String wanted; // the page of a recipe someone sent
 
   @Override protected void onResume() {
     super.onResume();
+    readLink();
     // Android may stop the cookbook while another app is in front.
     // A new version waits until the app was away for a while, so choosing a photo or file never interrupts anything.
     boolean renew = left > 0 && SystemClock.elapsedRealtime() - left > 5 * 60 * 1000 && kitchen != null && kitchen.outdated();
     if (web == null || kitchen == null || !kitchen.running() || renew) start(renew);
+    else if (wanted != null) { web.evaluateJavascript("location.hash = '#" + wanted + "'", null); wanted = null; }
+  }
+
+  @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); }
+
+  /** Any app or website can send a link like this, so only the exact form is used. The page asks before it copies anything. */
+  private void readLink() {
+    Uri link = getIntent().getData();
+    if (link == null) return;
+    getIntent().setData(null);
+    String path = String.valueOf(link.getPath());
+    if ("mycookbook".equals(link.getScheme()) && path.matches("/[a-z0-9]{1,40}/[A-Za-z0-9_-]{1,60}")) wanted = "/shared" + path;
   }
 
 
@@ -59,6 +73,7 @@ public class Main extends Activity {
   private boolean ours(Uri to) { return ("127.0.0.1:" + kitchen.port).equals(to.getAuthority()); }
 
   private void open(String page) {
+    if (wanted != null) { page = wanted; wanted = null; }
     WebView old = web;
     web = new WebView(this);
     web.setBackgroundColor(getColor(R.color.ground));
@@ -103,6 +118,7 @@ public class Main extends Activity {
 
   /** The page asks whether the phone is dark, and says how it looks itself, so the bars of the phone match. */
   private class Look {
+    @JavascriptInterface public void share(String text) { runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))); }
     @JavascriptInterface public boolean night() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
     @JavascriptInterface public void dark(boolean on) {
       runOnUiThread(() -> {

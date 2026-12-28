@@ -1,5 +1,6 @@
-// Keeps the recipes of every app equal, through a private storage on GitHub with one file per recipe.
+// Keeps the recipes of one person equal on all their devices, through a private storage on GitHub: a folder per person, with one file per recipe.
 import { createHash, randomUUID } from 'node:crypto'
+import { UserError } from './importer.js'
 
 export const STORE = 'https://api.github.com/repos/MeesterMaxie/my-cookbook-recipes'
 const FIELDS = ['title', 'category', 'dish', 'servings', 'time', 'ingredients', 'steps', 'notes', 'sourceUrl']
@@ -7,10 +8,12 @@ const [url, ingredients, steps] = ['sourceUrl', 'ingredients', 'steps'].map(f =>
 // The same recipe as :data. The steps may have been shortened somewhere, so they only count when there are no ingredients to go by.
 export const SAME = `${url} AND ${ingredients} AND (json_array_length(data, '$.ingredients') > 0 OR ${steps})`
 
-class Problem extends Error {}
+class Problem extends UserError {}
+// The first person has the folder from before there were profiles.
+const folderOf = person => person === 'recipes' ? person : `people/${person}`
 
-// check: throws when a recipe from the storage is not valid. key: gives the GitHub key, or '' while sharing is off.
-export function createSync({ db, userId, check, key, store = STORE }) {
+// check: throws when a recipe from the storage is not valid. key: gives the GitHub key, or '' while sharing is off. person: gives whose folder it is.
+export function createSync({ db, userId, check, key, person = () => 'recipes', store = STORE }) {
   // sha: the version in the storage that this app has. was: the one before it, because GitHub sometimes still shows that for a moment.
   // hash: the recipe here at that time, so a difference means it was changed here. recipeId is empty once it is deleted everywhere.
   db.exec('CREATE TABLE IF NOT EXISTS synced (uid TEXT PRIMARY KEY, recipeId INTEGER UNIQUE, sha TEXT NOT NULL, was TEXT, hash TEXT)')
@@ -65,20 +68,45 @@ export function createSync({ db, userId, check, key, store = STORE }) {
   async function send(uid, sha, content, message) {
     // The time makes every version different, also when a change is undone.
     const body = JSON.stringify({ message, sha, content: Buffer.from(JSON.stringify({ ...content, saved: new Date().toISOString() }, null, 1)).toString('base64') })
-    const res = await github(`/contents/recipes/${uid}.json`, { method: 'PUT', body, headers: { 'content-type': 'application/json' } })
+    const res = await github(`/contents/${folderOf(person())}/${uid}.json`, { method: 'PUT', body, headers: { 'content-type': 'application/json' } })
     return res.ok ? (await res.json()).content.sha : null // null: someone else was first
   }
 
-  // Returns whether everything is equal now, or another round is needed.
-  async function round(state) {
+  // The recipes in someone's folder, as uid and version.
+  async function look(who) {
     const { tree } = await (await github('/git/trees/main?recursive=1')).json()
     if (!Array.isArray(tree)) throw new Problem('The recipe storage on GitHub is empty or damaged.')
-    const there = new Map(tree.map(f => [f.path.match(/^recipes\/([\w-]+)\.json$/)?.[1], f.sha]))
-    there.delete(undefined)
+    const folder = folderOf(who) + '/'
+    return new Map(tree.filter(f => f.path.startsWith(folder) && /^[\w-]+\.json$/.test(f.path.slice(folder.length))).map(f => [f.path.slice(folder.length, -5), f.sha]))
+  }
+  const open = async sha => (await github(`/git/blobs/${sha}`, { headers: { accept: 'application/vnd.github.raw+json' } })).text()
+  // Recipes from someone else's folder, to copy. All of them, or only the one with this uid.
+  async function borrow(who, uid) {
+    const found = [...await look(who)].filter(([u]) => !uid || u === uid), recipes = []
+    for (let i = 0; i < found.length; i += 4) for (const text of await Promise.all(found.slice(i, i + 4).map(([, sha]) => open(sha)))) {
+      try { const file = JSON.parse(text); if (file.deleted !== true) recipes.push({ ...check(file), image: typeof file.image === 'string' ? file.image : '' }) } catch (e) { console.error('A recipe that cannot be copied is skipped:', e.message) }
+    }
+    return recipes
+  }
+  // Puts copies in this cookbook, all or none. What is already here stays as it is. Returns their ids.
+  function keep(recipes) {
+    const same = db.prepare(`SELECT id FROM recipes WHERE userId = :user AND ${SAME}`)
+    db.exec('BEGIN')
+    try {
+      const ids = recipes.map(r => { const { image, ...rest } = r; return same.get({ user: userId, data: JSON.stringify(rest) })?.id ?? write(0, r) })
+      db.exec('COMMIT')
+      return ids
+    } catch (e) { db.exec('ROLLBACK'); throw e }
+  }
+  const uidOf = id => db.prepare('SELECT uid FROM synced WHERE recipeId = ?').get(id)?.uid
+
+  // Returns whether everything is equal now, or another round is needed.
+  async function round(state) {
+    const there = await look(person())
 
     const news = [...there].filter(([uid, sha]) => { const known = linkOf.get(uid); return !known || (sha !== known.sha && sha !== known.was) })
     for (let i = 0; i < news.length; i += 4) {
-      const files = await Promise.all(news.slice(i, i + 4).map(async ([, sha]) => (await github(`/git/blobs/${sha}`, { headers: { accept: 'application/vnd.github.raw+json' } })).text()))
+      const files = await Promise.all(news.slice(i, i + 4).map(async ([, sha]) => open(sha)))
       files.forEach((text, n) => {
         const [uid, sha] = news[i + n]
         db.exec('BEGIN')
@@ -119,5 +147,5 @@ export function createSync({ db, userId, check, key, store = STORE }) {
   // One at a time. Whoever asks while it is busy waits for the next one, which has their change.
   let running = Promise.resolve(), next = null
   const run = () => next ??= running = running.then(() => { next = null; return go() })
-  return { run, state: () => ({ on: !!key(), ...state }) }
+  return { run, look, borrow, keep, uidOf, used: () => !!db.prepare('SELECT 1 FROM synced').get(), state: () => ({ on: !!key(), ...state }) }
 }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
@@ -11,6 +12,7 @@ import { checkUrl, isVideo, lostFigures, publicLookup, readPage, squareAround } 
 import { toMetric } from './metric.js'
 import { update } from './phone/phone.js'
 import { checkRecipe, createApp, resetPassword } from './server.js'
+import { lock, newCode, unlock } from './people.js'
 import { createSync } from './sync.js'
 
 const recipe = { title: ' Soup ', category: 'Dinner', dish: 'Soup', servings: '2', time: '', ingredients: ['1 leek', 'salt (amount not given)'], steps: ['Boil.'], notes: '', sourceUrl: '', image: Buffer.from('jpg').toString('base64') }
@@ -292,7 +294,7 @@ test('on the phone there is no login, but other apps are kept out', async t => {
   assert.equal((await call('PUT', '/api/key', { key: ' sk-ant-test_1 ' }, headers)).status, 200)
   assert.equal(readFileSync(join(dir, 'ai-key'), 'utf8'), 'sk-ant-test_1')
   const me = await (await call('GET', '/api/me', undefined, headers)).json()
-  assert.deepEqual(me.user, { name: 'You', owner: true, phone: true, mac: false, share: { on: false, busy: false, last: 0, error: '' }, key: true, version: '' })
+  assert.deepEqual(me.user, { name: 'You', owner: true, phone: true, profile: false, needsCode: false, copyFrom: '', mac: false, share: { on: false, busy: false, last: 0, error: '' }, key: true, version: '' })
 })
 
 test('the phone takes only newer, signed updates that start', async t => {
@@ -303,7 +305,7 @@ test('the phone takes only newer, signed updates that start', async t => {
   writeFileSync(join(home, 'version.txt'), '20260101000000')
   writeFileSync(join(home, 'update.pub'), publicKey.export({ type: 'spki', format: 'pem' }))
   symlinkSync(join(import.meta.dirname, 'node_modules'), join(home, 'node_modules'))
-  const files = Object.fromEntries(['server.js', 'importer.js', 'metric.js', 'sync.js', 'index.html'].map(f => [f, readFileSync(join(import.meta.dirname, f), 'base64')]))
+  const files = Object.fromEntries(['server.js', 'importer.js', 'metric.js', 'sync.js', 'people.js', 'index.html'].map(f => [f, readFileSync(join(import.meta.dirname, f), 'base64')]))
   const pack = (version, files) => { const content = JSON.stringify({ version, files }); return { content, signature: sign(null, Buffer.from(content), privateKey).toString('base64') } }
   let offer
   const github = createServer((req, res) => res.end(JSON.stringify(offer))).listen(0, '127.0.0.1')
@@ -340,6 +342,7 @@ async function storage(t) {
   await once(server, 'listening')
   t.after(() => server.close())
   hub.add = (uid, recipe) => { const text = JSON.stringify(recipe), sha = createHash('sha1').update(text).digest('hex'); files.set(`recipes/${uid}.json`, sha); blobs.set(sha, text) }
+  hub.url = `http://127.0.0.1:${server.address().port}`
   hub.device = () => {
     const db = new DatabaseSync(':memory:')
     db.exec('CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT, image BLOB, userId INTEGER)')
@@ -399,4 +402,67 @@ test('sharing never loses a recipe', async t => {
     hub.status = status; await mac.run(); assert.match(mac.state().error, words)
   }
   assert.equal(mac.get().length, 2)
+})
+
+test('a code opens one box, and a wrong one opens none', async () => {
+  const code = newCode(), salt = 'c2FsdA==', boxes = [await lock({ name: 'Ann' }, newCode(), salt), await lock({ name: 'Bo' }, code, salt)]
+  assert.match(code, /^[A-Z2-9]{5}-[A-Z2-9]{5}$/)
+  assert.equal((await unlock({ salt, boxes }, ` ${code.toLowerCase().replace('-', ' ')}`)).name, 'Bo')
+  assert.equal(await unlock({ salt, boxes }, newCode()), null)
+  assert.equal(await unlock({ salt, boxes }, ''), null)
+  assert.ok(!JSON.stringify(boxes).includes('Bo'))
+})
+
+test('everyone has their own recipes, can start with a copy, and can send one', async t => {
+  const hub = await storage(t), dirs = [], before = process.env.ANTHROPIC_API_KEY
+  t.after(() => { for (const d of dirs) rmSync(d, { recursive: true }); if (before === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = before })
+  const codes = { max: newCode(), mum: newCode(), sis: newCode() }, salt = 'c2FsdA=='
+  const boxes = await Promise.all(Object.entries(codes).map(([who, code], i) => lock({ id: i ? who : 'recipes', name: who, key: 'k', ai: 'sk-ant-family', owner: 'max' }, code, salt)))
+  const list = createServer((req, res) => res.end(JSON.stringify({ salt, boxes }))).listen(0, '127.0.0.1')
+  await once(list, 'listening')
+  t.after(() => list.close())
+  const { image, ...rest } = recipe
+  hub.add('soup-1', { ...rest, title: 'Soup', image }); hub.add('gone-1', { deleted: true })
+  const device = async (dir = mkdtempSync(join(tmpdir(), 'person-'))) => {
+    dirs.includes(dir) || dirs.push(dir)
+    const call = await start(t, { dbPath: join(dir, 'r.db'), phone: true, empty: true, store: hub.url, people: `http://127.0.0.1:${list.address().port}` })
+    const ok = async (...args) => { const res = await call(...args), data = await res.json(); assert.ok(res.ok, data.error); return data }
+    return { dir, call, ok, me: async () => (await ok('GET', '/api/me')).user, sync: () => ok('POST', '/api/sync', {}), titles: async () => (await ok('GET', '/api/recipes')).map(r => r.title).sort() }
+  }
+  const max = await device(), mum = await device(), sis = await device()
+  assert.equal((await max.me()).needsCode, true)
+  assert.equal((await max.call('POST', '/api/profile', { code: newCode() })).status, 400)
+  for (const [who, d] of Object.entries({ max, mum, sis })) await d.ok('POST', '/api/profile', { code: codes[who] })
+  // The first person has recipes already, the others are asked how to start.
+  await max.sync()
+  assert.deepEqual([(await max.me()).copyFrom, (await mum.me()).copyFrom, (await mum.me()).name, await max.titles()], ['', 'max', 'mum', ['Soup']])
+  await mum.ok('POST', '/api/start', { copy: true }); await sis.ok('POST', '/api/start', { copy: false })
+  await mum.sync(); await sis.sync()
+  assert.deepEqual([await mum.titles(), await sis.titles(), (await sis.me()).copyFrom], [['Soup'], [], ''])
+  // A copy is really someone's own: deleting it leaves the other one alone.
+  await mum.ok('DELETE', `/api/recipes/${(await mum.ok('GET', '/api/recipes'))[0].id}`); await mum.sync(); await max.sync()
+  assert.deepEqual([await mum.titles(), await max.titles()], [[], ['Soup']])
+  // Sending: mum adds a recipe, and her link gives sister a copy, only once.
+  const { id } = await mum.ok('POST', '/api/recipes', { ...recipe, title: 'Pie', ingredients: ['1 apple'] })
+  const { url } = await mum.ok('GET', `/api/recipes/${id}/link`), [from, uid] = new URL(url).hash.slice(1).split('/'), path = `/api/shared?from=${from}&recipe=${uid}`
+  assert.equal(from, 'mum')
+  assert.equal((await sis.ok('GET', path)).title, 'Pie')
+  assert.deepEqual(await sis.titles(), [])
+  assert.deepEqual(await sis.ok('POST', path, {}), await sis.ok('POST', path, {}))
+  assert.deepEqual([await sis.titles(), await max.titles()], [['Pie'], ['Soup']])
+  assert.equal((await sis.call('GET', '/api/shared?from=../recipes&recipe=soup-1')).status, 400)
+  assert.equal((await sis.call('GET', '/api/shared?from=max&recipe=nothing')).status, 400)
+  // The same code on a new device brings everything back. Someone else's code on a used one is refused.
+  await sis.sync()
+  const again = await device()
+  await again.ok('POST', '/api/profile', { code: codes.sis }); await again.sync()
+  assert.deepEqual([await again.titles(), (await again.me()).copyFrom], [['Pie'], ''])
+  assert.equal((await again.call('POST', '/api/profile', { code: codes.mum })).status, 400)
+  assert.equal((await (await device(again.dir)).me()).name, 'sis')
+})
+
+test('the scripts in the page can be read', () => {
+  const scripts = [...readFileSync(join(import.meta.dirname, 'index.html'), 'utf8').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
+  assert.equal(scripts.length, 2)
+  for (const [, code] of scripts) assert.equal(spawnSync(process.execPath, ['--check', '--input-type=module', '-'], { input: code, encoding: 'utf8' }).stderr, '')
 })

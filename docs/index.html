@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="A recipe for you">
+<meta property="og:description" content="Open it in My Cookbook">
+<title>A recipe for you</title>
+<style>
+  :root { --ink: #191919; --soft: #626262; --ground: #ebebeb; color-scheme: light dark }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f3efec; --soft: #b0a8a3; --ground: #161514 } }
+  body { margin: 0; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1.5rem; box-sizing: border-box; text-align: center; background: var(--ground); color: var(--ink); font: 1.0625rem/1.5 system-ui, sans-serif }
+  h1 { margin: 0; font-size: 2rem; font-weight: 400; letter-spacing: -.03em } h1 b { font-family: Didot, "Bodoni 72", "Noto Serif Display", serif }
+  p { margin: 0; color: var(--soft); max-width: 22rem }
+  a { display: block; margin: .5rem 0; padding: 1rem 2rem; border-radius: 1.125rem; background: #e2b39f; color: #191919; font-weight: 600; text-decoration: none }
+  [hidden] { display: none }
+</style>
+<h1>A recipe <b>for you</b></h1>
+<a id="open" hidden>Open in My Cookbook</a>
+<p id="note">This link is not complete. Ask for a new one.</p>
+<script>
+  // The link says whose recipe it is and which one. The recipe itself is only in the app, for people with a code.
+  const found = location.hash.match(/^#([a-z0-9]{1,40})\/([\w-]{1,60})$/)
+  if (found) {
+    const path = `recipe/${found[1]}/${found[2]}`, open = document.getElementById('open')
+    open.href = /Android/.test(navigator.userAgent) ? `intent://${path}#Intent;scheme=mycookbook;package=home.cookbook.phone;end` : `mycookbook://${path}`
+    open.hidden = false
+    document.getElementById('note').textContent = 'This needs the My Cookbook app on an Android phone or a Mac.'
+  }
+</script>
+</html>

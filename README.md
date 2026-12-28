@@ -24,9 +24,13 @@ Move recipes with Settings > Save a backup, then Put a backup back on the phone.
 
 `mac/build.sh` puts My Cookbook in Applications: the same cookbook in its own window, for one person and without a Terminal. It uses node, `ffmpeg` and `yt-dlp` from this Mac (see Needs). Recipes are in `~/Library/Application Support/My Cookbook/data`, apart from those of `npm start`. It takes the same updates as the phone. Changes to `mac/` or the packages need a new build.
 
-## Shared recipes
+## People
 
-The phone and Mac apps can share recipes through the private repository `my-cookbook-recipes`, one file per recipe with its photo (`sync.js`). Each app needs the sharing key under Settings: a fine-grained GitHub token for only that repository, with Contents: Read and write. The key is stored on the device and is never in the code. `npm start` does not share.
+Everyone has a personal code. `npm run person -- Name` on the Mac makes one, or shows it again; start with your own name, because the first person gets the recipes that are already in the storage. The app asks for the code when it is new. Someone new can start with a copy of the first person's recipes or empty.
+
+Recipes are kept in the private repository `my-cookbook-recipes` (`sync.js`): a folder per person, with one file per recipe and its photo. Everyone with a code uses the same key to it, so in principle they could read each other's folder. The key is a fine-grained GitHub token for only that repository, with Contents: Read and write, filled in under Settings in the Mac app. It is in the public `phone/people.json` together with the AI key, locked with each code (`people.js`). After changing a key, run `npm run person` and the apps pick it up. The codes are in `data/people.json`, which is not on GitHub. Removing someone takes a new key, because their app has the old one.
+
+Share on a recipe gives a link to `docs/index.html` on GitHub Pages. That page only opens the app, which copies the recipe from the sender's folder. `npm start` does none of this.
 
 A recipe changed in two places at once is kept twice. Only a file marked as deleted removes a recipe from the apps, never a missing file. Older versions of a recipe are in the history on GitHub. Cancel a key at https://github.com/settings/personal-access-tokens.
 

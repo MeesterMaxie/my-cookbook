@@ -71,7 +71,7 @@ final class Kitchen {
 }
 
 final class Main: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
-  var kitchen: Kitchen?, web: WKWebView!, window: NSWindow!, left: Date?, starting = false
+  var kitchen: Kitchen?, web: WKWebView!, window: NSWindow!, left: Date?, starting = false, wanted: String?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     let settings = WKWebViewConfiguration()
@@ -104,7 +104,8 @@ final class Main: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         switch result {
         case .success:
           self.kitchen = new
-          self.web.load(URLRequest(url: URL(string: "http://127.0.0.1:\(new.port)/" + (page.map { "#" + $0 } ?? ""))!))
+          self.web.load(URLRequest(url: URL(string: "http://127.0.0.1:\(new.port)/" + ((self.wanted ?? page).map { "#" + $0 } ?? ""))!))
+          self.wanted = nil
         case .failure(let error):
           let alert = NSAlert()
           alert.messageText = "The cookbook could not start"
@@ -114,6 +115,14 @@ final class Main: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         }
       }
     }
+  }
+
+  // A recipe someone sent. Any website can send a link like this, so only the exact form is used. The page asks before it copies anything.
+  func application(_ application: NSApplication, open urls: [URL]) {
+    guard let link = urls.first, link.scheme == "mycookbook", link.path.range(of: "^/[a-z0-9]{1,40}/[A-Za-z0-9_-]{1,60}$", options: .regularExpression) != nil else { return }
+    wanted = "/shared" + link.path
+    window?.makeKeyAndOrderFront(nil)
+    if kitchen?.running == true, !starting { web.evaluateJavaScript("location.hash = '#\(wanted!)'"); wanted = nil }
   }
 
   // A new version waits until the app was away for a while, so it never interrupts anything.

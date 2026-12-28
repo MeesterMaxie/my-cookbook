@@ -210,6 +210,20 @@ applyLook()
   .login form button, .panel form button { width: 100%; margin-top: 1.5rem }
   .link, .link:hover { background: none; padding-inline: 0; text-decoration: underline }
   .panel { background: var(--sheet); border-radius: 1.75rem; padding: 1.25rem; margin-bottom: .75rem } .panel h2 { margin: 0 } .panel input { background: var(--raised) }
+  .settings header { margin: 1rem 0 1.25rem }
+  .profile { padding: 1.75rem 1.5rem; margin-bottom: 1.75rem; border-radius: 1.75rem; background: var(--blush) } .profile strong { font: 700 clamp(2rem, 9vw, 2.75rem)/1.1 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere }
+  .group { margin-bottom: 1.75rem } .group > h2 { margin: 0 0 .625rem 1.25rem; font-size: .9375rem; font-weight: 500; letter-spacing: 0; color: var(--soft) } .group > div { background: var(--sheet); border-radius: 1.75rem; padding: 0 1.25rem }
+  .line { padding: 1.125rem 0 } .line:not(details), .line summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .375rem 1rem } .line ~ .line { border-top: 1px solid var(--line) }
+  .line > :nth-child(n+3), .line form { grid-column: 1 / -1 } .line h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em } .line p { margin: .125rem 0 0; font-size: .9375rem; color: var(--soft) } .line p.error { color: var(--bad) }
+  .line button, .line .button { min-height: 2.75rem; padding: .5rem 1rem; border-radius: .875rem; font-size: .9375rem } .line form button { width: 100%; margin-top: 1rem } .line label { margin-top: 1rem }
+  .line summary { cursor: pointer; list-style: none } .line summary::-webkit-details-marker { display: none } .line summary svg { width: 1.25rem; height: 1.25rem; color: var(--soft); transition: rotate .2s var(--out) } .line[open] summary svg { rotate: 90deg }
+  .pairs { display: flex; gap: .5rem }
+  .segment { display: flex; padding: .25rem; border-radius: 1.125rem; background: var(--chip) } .segment button { min-height: 2.5rem; padding: .25rem .875rem; background: none; font-weight: 400 } .segment [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
+  @media (max-width: 26rem) { .line:has(.segment, .pairs) { grid-template-columns: 1fr; row-gap: .875rem } .segment button, .pairs > * { flex: 1 } }
+  .version { margin: 0 0 1rem; text-align: center; font-size: .875rem; color: var(--soft) }
+  .secret { text-transform: uppercase; letter-spacing: .08em; font-variant-numeric: tabular-nums } .profile .main, .login .main { width: 100%; margin-top: 1.25rem }
+  .option { width: 100%; justify-content: space-between; text-align: left; margin-top: .75rem; padding: 1.25rem; border-radius: 1.5rem; background: var(--sheet); font-weight: 400; color: var(--soft) } .option strong { display: block; color: var(--ink); font-size: 1.125rem; font-weight: 600 } .option:first-of-type { background: var(--blush) }
+  .gift { display: grid; justify-items: center; gap: .75rem; padding: 1.75rem 1.25rem; text-align: center } .gift .plate { width: min(15rem, 70vw) } .gift h2 { font-size: 1.75rem; overflow-wrap: anywhere } .gift .facts { justify-content: center; margin: 0 } .gift p { margin: 0 } .gift .main { width: 100%; margin-top: .75rem }
   .panel summary { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; cursor: pointer }
   .tips { margin-top: 2rem } .tips .steps { gap: .75rem; margin-top: .75rem } .tips li { font-size: 1rem }
   .code { font: 700 2.25rem/1.2 var(--serif); letter-spacing: .06em; user-select: all }
@@ -739,7 +753,7 @@ async function showRecipe(id, picked) {
   document.title = r.title
   const error = el('p', { className: 'error', role: 'alert' })
   // Not confirm(): browsers block that inside a frame, and then the button does nothing.
-  const sure = el('dialog', { ariaLabel: 'Delete recipe' }, el('p', { textContent: `Delete “${r.title}”? ${me.share?.on ? 'It disappears for everyone who shares these recipes.' : 'This cannot be undone.'}` }),
+  const sure = el('dialog', { ariaLabel: 'Delete recipe' }, el('p', { textContent: `Delete “${r.title}”? ${me.share?.on ? 'It disappears from all your devices.' : 'This cannot be undone.'}` }),
     el('div', { className: 'row' }, el('button', { textContent: 'Keep it', onclick: () => sure.close() }),
       el('button', { className: 'danger', textContent: 'Delete', async onclick() {
         this.disabled = true
@@ -764,6 +778,18 @@ async function showRecipe(id, picked) {
     } catch (e) { error.textContent = e.message }
     share.disabled = false
   } })
+  const link = el('input', { readOnly: true, ariaLabel: 'Link to this recipe', onfocus() { this.select() } }), sent = el('dialog', { ariaLabel: 'Share recipe' }, el('h2', { textContent: 'Share this recipe' }), el('p', { className: 'soft', textContent: 'Send this link. It opens the recipe in their app, and they get their own copy.' }), link,
+    el('div', { className: 'row' }, el('button', { textContent: 'Close', onclick: () => sent.close() }), el('button', { className: 'main', textContent: 'Copy link', onclick() { link.focus(); link.select(); document.execCommand('copy'); this.textContent = 'Copied' } })))
+  const send = el('button', { textContent: 'Share', async onclick() {
+    send.disabled = true
+    error.textContent = ''
+    try {
+      const { url } = await api('GET', `recipes/${id}/link`)
+      if (window.Phone?.share) Phone.share(`${r.title}\n${url}`)
+      else { link.value = url; sent.showModal() }
+    } catch (e) { error.textContent = e.message }
+    send.disabled = false
+  } })
   const shareLabel = () => r.shared ? [icon('check'), 'Shared'] : ['Share']
   share.append(...shareLabel())
   const remove = el('button', { className: 'quiet', textContent: 'Delete', onclick: () => sure.showModal() })
@@ -785,7 +811,7 @@ async function showRecipe(id, picked) {
       r.steps.length ? [el('h2', { textContent: 'Method' }), el('ol', { className: 'steps' }, r.steps.map(s => { const [title, rest] = stepParts(s); return el('li', {}, el('span', {}, title ? el('b', { textContent: title }) : null, rest)) }))] : null,
       r.notes ? [el('h2', { textContent: 'Notes' }), el('p', { className: 'notes', textContent: r.notes })] : null,
       r.sourceUrl ? el('p', { className: 'row' }, el('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open the original' })) : null,
-      r.by ? null : [el('div', { className: 'row' }, el('a', { className: 'button', href: `#/recipe/${id}/edit`, textContent: 'Edit' }), me.phone ? null : share, remove), shareNote], error, sure)), actions]
+      r.by ? null : [el('div', { className: 'row' }, el('a', { className: 'button', href: `#/recipe/${id}/edit`, textContent: 'Edit' }), me.phone ? send : share, remove), shareNote], error, sure, sent)), actions]
 }
 
 // <match> app.test.js runs this part on its own.
@@ -1115,15 +1141,13 @@ function showAccount() {
     } catch (e) { restoreError.textContent = e.message }
     file.value = ''
   } })
-  const backup = el('div', { className: 'panel' }, el('h2', { textContent: 'Backup' }), el('p', { className: 'soft', textContent: 'Saves all your recipes and photos in one file. Keep it somewhere safe, such as Google Drive.' }),
-    el('div', { className: 'row' }, el('a', { className: 'button', href: '/api/backup', download: '', textContent: 'Save a backup' }), el('button', { textContent: 'Put a backup back', onclick: () => file.click() })), file, restored, restoreError)
   // Recipes from before the steps had titles.
-  const short = el('div', { className: 'panel', hidden: true }), wordy = r => !r.by && r.steps.filter(s => s.length > 60 && !stepParts(s)[0]).length > r.steps.length / 3
+  const short = el('div', { className: 'line', hidden: true }), wordy = r => !r.by && r.steps.filter(s => s.length > 60 && !stepParts(s)[0]).length > r.steps.length / 3
   api('GET', 'recipes').then(all => {
     const todo = all.filter(wordy), status = el('p', { className: 'status', role: 'status' }), error = el('p', { className: 'error', role: 'alert' })
     short.hidden = !todo.length
-    short.append(el('h2', { textContent: 'Shorter instructions' }), el('p', { className: 'soft', textContent: `Rewrites the steps of ${todo.length} recipe${todo.length > 1 ? 's' : ''} into short ones that are easy to read while cooking. It uses a little AI credit and replaces the old text, so save a backup first if you want to keep that.` }),
-      el('button', { textContent: 'Make them shorter', async onclick() {
+    short.append(el('div', {}, el('h3', { textContent: 'Shorter instructions' }), el('p', { textContent: `Rewrites the steps of ${todo.length} recipe${todo.length > 1 ? 's' : ''} into short ones that are easy to read while cooking. It uses a little AI credit and replaces the old text, so save a backup first if you want to keep that.` })),
+      el('button', { textContent: 'Shorten', async onclick() {
         this.disabled = true
         error.textContent = ''
         let done = 0, failed = 0, inRow = 0
@@ -1134,43 +1158,90 @@ function showAccount() {
         status.textContent = `${done} recipe${done === 1 ? '' : 's'} done.` + (done < todo.length ? ` ${todo.length - done} kept the old text. Open this page again to retry.` : '')
       } }), status, error)
   }).catch(() => {})
-  const look = el('div', { className: 'panel' }, el('h2', { textContent: 'Appearance' }), el('div', { className: 'row kinds' }, [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([choice, textContent]) =>
+  const look = el('div', { className: 'segment', role: 'group', ariaLabel: 'Appearance' }, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([choice, textContent]) =>
     el('button', { textContent, ariaPressed: String(lookChoice() === choice), onclick() {
       document.cookie = `look=${choice}; path=/; SameSite=Lax; max-age=${choice === 'auto' ? 0 : 34560000}` // 400 days, the longest a browser allows
       applyLook()
       for (const b of this.parentNode.children) b.ariaPressed = String(b === this)
-    } }))))
+    } })))
+  const group = (title, ...rows) => rows.some(Boolean) ? el('section', { className: 'group' }, el('h2', { textContent: title }), el('div', {}, rows)) : null
+  // One setting: what it is on the left, what you can do on the right, and anything to report below.
+  const line = (title, about, control, ...below) => el('div', { className: 'line' }, el('div', {}, el('h3', { textContent: title }), typeof about === 'string' ? el('p', { textContent: about }) : about), control, below)
+  const fold = (title, about, ...inside) => el('details', { className: 'line' }, el('summary', {}, el('div', {}, el('h3', { textContent: title }), el('p', { textContent: about })), icon('next')), inside)
+  const page = (name, ...groups) => [el('div', { className: 'narrow settings' }, el('header', {}, el('h1', { textContent: 'Settings' })), name, groups)]
+  const profile = name => el('section', { className: 'profile', ariaLabel: 'Profile' }, el('strong', { textContent: name }))
+  const backup = line('Backup', 'All your recipes and photos in one file.', el('div', { className: 'pairs' }, el('a', { className: 'button', href: '/api/backup', download: '', textContent: 'Save' }), el('button', { textContent: 'Put back', onclick: () => file.click() })), file, restored, restoreError)
+  const appearance = line('Appearance', 'Auto follows your device.', look)
   if (me.phone) {
     const here = me.mac ? 'this Mac' : 'this phone'
-    const sharing = el('p', { className: 'status', role: 'status' }), shareError = el('p', { className: 'error', role: 'alert' })
-    const again = el('button', { textContent: 'Update now', onclick: () => share() })
+    const sharing = el('p', { role: 'status' }), shareError = el('p', { className: 'error', role: 'alert' })
+    const again = el('button', { textContent: 'Update', onclick: () => share() })
     async function share() {
       again.hidden = !me.share.on
+      sharing.textContent = me.share.on ? 'Saving…' : `Only on ${here}. Fill in your code to keep them online too.`
       if (!me.share.on) return
       again.disabled = true
       shareError.textContent = ''
-      sharing.textContent = 'Sharing recipes… The first time this can take a few minutes.'
       try { await syncNow() } catch (e) { me.share.error = e.message }
       again.disabled = false
-      sharing.textContent = me.share.error ? '' : `Up to date since ${new Date(me.share.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+      sharing.textContent = me.share.error ? 'Not up to date.' : `Up to date since ${new Date(me.share.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
       shareError.textContent = me.share.error
     }
-    const shareForm = accountForm([['share', me.share.on ? 'New sharing key' : 'Sharing key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'github_pat_…' }]], 'Save sharing key',
-      async (values, form) => { await api('PUT', 'share-key', { key: values.share }); me.share.on = true; form.reset(); share() })
     share()
-    const saved = el('p', { className: 'status', role: 'status', textContent: me.key ? `Your key is saved on ${here}.` : '' })
-    const key = accountForm([['key', me.key ? 'New key' : 'Your key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'sk-ant-…' }]], 'Save key',
-      async (values, form) => { await api('PUT', 'key', values); me.key = true; form.reset(); saved.textContent = `Your key is saved on ${here}.` })
-    return [el('div', { className: 'narrow' }, el('div', { className: 'shopping' }, el('header', {}, el('h1', {}, twoTone('Your Settings')))),
-      el('div', { className: 'panel' }, el('h2', { textContent: 'AI key' }), el('p', { className: 'soft', textContent: `Needed to add recipes from links, text and pictures. It stays on ${here}.` }), key, saved),
-      el('div', { className: 'panel' }, el('h2', { textContent: 'Shared recipes' }), el('p', { className: 'soft', textContent: 'Everyone with the sharing key sees the same recipes and can add, change and delete them. Favorites and the shopping list stay your own.' }), shareForm, el('div', { className: 'row' }, again), sharing, shareError), look, short, backup,
-      me.version ? el('p', { className: 'soft', textContent: `Version ${me.version.replace(/(....)(..)(..)(..)(..).*/, '$1-$2-$3, $4:$5')} UTC. Updates arrive by themselves.` }) : null)]
+    const about = el('p', { textContent: me.key ? me.profile ? 'Comes with your code.' : `Saved on ${here}.` : 'Needed to add recipes from links, text and pictures.' })
+    const key = accountForm([['key', 'Your own key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'sk-ant-…' }]], 'Save key',
+      async (values, form) => { await api('PUT', 'key', values); me.key = true; form.reset(); about.textContent = `Your own key is saved on ${here}.` })
+    const keyFold = fold('AI key', '', key)
+    keyFold.querySelector('p').replaceWith(about)
+    return page(me.profile ? profile(me.name) : el('section', { className: 'profile' }, el('strong', { textContent: 'Your profile' }), codeForm()),
+      group('App', appearance),
+      group('Recipes', line('Online copy', sharing, again, shareError), backup, short),
+      group('More', keyFold, me.profile ? null : fold('Sharing key', 'Only for whoever runs this cookbook.', accountForm([['share', 'Sharing key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'github_pat_…' }]], 'Save sharing key',
+        async (values, form) => { await api('PUT', 'share-key', { key: values.share }); me.share.on = true; form.reset(); share() }))),
+      me.version ? el('p', { className: 'version', textContent: `Version ${me.version.replace(/(....)(..)(..)(..)(..).*/, '$1-$2-$3, $4:$5')} UTC. Updates arrive by themselves.` }) : null)
   }
-  return [el('div', { className: 'narrow' }, el('div', { className: 'shopping' }, el('header', {}, el('h1', {}, 'Hello ', el('b', { textContent: me.name })))),
-    me.owner ? el('div', { className: 'panel' }, el('h2', { textContent: 'Invite someone' }), el('p', { className: 'soft', textContent: 'They get their own cookbook. Recipes they add use your AI credit.' }), code, invite, error) : null,
-    look, short, backup,
-    el('details', { className: 'panel' }, el('summary', { textContent: 'Change password' }), change, changed),
-    el('div', { className: 'row' }, el('button', { textContent: 'Log out', async onclick() { this.disabled = true; try { await api('POST', 'logout', {}); location.hash = '#/'; location.reload() } catch (e) { error.textContent = e.message; this.disabled = false } } })), me.owner ? null : error)]
+  return page(profile(me.name), group('App', appearance), group('Recipes', backup, short),
+    group('Account', me.owner ? line('Invite someone', 'They get their own cookbook. Recipes they add use your AI credit.', invite, code) : null, fold('Change password', 'Your other devices have to log in again.', change, changed),
+      line('Log out', 'Your recipes stay here.', el('button', { textContent: 'Log out', async onclick() { this.disabled = true; try { await api('POST', 'logout', {}); location.hash = '#/'; location.reload() } catch (e) { error.textContent = e.message; this.disabled = false } } }), error)))
+}
+
+// The personal code, asked once on every device.
+function codeForm() {
+  return accountForm([['code', 'Your code', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, maxLength: 14, placeholder: 'XXXXX-XXXXX', className: 'secret' }]], 'Open my cookbook', async values => {
+    await api('POST', 'profile', values)
+    me = null
+    render().then(syncQuietly)
+  })
+}
+function showCode() {
+  document.title = 'My Cookbook'
+  return [el('div', { className: 'login' }, el('h1', {}, twoTone('My Cookbook')), el('p', { className: 'soft', textContent: 'Fill in the code you were given. You only do this once on this device.' }), codeForm())]
+}
+function showStart() {
+  document.title = 'Welcome'
+  const error = el('p', { className: 'error', role: 'alert' }), status = el('p', { className: 'status soft', role: 'status' })
+  const choose = copy => async () => {
+    for (const b of choices) b.disabled = true
+    error.textContent = ''
+    status.textContent = copy ? 'Copying the recipes…' : ''
+    try { await api('POST', 'start', { copy }); me = null; await render() } catch (e) { error.textContent = e.message; status.textContent = ''; for (const b of choices) b.disabled = false }
+  }
+  const option = (title, about, copy) => el('button', { className: 'option', onclick: choose(copy) }, el('span', {}, el('strong', { textContent: title }), about), icon('next'))
+  const choices = [option(`Start with ${me.copyFrom}’s recipes`, 'You get your own copy. What you change or delete stays yours.', true), option('Start empty', 'Collect your own recipes from scratch.', false)]
+  return [el('div', { className: 'login' }, el('h1', {}, 'Hello ', el('b', { textContent: me.name })), el('p', { className: 'soft', textContent: 'How do you want to start?' }), choices, status, error)]
+}
+// A recipe someone sent. It is only copied after a tap.
+async function showShared(from, uid) {
+  document.title = 'Shared recipe'
+  const path = `shared?from=${encodeURIComponent(from)}&recipe=${encodeURIComponent(uid)}`, r = await api('GET', path)
+  const error = el('p', { className: 'error', role: 'alert' })
+  return [el('div', { className: 'narrow' }, bar('Shared recipe', '#/'),
+    el('div', { className: 'panel gift' }, r.image ? el('img', { className: 'plate', src: `data:image/jpeg;base64,${r.image}`, alt: '' }) : null, el('h2', {}, recipeName(r.title)), facts(r),
+      el('p', { className: 'soft', textContent: `${r.ingredients.length} ingredients, ${r.steps.length} steps` }),
+      el('button', { className: 'main', textContent: 'Add to my recipes', async onclick() {
+        this.disabled = true
+        try { location.replace(`#/recipe/${(await api('POST', path, {})).id}`) } catch (e) { error.textContent = e.message; this.disabled = false }
+      } }), error))]
 }
 
 // How the next page should arrive, from the page on screen and the one asked for.
@@ -1193,7 +1264,7 @@ async function swap(view, go, path) {
   const change = () => {
     const flying = !!main.querySelector('.flies')
     document.documentElement.dataset.go = go
-    document.querySelector('nav').hidden = !me || path.startsWith('#/new') || path.startsWith('#/recipe/') // these pages have their own buttons there
+    document.querySelector('nav').hidden = !me || me.needsCode || !!me.copyFrom || path.startsWith('#/new') || path.startsWith('#/recipe/') // these pages have their own buttons there
     ;[...document.querySelectorAll('nav a')].forEach((a, i) => {
       a.ariaCurrent = a.hash === `#/${path.split('/')[1] ?? ''}` ? 'page' : null
       if (a.ariaCurrent) a.parentNode.style.setProperty('--at', i)
@@ -1234,6 +1305,9 @@ async function render() {
     let first
     if (!me) ({ user: me, first } = await api('GET', 'me').catch(e => { throw e.message === 'Not found.' ? new Error('The app was updated. Restart it in the Terminal: press Ctrl+C, then run npm start.') : e }))
     if (!me) view = showLogin(first ? 'first' : 'login')
+    else if (me.needsCode) view = showCode()
+    else if (me.copyFrom) view = showStart()
+    else if (page === 'shared') view = await showShared(id, action)
     else if (page === 'account') view = showAccount()
     else if (page === 'new') view = showForm(draft ?? { ...EMPTY })
     else if (page === 'recipe') view = action === 'cook' ? await showCook(+id) : action === 'edit' ? showForm(await find(+id), +id) : await showRecipe(+id, action === 'surprise')

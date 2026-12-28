@@ -185,6 +185,7 @@ applyLook()
   .side .checks { max-height: 38dvh; overflow-y: auto; margin: .625rem 0 0 } .side h2 { display: none }
   .timers { display: grid; gap: .5rem } .pins .timers:not(:empty) { margin-top: .625rem; max-height: 11.5rem; overflow-y: auto } .timers:empty { display: none }
   body > .timers { position: sticky; z-index: 2; top: calc(.5rem + env(safe-area-inset-top)); max-width: 26rem; margin: 0 auto; padding: .75rem 1.25rem 0 }
+  @media (max-width: 55.99rem) { body:has(.hero) > .timers { top: calc(max(1.25rem, env(safe-area-inset-top)) + 3rem) } } /* below the back and heart buttons, in the room above the title */
   .timer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .25rem; min-height: 3.25rem; padding: .125rem .25rem .125rem 1rem; border-radius: 1.125rem; background: var(--ink); color: var(--on-ink) }
   .timer strong { font-size: 1.375rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em } .timer span { padding-left: .5rem; font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .timer button, .timer button:hover { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .5rem; border-radius: .875rem; background: none; color: inherit; font-size: .9375rem } .timer.done { background: var(--rust) } .timer.still strong { opacity: .6 }

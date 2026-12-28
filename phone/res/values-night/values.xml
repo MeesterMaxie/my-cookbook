@@ -1,0 +1,10 @@
+<resources>
+  <color name="ground">#161514</color>
+  <color name="ink">#f3efec</color>
+  <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/ground</item>
+    <item name="android:statusBarColor">@color/ground</item>
+    <item name="android:navigationBarColor">@color/ground</item>
+    <item name="android:colorAccent">#eba287</item>
+  </style>
+</resources>

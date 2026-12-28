@@ -4,12 +4,15 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.*;
@@ -60,6 +63,7 @@ public class Main extends Activity {
     web = new WebView(this);
     web.setBackgroundColor(getColor(R.color.ground));
     web.getSettings().setJavaScriptEnabled(true);
+    web.addJavascriptInterface(new Look(), "Phone"); // only our own page is ever opened in here
     web.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> done, FileChooserParams params) {
         if (picking != null) picking.onReceiveValue(null);
@@ -97,11 +101,31 @@ public class Main extends Activity {
     web.loadUrl(address() + "/" + (page.isEmpty() || page.equals("null") ? "" : "#" + page));
   }
 
+  /** The page asks whether the phone is dark, and says how it looks itself, so the bars of the phone match. */
+  private class Look {
+    @JavascriptInterface public boolean night() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
+    @JavascriptInterface public void dark(boolean on) {
+      runOnUiThread(() -> {
+        int color = on ? 0xff161514 : 0xffebebeb;
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
+        getWindow().setBackgroundDrawable(new ColorDrawable(color));
+        getWindow().getDecorView().setSystemUiVisibility(on ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if (web != null) web.setBackgroundColor(color);
+      });
+    }
+  }
+
+  @Override public void onConfigurationChanged(Configuration now) {
+    super.onConfigurationChanged(now);
+    if (web != null) web.evaluateJavascript("window.applyLook && applyLook()", null);
+  }
+
   private void message(String words) {
     TextView view = new TextView(this);
     view.setText(words);
     view.setTextSize(18);
-    view.setTextColor(0xff191919);
+    view.setTextColor(getColor(R.color.ink));
     view.setGravity(Gravity.CENTER);
     view.setPadding(64, 64, 64, 64);
     setContentView(view);

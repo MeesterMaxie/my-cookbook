@@ -10,10 +10,26 @@
 <link rel="apple-touch-icon" href="/icon.png">
 <link rel="manifest" href="/manifest.json">
 <title>Recipes</title>
+<script>
+// Light or dark, before anything is drawn. The choice is in a cookie, like the cooking progress. The Android app says itself whether the phone is dark.
+const night = matchMedia('(prefers-color-scheme: dark)')
+const lookChoice = () => document.cookie.match(/(?:^|; )look=(light|dark)/)?.[1] ?? 'auto'
+function applyLook() {
+  const choice = lookChoice(), dark = choice === 'dark' || (choice === 'auto' && (window.Phone ? Phone.night() : night.matches))
+  document.documentElement.toggleAttribute('data-dark', dark)
+  document.querySelector('meta[name=theme-color]').content = dark ? '#161514' : '#ebebeb'
+  window.Phone?.dark(dark)
+}
+night.addEventListener('change', applyLook)
+applyLook()
+</script>
 <style>
   :root { --ink: #191919; --soft: #626262; --ground: #ebebeb; --sheet: #f8f8f8; --line: #dcdcdc; --chip: #e2e2e2; --chosen: #d2d2d2; --blue: #bec9cd; --peach: #e2b39f; --blush: #ecd3c8; --rust: #96472d; --bad: #b3261e; --nav: 6.5rem;
+    --on-ink: #fff; --on-peach: #191919; --on-blush: #6b2f1b; --raised: #fff; --edge: #c4c4c4; --clay: #b0603f; --meal: #444; --hair: rgb(25 25 25 / .12); --glass-low: rgb(255 255 255 / .45); --glass: rgb(255 255 255 / .55); --glass-high: rgb(255 255 255 / .75);
     /* Bodoni 72 comes with every Mac and iPhone; Bodoni Moda is used where it is installed. */
     --serif: "Bodoni Moda", "Bodoni 72", Didot, serif; color-scheme: light }
+  :root[data-dark] { --ink: #f3efec; --soft: #b0a8a3; --ground: #161514; --sheet: #22201f; --line: #3a3633; --chip: #302c2a; --chosen: #46403d; --blue: #2b383e; --blush: #4a3128; --rust: #eba287; --bad: #ff9d92;
+    --on-ink: #191919; --on-blush: #f6cdbd; --raised: #34302d; --edge: #5c5551; --clay: #dc8f6f; --meal: #cbc4bf; --hair: rgb(255 255 255 / .14); --glass-low: rgb(255 255 255 / .07); --glass: rgb(255 255 255 / .11); --glass-high: rgb(255 255 255 / .16); color-scheme: dark }
   * { box-sizing: border-box }
   body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.5 Inter, system-ui, sans-serif }
   main { max-width: 64rem; margin: 0 auto; padding: 1.25rem 1.25rem calc(var(--nav) + 1.5rem) }
@@ -29,12 +45,12 @@
   .back { width: 3rem; height: 3rem; border-radius: 1rem; background: var(--sheet); display: grid; place-items: center }
   label { display: block; font-weight: 600; margin: 1.25rem 0 .5rem }
   .hint { color: var(--soft); font-weight: 400; margin: 0 }
-  input, textarea, select { width: 100%; font: inherit; color: inherit; background: var(--sheet); border: 1px solid #c4c4c4; border-radius: 1rem; padding: .875rem 1.125rem }
+  input, textarea, select { width: 100%; font: inherit; color: inherit; background: var(--sheet); border: 1px solid var(--edge); border-radius: 1rem; padding: .875rem 1.125rem }
   select { min-height: 3.375rem; appearance: none }
   .select { position: relative } .select svg { position: absolute; right: 1rem; top: .9375rem; rotate: 90deg; pointer-events: none }
   textarea { display: block; resize: vertical; field-sizing: content; min-height: 6rem }
   button, .button { font: inherit; font-weight: 500; min-height: 3.25rem; padding: .75rem 1.5rem; border: 0; border-radius: 1.125rem; background: var(--chip); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .625rem; margin: 0 }
-  .main { background: var(--peach); font-weight: 600 }
+  .main { background: var(--peach); color: var(--on-peach); font-weight: 600 }
   @media (hover: hover) { button:hover, .button:hover { background: var(--chosen) } .main:hover { background: #dba58e } } /* a tap on a phone would leave the hover colour behind */
   button:disabled { opacity: .55; cursor: default }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
@@ -51,9 +67,9 @@
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
 
   nav { position: fixed; inset: auto 0 0; height: var(--nav); padding-bottom: env(safe-area-inset-bottom); display: flex; justify-content: center; align-items: center; --gap: clamp(.5rem, 4vw, 1.25rem); gap: var(--gap); background: linear-gradient(transparent, var(--ground) 35%); z-index: 2; pointer-events: none }
-  nav a { width: 3rem; height: 3rem; border-radius: 1rem; display: grid; place-items: center; color: #b0603f; pointer-events: auto }
+  nav a { width: 3rem; height: 3rem; border-radius: 1rem; display: grid; place-items: center; color: var(--clay); pointer-events: auto }
   nav svg { width: 1.625rem; height: 1.625rem; fill: currentColor; stroke: none }
-  nav .plus { background: var(--peach); color: var(--ink); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .12) } nav .plus svg { fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: butt }
+  nav .plus { background: var(--peach); color: var(--on-peach); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .12) } nav .plus svg { fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: butt }
   nav [aria-current=page]:not(.plus) { color: var(--rust) }
   nav::before { content: ""; position: absolute; z-index: -1; width: 3rem; height: 3rem; border-radius: 1rem; background: var(--blush); translate: calc((var(--at) - 2) * (3rem + var(--gap))) } nav:not(:has([aria-current=page]:not(.plus)))::before { opacity: 0 }
 
@@ -65,17 +81,17 @@
   .resume .plate { width: 3rem; grid-row: 1 / 3 } .resume div.plate { background: var(--blue) }
   .resume span { font-size: .875rem; color: var(--soft); align-self: end } .resume strong { font-weight: 600; letter-spacing: -.02em; align-self: start }
   .resume button { flex: none; width: 3rem; height: 3rem; min-height: 0; padding: 0; margin: 0 .375rem; border-radius: 1rem; background: none } .resume button svg { width: 1.25rem; height: 1.25rem }
-  .resume i { position: absolute; inset: auto 0 0; height: .25rem; background: var(--chosen) } .resume i::before { content: ""; display: block; height: 100%; width: var(--done); background: #b0603f }
+  .resume i { position: absolute; inset: auto 0 0; height: .25rem; background: var(--chosen) } .resume i::before { content: ""; display: block; height: 100%; width: var(--done); background: var(--clay) }
   .resume ~ * { --taken: 26.5rem }
   .moods { display: grid; grid-template-columns: repeat(6, 1fr); gap: .625rem; max-width: 40rem }
   .moods button { grid-column: span 3; min-height: 4.5rem; padding: .5rem; border-radius: 1.25rem; font-size: 1.0625rem; letter-spacing: -.02em } .moods button:nth-child(-n+3) { grid-column: span 2 }
-  .kinds ~ .float button, .kinds ~ .float button:hover { background: var(--ink); color: #fff }
+  .kinds ~ .float button, .kinds ~ .float button:hover { background: var(--ink); color: var(--on-ink) }
   .kinds { display: flex; flex-wrap: wrap; gap: .625rem; max-width: 40rem } .kinds button { min-height: 2.875rem; padding: .5rem 1.125rem; border-radius: .875rem }
-  :is(.moods, .kinds) button { font-weight: 400; color: var(--soft) } :is(.moods, .kinds) [aria-pressed=true] { background: var(--peach); color: var(--ink); font-weight: 600 }
+  :is(.moods, .kinds) button { font-weight: 400; color: var(--soft) } :is(.moods, .kinds) [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
   .browse { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.25rem }
   .slider { display: grid; position: relative } .slider > * { grid-area: 1 / 1 }
   .meals { display: flex; flex-direction: column; justify-content: space-between; margin: 1rem 0 }
-  .meals button { flex: auto; flex-direction: column; gap: 0; writing-mode: vertical-rl; rotate: 180deg; position: relative; min-height: 0; padding: 0; border-radius: .75rem; background: none; color: #444; font-size: 1.125rem; font-weight: 400; letter-spacing: -.01em }
+  .meals button { flex: auto; flex-direction: column; gap: 0; writing-mode: vertical-rl; rotate: 180deg; position: relative; min-height: 0; padding: 0; border-radius: .75rem; background: none; color: var(--meal); font-size: 1.125rem; font-weight: 400; letter-spacing: -.01em }
   .meals button::before { content: attr(data-text); block-size: 0; overflow: hidden; visibility: hidden; font-weight: 700 } /* keeps room for the bold version, so both lists line up */
   /* The same list in bold lies on top, and only the part over the chosen meal shows. */
   .bold { position: relative; background: var(--ground); pointer-events: none; clip-path: inset(var(--top) 0 var(--bottom)) } .bold button { color: var(--ink); font-weight: 700 }
@@ -93,13 +109,13 @@
   .dishes .chips { margin: 0 -1.25rem 0 0; padding: .375rem 1.25rem .375rem 0; mask: linear-gradient(to left, transparent, #000 3rem) }
 
   .track { grid-column: 2; justify-self: center; width: 4.5rem; height: .25rem; border-radius: 1rem; background: var(--chosen); overflow: hidden; margin: -.5rem 0 0 -1.25rem }
-  .track i { display: block; height: 100%; border-radius: inherit; background: #b0603f }
+  .track i { display: block; height: 100%; border-radius: inherit; background: var(--clay) }
 
   .search { position: relative; margin-bottom: 1.25rem } .search svg { position: absolute; left: 1.125rem; top: 1rem; pointer-events: none }
   .search input { padding-left: 3.25rem; min-height: 3.5rem }
   .chips { display: flex; gap: .75rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1.25rem 1.25rem; padding: .25rem 1.25rem }
   .chips button { flex: none; min-height: 2.875rem; padding: .5rem 1.25rem; border-radius: .875rem; font-weight: 400; letter-spacing: -.02em }
-  .chips [aria-pressed=true] { background: var(--peach); font-weight: 600 }
+  .chips [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
   [hidden] { display: none !important }
   .chosen { display: block; width: 100%; max-height: 22rem; object-fit: cover; object-position: 50% 35%; border-radius: 1.5rem }
   .strip { display: flex; gap: .5rem; overflow-x: auto; margin: .5rem -1.25rem; padding: .375rem 1.25rem }
@@ -129,7 +145,7 @@
   .sheet > h2:first-child { margin-top: 0 }
   .ingredients li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .75rem; padding: .75rem 0; overflow-wrap: anywhere }
   .ingredients li + li { border-top: 1px solid var(--line) }
-  .gap { background: var(--blush); color: #6b2f1b; border-radius: .625rem; padding: .125rem .75rem; font-size: .875rem; font-weight: 600 }
+  .gap { background: var(--blush); color: var(--on-blush); border-radius: .625rem; padding: .125rem .75rem; font-size: .875rem; font-weight: 600 }
   .steps { display: grid; gap: 1.25rem; counter-reset: step }
   .steps li { counter-increment: step; display: grid; grid-template-columns: 1.75rem 1fr; gap: .75rem; font-size: 1.125rem }
   .steps li span { overflow-wrap: anywhere; min-width: 0 }
@@ -151,42 +167,43 @@
   .actions > * { pointer-events: auto } .actions p { flex: 1 0 100%; text-align: center; margin: 0 }
   .actions svg { width: 1.25rem; height: 1.25rem; stroke-width: 2.25 }
   .actions .button, .actions button { gap: .375rem; flex: 1 1 auto; max-width: 16rem; padding: .75rem; font-size: .9375rem; font-weight: 600; white-space: nowrap }
-  .actions > :not(.main, p) { background: #fff; box-shadow: 0 .25rem .75rem rgb(25 25 25 / .1) } .actions .main { box-shadow: 0 .25rem .75rem rgb(25 25 25 / .1) }
+  .actions > :not(.main, p) { background: var(--raised); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .1) } .actions .main { box-shadow: 0 .25rem .75rem rgb(25 25 25 / .1) }
 
   .cook { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom)) }
   .cook > * { width: 100%; max-width: 48rem; margin-inline: auto; padding-inline: 1.5rem }
   .cook header { display: flex; gap: 1rem; align-items: center } .cook header div { min-width: 0 }
   .cook h1 { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .cook p { margin: 0; font-size: .9375rem }
-  .cook .back { flex: none; min-height: 0; padding: 0; background: rgb(255 255 255 / .55) }
+  .cook .back { flex: none; min-height: 0; padding: 0; background: var(--glass) }
+  .cook .done { padding-top: .875rem } .cook .done i { display: block; height: .375rem; border-radius: 1rem; background: var(--glass); overflow: hidden } .cook .done i::before { content: ""; display: block; height: 100%; border-radius: inherit; background: var(--rust); translate: calc(var(--done) - 100%) }
   .cook ol { flex: 1; min-height: 0; position: relative; overflow-y: auto; scrollbar-width: none; mask: linear-gradient(transparent, #000 12%, #000 80%, transparent) }
   .cook ol > li:first-child { margin-top: 14dvh } .cook ol > li:last-child { margin-bottom: 45dvh } /* not padding: that would push the buttons off the screen */
   .cook ol > li { opacity: .38 } .cook ol > li[aria-current] { opacity: 1 }
   .cook .step { padding: .875rem 0; cursor: pointer; overflow-wrap: anywhere } .cook .step strong { display: block; font-size: clamp(1.75rem, 7.8vw, 2.5rem); font-weight: 700; line-height: 1.15; letter-spacing: -.035em }
   .cook .step p { font-size: clamp(1.1875rem, 5.2vw, 1.5rem); line-height: 1.4; letter-spacing: -.01em } .cook .step strong + p { margin-top: .5rem }
-  .cook .step button { display: inline-flex; gap: .3rem; min-height: 0; padding: .125rem .625rem .125rem .4rem; border-radius: .75rem; background: rgb(255 255 255 / .75); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; vertical-align: baseline } .cook .step button svg { width: 1.125rem; height: 1.125rem }
-  .pins { padding-block: .875rem .25rem } .pins > .row { margin: 0; flex-wrap: nowrap } .pins > .row button { flex: 1; min-height: 2.875rem; padding: .5rem .75rem; background: rgb(255 255 255 / .55); font-size: .9375rem; white-space: nowrap } .pins > .row button svg { width: 1.25rem; height: 1.25rem }
+  .cook .step button { display: inline-flex; gap: .3rem; min-height: 0; padding: .125rem .625rem .125rem .4rem; border-radius: .75rem; background: var(--glass-high); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; vertical-align: baseline } .cook .step button svg { width: 1.125rem; height: 1.125rem }
+  .pins { padding-block: .875rem .25rem } .pins > .row { margin: 0; flex-wrap: nowrap } .pins > .row button { flex: 1; min-height: 2.875rem; padding: .5rem .75rem; background: var(--glass); font-size: .9375rem; white-space: nowrap } .pins > .row button svg { width: 1.25rem; height: 1.25rem }
   .pins > .checks { max-height: 38dvh; overflow-y: auto; margin: .625rem 0 0 }
   .timers { display: grid; gap: .5rem } .pins .timers:not(:empty) { margin-top: .625rem; max-height: 11.5rem; overflow-y: auto } .timers:empty { display: none }
   body > .timers { position: sticky; z-index: 2; top: calc(.5rem + env(safe-area-inset-top)); max-width: 26rem; margin: 0 auto; padding: .75rem 1.25rem 0 }
-  .timer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .25rem; min-height: 3.25rem; padding: .125rem .25rem .125rem 1rem; border-radius: 1.125rem; background: var(--ink); color: #fff }
+  .timer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .25rem; min-height: 3.25rem; padding: .125rem .25rem .125rem 1rem; border-radius: 1.125rem; background: var(--ink); color: var(--on-ink) }
   .timer strong { font-size: 1.375rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em } .timer span { padding-left: .5rem; font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .timer button, .timer button:hover { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .5rem; border-radius: .875rem; background: none; color: inherit; font-size: .9375rem } .timer.done { background: var(--rust) } .timer.still strong { opacity: .6 }
   .clock { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem } .clock label { margin: .75rem 0 .5rem; font-weight: 500 } .clock input { text-align: center; font-size: 1.375rem; padding-inline: .25rem }
   .steps b { display: block; font-weight: 600 }
   .deck { position: relative; height: clamp(19rem, 100dvh - 21rem, 34rem); max-width: 24rem; margin: 0 auto; user-select: none }
   .deck .card.pick { position: absolute; inset: 0; width: auto; max-width: none; min-height: 0; animation: none; touch-action: pan-y; cursor: grab; box-shadow: 0 .5rem 1.5rem rgb(25 25 25 / .1) } .deck .pick .plate { right: 50%; translate: 50% 0; width: min(88cqw, 100cqh) } .deck .pick strong { font-size: 1.75rem } .deck .pick[inert] { scale: .94; translate: 0 1rem; opacity: .7 }
-  .deck .pick em { position: absolute; z-index: 1; top: 1.5rem; padding: .375rem 1rem; border-radius: .875rem; background: var(--ink); color: #fff; font-style: normal; font-weight: 600; opacity: 0 } .deck .no { right: 1.5rem } .deck .yes { left: 1.5rem }
+  .deck .pick em { position: absolute; z-index: 1; top: 1.5rem; padding: .375rem 1rem; border-radius: .875rem; background: var(--ink); color: var(--on-ink); font-style: normal; font-weight: 600; opacity: 0 } .deck .no { right: 1.5rem } .deck .yes { left: 1.5rem }
   .verdict { display: flex; gap: .75rem; max-width: 24rem; margin: 1.75rem auto 0 } .verdict button { flex: 1; padding-inline: .5rem; white-space: nowrap } .verdict [disabled] { visibility: hidden }
-  .cook .checks { background: rgb(255 255 255 / .45); border-radius: 1.5rem; padding: .25rem 1.125rem; margin: .25rem 0 1rem } .cook .checks li + li { border-color: rgb(25 25 25 / .12) }
+  .cook .checks { background: var(--glass-low); border-radius: 1.5rem; padding: .25rem 1.125rem; margin: .25rem 0 1rem } .cook .checks li + li { border-color: var(--hair) }
   .cook .checks input { border-color: var(--rust) } .cook .checks input:checked { border-color: var(--peach) }
-  .cook footer { display: flex; gap: .75rem } .cook footer button { flex: 1; background: rgb(255 255 255 / .55) } .cook footer .dark { flex: 2; background: var(--ink); color: #fff }
+  .cook footer { display: flex; gap: .75rem } .cook footer button { flex: 1; background: var(--glass) } .cook footer .dark { flex: 2; background: var(--ink); color: var(--on-ink) }
   .quiet, .quiet:hover { background: none; color: var(--bad); text-decoration: underline; padding-inline: .5rem; margin-left: auto }
   dialog { width: min(22rem, 100vw - 2.5rem); border: 0; border-radius: 1.75rem; padding: 1.25rem 1.5rem 1.5rem; background: var(--sheet); color: var(--ink) } dialog::backdrop { background: rgb(25 25 25 / .45) }
-  dialog button { flex: 1 } .danger, .danger:hover { background: var(--bad); color: #fff }
+  dialog button { flex: 1 } .danger, .danger:hover { background: var(--bad); color: var(--on-ink) }
   .login { min-height: calc(100dvh - 9.25rem); display: flex; flex-direction: column; justify-content: center; max-width: 26rem; margin-inline: auto }
   .login form button, .panel form button { width: 100%; margin-top: 1.5rem }
   .link, .link:hover { background: none; padding-inline: 0; text-decoration: underline }
-  .panel { background: var(--sheet); border-radius: 1.75rem; padding: 1.25rem; margin-bottom: .75rem } .panel h2 { margin: 0 } .panel input { background: #fff }
+  .panel { background: var(--sheet); border-radius: 1.75rem; padding: 1.25rem; margin-bottom: .75rem } .panel h2 { margin: 0 } .panel input { background: var(--raised) }
   .panel summary { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; cursor: pointer }
   .tips { margin-top: 2rem } .tips .steps { gap: .75rem; margin-top: .75rem } .tips li { font-size: 1rem }
   .code { font: 700 2.25rem/1.2 var(--serif); letter-spacing: .06em; user-select: all }
@@ -224,6 +241,7 @@
     .checks input { transition: transform .16s var(--out), background-color .16s ease, border-color .16s ease, background-size .22s var(--out) } .checks label:active input { transform: scale(.88) }
     .card .plate { transition: scale .3s var(--out) } @media (hover: hover) { .card:hover .plate { scale: 1.03 } }
     .cook ol > li { transform: scale(.95); transform-origin: 0 50%; transition: opacity .35s ease, transform .45s var(--glide) } .cook ol > li[aria-current] { transform: none }
+    .cook .done i::before { transition: translate .45s var(--glide) }
     dialog { scale: .96 } dialog[open] { scale: 1; @starting-style { scale: .96 } }
     details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .25s var(--glide), opacity .2s ease, content-visibility .25s allow-discrete } details[open]::details-content { height: auto; opacity: 1 }
 
@@ -277,7 +295,7 @@
 
     .fresh > svg path { stroke-dasharray: 24; animation: draw .35s var(--out) backwards .05s }
     @keyframes draw { from { stroke-dashoffset: 24 } }
-    .add[aria-busy=true] .status::after { content: ""; display: block; height: .25rem; margin-top: .75rem; border-radius: 1rem; background: linear-gradient(90deg, transparent 30%, #b0603f 50%, transparent 70%) 0 / 300% var(--chosen); animation: busy 1.1s linear infinite }
+    .add[aria-busy=true] .status::after { content: ""; display: block; height: .25rem; margin-top: .75rem; border-radius: 1rem; background: linear-gradient(90deg, transparent 30%, var(--clay) 50%, transparent 70%) 0 / 300% var(--chosen); animation: busy 1.1s linear infinite }
     @keyframes busy { from { background-position-x: 100% } }
   }
 </style>
@@ -897,7 +915,7 @@ async function showCook(id) {
     const middle = list.scrollTop + list.clientHeight / 2
     mark(Math.max(0, steps.findLastIndex(li => li.offsetTop <= middle)))
   } }, steps)
-  const count = el('p', { role: 'status' })
+  const count = el('p', { role: 'status' }), done = el('i') // the text beside it says the same to screen readers
   const previous = el('button', { textContent: 'Previous', onclick: () => go(at - 1) })
   const next = el('button', { className: 'dark', onclick() { if (at < steps.length - 1) return go(at + 1); progress.set(null); leave() } })
   function mark(i) {
@@ -905,6 +923,7 @@ async function showCook(id) {
     at = i
     steps.forEach((li, n) => { li.ariaCurrent = n === i ? 'step' : null })
     count.textContent = `Step ${i + 1} of ${steps.length}`
+    done.style.setProperty('--done', `${(i + 1) / steps.length * 100}%`)
     previous.disabled = i === 0
     relabel()
   }
@@ -919,6 +938,7 @@ async function showCook(id) {
   keepAwake()
   return [el('div', { className: `cook tint${id % 2}`, arrive() { this.querySelector('.pins').append(clock); if (at) go(at, true) } }, // it can only scroll once it is on the page
     el('header', {}, el('button', { className: 'back', ariaLabel: 'Stop cooking', onclick: leave }, icon('close')), el('div', {}, el('h1', { textContent: r.title }), count)),
+    el('div', { className: 'done', ariaHidden: 'true' }, done),
     el('div', { className: 'pins' }, el('div', { className: 'row' }, ingredients.length ? open : null, el('button', { onclick: () => newTimer.ask() }, icon('plus'), 'Timer')), all),
     list, el('footer', {}, previous, next), newTimer)]
 }
@@ -1087,6 +1107,12 @@ function showAccount() {
         status.textContent = `${done} recipe${done === 1 ? '' : 's'} done.` + (done < todo.length ? ` ${todo.length - done} kept the old text. Open this page again to retry.` : '')
       } }), status, error)
   }).catch(() => {})
+  const look = el('div', { className: 'panel' }, el('h2', { textContent: 'Appearance' }), el('div', { className: 'row kinds' }, [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([choice, textContent]) =>
+    el('button', { textContent, ariaPressed: String(lookChoice() === choice), onclick() {
+      document.cookie = `look=${choice}; path=/; SameSite=Lax; max-age=${choice === 'auto' ? 0 : 34560000}` // 400 days, the longest a browser allows
+      applyLook()
+      for (const b of this.parentNode.children) b.ariaPressed = String(b === this)
+    } }))))
   if (me.phone) {
     const here = me.mac ? 'this Mac' : 'this phone'
     const sharing = el('p', { className: 'status', role: 'status' }), shareError = el('p', { className: 'error', role: 'alert' })
@@ -1110,12 +1136,12 @@ function showAccount() {
       async (values, form) => { await api('PUT', 'key', values); me.key = true; form.reset(); saved.textContent = `Your key is saved on ${here}.` })
     return [el('div', { className: 'narrow' }, el('div', { className: 'shopping' }, el('header', {}, el('h1', {}, twoTone('Your Settings')))),
       el('div', { className: 'panel' }, el('h2', { textContent: 'AI key' }), el('p', { className: 'soft', textContent: `Needed to add recipes from links, text and pictures. It stays on ${here}.` }), key, saved),
-      el('div', { className: 'panel' }, el('h2', { textContent: 'Shared recipes' }), el('p', { className: 'soft', textContent: 'Everyone with the sharing key sees the same recipes and can add, change and delete them. Favorites and the shopping list stay your own.' }), shareForm, el('div', { className: 'row' }, again), sharing, shareError), short, backup,
+      el('div', { className: 'panel' }, el('h2', { textContent: 'Shared recipes' }), el('p', { className: 'soft', textContent: 'Everyone with the sharing key sees the same recipes and can add, change and delete them. Favorites and the shopping list stay your own.' }), shareForm, el('div', { className: 'row' }, again), sharing, shareError), look, short, backup,
       me.version ? el('p', { className: 'soft', textContent: `Version ${me.version.replace(/(....)(..)(..)(..)(..).*/, '$1-$2-$3, $4:$5')} UTC. Updates arrive by themselves.` }) : null)]
   }
   return [el('div', { className: 'narrow' }, el('div', { className: 'shopping' }, el('header', {}, el('h1', {}, 'Hello ', el('b', { textContent: me.name })))),
     me.owner ? el('div', { className: 'panel' }, el('h2', { textContent: 'Invite someone' }), el('p', { className: 'soft', textContent: 'They get their own cookbook. Recipes they add use your AI credit.' }), code, invite, error) : null,
-    short, backup,
+    look, short, backup,
     el('details', { className: 'panel' }, el('summary', { textContent: 'Change password' }), change, changed),
     el('div', { className: 'row' }, el('button', { textContent: 'Log out', async onclick() { this.disabled = true; try { await api('POST', 'logout', {}); location.hash = '#/'; location.reload() } catch (e) { error.textContent = e.message; this.disabled = false } } })), me.owner ? null : error)]
 }

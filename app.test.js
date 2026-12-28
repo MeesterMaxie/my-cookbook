@@ -406,8 +406,8 @@ test('sharing never loses a recipe', async t => {
 
 test('a code opens one box, and a wrong one opens none', async () => {
   const code = newCode(), salt = 'c2FsdA==', boxes = [await lock({ name: 'Ann' }, newCode(), salt), await lock({ name: 'Annabella' }, code, salt)]
-  assert.match(code, /^[A-Z2-9]{5}-[A-Z2-9]{5}$/)
-  assert.equal((await unlock({ salt, boxes }, ` ${code.toLowerCase().replace('-', ' ')}`)).name, 'Annabella')
+  assert.match(code, /^\d{3}( \d{3}){4}$/)
+  assert.equal((await unlock({ salt, boxes }, ` ${code.replaceAll(' ', '-')}`)).name, 'Annabella')
   assert.equal(await unlock({ salt, boxes }, newCode()), null)
   assert.equal(await unlock({ salt, boxes }, ''), null)
   assert.ok(!boxes.some(b => Buffer.from(b, 'base64').includes('Annabella')))

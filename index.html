@@ -170,7 +170,7 @@ applyLook()
   .actions > :not(.main, p) { background: var(--raised); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .1) } .actions .main { box-shadow: 0 .25rem .75rem rgb(25 25 25 / .1) }
 
   .cook { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom)) }
-  .cook > * { width: 100%; max-width: 48rem; margin-inline: auto; padding-inline: 1.5rem }
+  .cook > :not(dialog) { width: 100%; max-width: 48rem; margin-inline: auto; padding-inline: 1.5rem }
   .cook header { display: flex; gap: 1rem; align-items: center } .cook header div { min-width: 0 }
   .cook h1 { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .cook p { margin: 0; font-size: .9375rem }
   .cook .back { flex: none; min-height: 0; padding: 0; background: var(--glass) }
@@ -182,13 +182,18 @@ applyLook()
   .cook .step p { font-size: clamp(1.1875rem, 5.2vw, 1.5rem); line-height: 1.4; letter-spacing: -.01em } .cook .step strong + p { margin-top: .5rem }
   .cook .step button { display: inline-flex; gap: .3rem; min-height: 0; padding: .125rem .625rem .125rem .4rem; border-radius: .75rem; background: var(--glass-high); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; vertical-align: baseline } .cook .step button svg { width: 1.125rem; height: 1.125rem }
   .pins { padding-block: .875rem .25rem } .pins > .row { margin: 0; flex-wrap: nowrap } .pins > .row button { flex: 1; min-height: 2.875rem; padding: .5rem .75rem; background: var(--glass); font-size: .9375rem; white-space: nowrap } .pins > .row button svg { width: 1.25rem; height: 1.25rem }
-  .pins > .checks { max-height: 38dvh; overflow-y: auto; margin: .625rem 0 0 }
+  .side .checks { max-height: 38dvh; overflow-y: auto; margin: .625rem 0 0 } .side h2 { display: none }
   .timers { display: grid; gap: .5rem } .pins .timers:not(:empty) { margin-top: .625rem; max-height: 11.5rem; overflow-y: auto } .timers:empty { display: none }
   body > .timers { position: sticky; z-index: 2; top: calc(.5rem + env(safe-area-inset-top)); max-width: 26rem; margin: 0 auto; padding: .75rem 1.25rem 0 }
   .timer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .25rem; min-height: 3.25rem; padding: .125rem .25rem .125rem 1rem; border-radius: 1.125rem; background: var(--ink); color: var(--on-ink) }
   .timer strong { font-size: 1.375rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em } .timer span { padding-left: .5rem; font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .timer button, .timer button:hover { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .5rem; border-radius: .875rem; background: none; color: inherit; font-size: .9375rem } .timer.done { background: var(--rust) } .timer.still strong { opacity: .6 }
-  .clock { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem } .clock label { margin: .75rem 0 .5rem; font-weight: 500 } .clock input { text-align: center; font-size: 1.375rem; padding-inline: .25rem }
+  .timing { width: min(24rem, 100vw - 2rem) } .timing h2 { margin: 0 0 1rem; text-align: center }
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem } .quick button { min-height: 2.75rem; padding: .25rem; border-radius: .875rem; font-size: .9375rem; white-space: nowrap } .quick [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
+  .clock { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-top: 1.25rem } .clock > div { display: grid; gap: .375rem; justify-items: center }
+  .clock label { margin: 0; font-size: .875rem; font-weight: 500; color: var(--soft) } .clock button { width: 100%; min-height: 2.75rem; padding: 0; border-radius: .875rem }
+  .clock input { text-align: center; font-size: 2.25rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.03em; padding: .25rem 0; appearance: textfield } .clock input::-webkit-inner-spin-button { appearance: none }
+  .timing .row { flex-wrap: nowrap } .timing .main { flex: 2; padding-inline: .5rem; white-space: nowrap }
   .steps b { display: block; font-weight: 600 }
   .deck { position: relative; height: clamp(19rem, 100dvh - 21rem, 34rem); max-width: 24rem; margin: 0 auto; user-select: none }
   .deck .card.pick { position: absolute; inset: 0; width: auto; max-width: none; min-height: 0; animation: none; touch-action: pan-y; cursor: grab; box-shadow: 0 .5rem 1.5rem rgb(25 25 25 / .1) } .deck .pick .plate { right: 50%; translate: 50% 0; width: min(88cqw, 100cqh) } .deck .pick strong { font-size: 1.75rem } .deck .pick[inert] { scale: .94; translate: 0 1rem; opacity: .7 }
@@ -220,6 +225,16 @@ applyLook()
     .hero { position: sticky; top: 1.25rem; border-radius: 2.5rem; padding: 1.5rem 1.5rem 3rem }
     .hero .back { position: absolute; top: 1.5rem; left: 1.5rem } .heart { position: absolute; top: 1.5rem; right: 1.5rem }
     .sheet { margin: 0; border-radius: 2.5rem; padding: 2.5rem }
+    /* Cooking on a wide screen: ingredients on the left, steps in the middle, timers at the bottom right. All stay in view. */
+    .cook { display: grid; grid-template: auto auto minmax(0, 1fr) auto / clamp(14rem, 25vw, 21rem) minmax(0, 1fr) clamp(14rem, 25vw, 21rem); column-gap: 2.5rem; padding-inline: 2rem }
+    .cook > :not(dialog) { max-width: none; padding-inline: 0 } .cook > :is(header, .done) { grid-column: 1 / -1 }
+    .pins, .pins > .row { display: contents } .pins .toggle { display: none }
+    .side, .side[hidden] { display: flex !important; flex-direction: column; min-height: 0; grid-area: 3 / 1 / 5 / 2; padding-top: 1.5rem } /* the button that hides it is only there on a phone */
+    .side h2 { display: block; font-size: 1.125rem; margin: 0 } .side .checks { max-height: none; margin: .75rem 0 0 }
+    .cook ol { grid-area: 3 / 2 } .cook footer { grid-area: 4 / 2 }
+    .pins > .row .new { grid-area: 4 / 3; min-height: 3.25rem }
+    .pins .timers:not(:empty) { grid-area: 3 / 3; align-self: end; max-height: 100%; margin: 0; padding: 1.5rem 0 .75rem }
+    .cook .timer { grid-template-columns: minmax(0, 1fr) auto auto; padding: .5rem .5rem .875rem 1.25rem } .cook .timer strong { font-size: 2rem } .cook .timer span { grid-area: 2 / 1 / 3 / -1; padding: 0; white-space: normal; overflow-wrap: anywhere }
   }
 
   /* Motion. data-go on <html> says how the page on screen was reached; render() sets it. */
@@ -338,6 +353,9 @@ const ICONS = {
   cutlery: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2 0-3 3-3 6s1 5 3 5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', pause: '<path d="M9 6v12M15 6v12"/>', play: '<path d="M8 5.500v13l10.500-6.500z"/>',
   heart: '<path d="M12 20.500C7 16.500 3 13 3 8.800 3 6 5.200 4 7.700 4c1.700 0 3.300.9 4.300 2.500C13 4.900 14.600 4 16.300 4 18.800 4 21 6 21 8.800c0 4.200-4 7.700-9 11.700z"/>',
+  tag: '<path d="M4 4h8l8.500 8.500-8 8L4 12z"/><circle cx="8.500" cy="8.500" r="1"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c.5-4 3.500-6 7.500-6s7 2 7.500 6"/>',
+  minus: '<path d="M5 12h14"/>',
   shuffle: '<path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l2.5-2.5M14.500 9.500 17 7h4M18 4l3 3-3 3"/>',
 }
 function icon(name) {
@@ -850,25 +868,36 @@ function startTimer(label, seconds) {
   row.scrollIntoView({ block: 'nearest' })
   if (!calm()) row.animate([{ scale: .94 }, { scale: 1 }], { duration: 250, easing: 'cubic-bezier(.23, 1, .32, 1)' })
 }
+// Tap a usual time, or change it with + and − or by typing. The start button says what you get.
 function timerDialog() {
-  const fields = [['Hours', 99], ['Minutes', 999], ['Seconds', 59]].map(([name, max]) => [name, el('input', { type: 'number', id: `timer${name}`, inputMode: 'numeric', min: 0, max, placeholder: '0' })])
-  const error = el('p', { className: 'error', role: 'alert' })
-  const box = el('dialog', { ariaLabel: 'New timer' }, el('form', { onsubmit(e) {
+  const fields = [['Hours', 99, 1], ['Minutes', 999, 1], ['Seconds', 59, 5]].map(([name, max, by]) => {
+    const input = el('input', { type: 'number', id: `timer${name}`, inputMode: 'numeric', min: 0, max, onfocus() { this.select() }, oninput: show })
+    const step = by => { const v = Math.max(0, +input.value + by); if (v <= max) input.value = v; show() }
+    return { input, view: el('div', {}, el('label', { htmlFor: input.id, textContent: name }), el('button', { type: 'button', ariaLabel: `More ${name.toLowerCase()}`, onclick: () => step(by) }, icon('plus')), input,
+      el('button', { type: 'button', ariaLabel: `Fewer ${name.toLowerCase()}`, onclick: () => step(-by) }, icon('minus'))) }
+  })
+  const total = () => { const [h, m, s] = fields.map(f => +f.input.value); return h * 3600 + m * 60 + s }
+  const set = seconds => { [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].forEach((v, i) => { fields[i].input.value = v }); show() }
+  const quick = [1, 3, 5, 10, 15, 20, 30, 60].map(m => ({ seconds: m * 60, button: el('button', { type: 'button', textContent: m === 60 ? '1 hour' : `${m} min`, onclick: () => set(m * 60) }) }))
+  const start = el('button', { className: 'main' })
+  function show() {
+    const seconds = total()
+    for (const q of quick) q.button.ariaPressed = String(q.seconds === seconds)
+    start.disabled = !seconds
+    start.textContent = seconds ? `Start ${[[Math.floor(seconds / 3600), 'h'], [Math.floor(seconds / 60) % 60, 'min'], [seconds % 60, 'sec']].filter(([n]) => n).map(p => p.join(' ')).join(' ')}` : 'Start'
+  }
+  const box = el('dialog', { className: 'timing', ariaLabel: 'New timer' }, el('form', { onsubmit(e) {
     e.preventDefault()
-    const [h, m, s] = fields.map(([, input]) => +input.value), seconds = h * 3600 + m * 60 + s
-    if (!seconds) { error.textContent = 'Fill in how long.'; return fields[1][1].focus() }
     let n = 1
     while (timers.some(t => t.label === `Timer ${n}`)) n++
-    startTimer(`Timer ${n}`, seconds)
-    error.textContent = ''
-    e.target.reset()
+    startTimer(`Timer ${n}`, total())
     box.close()
-  } }, el('div', { className: 'clock' }, fields.map(([name, input]) => el('div', {}, el('label', { htmlFor: input.id, textContent: name }), input))), error,
-    el('div', { className: 'row' }, el('button', { type: 'button', textContent: 'Cancel', onclick: () => box.close() }), el('button', { className: 'main', textContent: 'Start timer' }))))
-  return Object.assign(box, { ask() { box.showModal(); fields[1][1].focus() } })
+  } }, el('h2', { textContent: 'How long?' }), el('div', { className: 'quick', role: 'group', ariaLabel: 'Usual times' }, quick.map(q => q.button)), el('div', { className: 'clock' }, fields.map(f => f.view)),
+    el('div', { className: 'row' }, el('button', { type: 'button', textContent: 'Cancel', onclick: () => box.close() }), start)))
+  return Object.assign(box, { ask() { set(600); box.showModal(); start.focus() } }) // not a field: that would open the keyboard on a phone
 }
 
-// The steps with the current one highlighted. Scrolling, tapping a step and the buttons all move it. Ingredients and timers stay on top.
+// The steps with the current one highlighted. Scrolling, tapping a step and the buttons all move it. Ingredients and timers stay on top, or beside the steps on a wide screen.
 async function showCook(id) {
   const r = await find(id)
   const leave = () => location.replace(recipeHash === `#/recipe/${id}/surprise` ? recipeHash : `#/recipe/${id}`)
@@ -898,12 +927,12 @@ async function showCook(id) {
       needed[i].length > 1 ? checks(needed[i], 'Ingredients for this step', i) : null)
   })
   const all = checks(ingredients, 'All ingredients')
-  all.hidden = true
-  const open = el('button', { ariaExpanded: 'false', onclick() { all.hidden = !all.hidden; open.ariaExpanded = String(!all.hidden); go(at, true) } })
+  const tally = el('h2'), side = el('div', { className: 'side', hidden: true }, tally, all)
+  const open = el('button', { className: 'toggle', ariaExpanded: 'false', onclick() { side.hidden = !side.hidden; open.ariaExpanded = String(!side.hidden); go(at, true) } })
   const newTimer = timerDialog()
   const relabel = () => {
     progress.set({ id, step: at, ticks: [...ticked] })
-    open.textContent = `Ingredients (${ticked.size} of ${ingredients.length})`
+    open.textContent = tally.textContent = `Ingredients (${ticked.size} of ${ingredients.length})`
     const missing = steps[at].querySelectorAll('input:not(:checked)').length
     next.textContent = (at === steps.length - 1 ? 'Done' : missing ? 'Next' : 'Next step') + (missing ? ` (${missing} to add)` : '')
   }
@@ -936,7 +965,7 @@ async function showCook(id) {
   return [el('div', { className: `cook tint${id % 2}`, arrive() { this.querySelector('.pins').append(clock); if (at) go(at, true) } }, // it can only scroll once it is on the page
     el('header', {}, el('button', { className: 'back', ariaLabel: 'Stop cooking', onclick: leave }, icon('close')), el('div', {}, el('h1', { textContent: r.title }), count)),
     el('div', { className: 'done', ariaHidden: 'true' }, done),
-    el('div', { className: 'pins' }, el('div', { className: 'row' }, ingredients.length ? open : null, el('button', { onclick: () => newTimer.ask() }, icon('plus'), 'Timer')), all),
+    el('div', { className: 'pins' }, el('div', { className: 'row' }, ingredients.length ? open : null, el('button', { className: 'new', onclick: () => newTimer.ask() }, icon('plus'), 'Timer')), ingredients.length ? side : null),
     list, el('footer', {}, previous, next), newTimer)]
 }
 

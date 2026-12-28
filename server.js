@@ -332,7 +332,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
   return createServer((req, res) => handle(req, res).catch(e => {
     const signIn = e instanceof Anthropic.AuthenticationError || /authentication method|api.?key/i.test(e.message)
     const message = e instanceof UserError ? e.message
-      : signIn ? phone ? 'The AI key is missing or wrong. Fill it in on the account page.' : 'The Claude API key is missing or wrong. Add it to the .env file and restart the app.'
+      : signIn ? phone ? 'The AI key is missing or wrong. Fill it in under Settings.' : 'The Claude API key is missing or wrong. Add it to the .env file and restart the app.'
       : e instanceof Anthropic.RateLimitError ? 'Too many imports at once. Wait a minute and try again.'
       : e instanceof Anthropic.APIError ? `The AI service returned an error: ${e.message}`
       : 'Something went wrong. The Terminal window has the details.'
@@ -349,7 +349,7 @@ export async function start() {
   const dbPath = join(dataDir, 'recipes.db')
   if (process.argv[2] === 'reset-password') {
     const { name, password, names } = await resetPassword(dbPath, process.argv.slice(3).join(' '))
-    console.log(password ? `New password for ${name}: ${password}\nLog in with it, then change it on the account page.` : `Say whose password to reset. Accounts: ${names.join(', ') || 'none yet'}`)
+    console.log(password ? `New password for ${name}: ${password}\nLog in with it, then change it under Settings.` : `Say whose password to reset. Accounts: ${names.join(', ') || 'none yet'}`)
   } else createApp({ dbPath, passcode, phone }).listen(port, passcode && !phone ? '0.0.0.0' : '127.0.0.1', () => {
     if (phone) return console.log('@ready')
     console.log(`On this Mac: http://localhost:${port}`)

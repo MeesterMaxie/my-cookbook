@@ -12,13 +12,13 @@ For family on the same Wi-Fi, set `PASSCODE` in `.env` and restart. The app prin
 
 ## On the phone alone
 
-`My Cookbook.apk` is the whole cookbook inside an Android app (Android 8.1 or newer, 64-bit). It needs no Mac: recipes stay on that phone, and the AI key is filled in on its account page. `phone/build.sh` builds it from the same files as the Mac version. `phone/parts` holds node, python and `yt-dlp` for Android from https://packages.termux.dev. If video links stop working, it needs a newer `yt-dlp` there and a new build. It does not listen to speech in videos.
+`My Cookbook.apk` is the whole cookbook inside an Android app (Android 8.1 or newer, 64-bit). It needs no Mac: recipes stay on that phone, and the AI key is filled in under Settings. `phone/build.sh` builds it from the same files as the Mac version. `phone/parts` holds node, python and `yt-dlp` for Android from https://packages.termux.dev. If video links stop working, it needs a newer `yt-dlp` there and a new build. It does not listen to speech in videos.
 
 ### Updates
 
 `phone/publish.sh "What changed"` tests the cookbook, signs it with `android/update.key` and sends it to GitHub as `phone/update.json`. The app looks there when it starts and every hour, checks the signature, tries the new version out next to the running one, and uses it the next time it is opened after being away for five minutes. Changes to `phone/src`, `phone/res`, `phone/parts` or the packages need a new APK.
 
-Move recipes with account page > Save a backup, then Put a backup back on the phone.
+Move recipes with Settings > Save a backup, then Put a backup back on the phone.
 
 ## On the Mac as an app
 
@@ -26,7 +26,7 @@ Move recipes with account page > Save a backup, then Put a backup back on the ph
 
 ## Shared recipes
 
-The phone and Mac apps can share recipes through the private repository `my-cookbook-recipes`, one file per recipe with its photo (`sync.js`). Each app needs the sharing key on its account page: a fine-grained GitHub token for only that repository, with Contents: Read and write. The key is stored on the device and is never in the code. `npm start` does not share.
+The phone and Mac apps can share recipes through the private repository `my-cookbook-recipes`, one file per recipe with its photo (`sync.js`). Each app needs the sharing key under Settings: a fine-grained GitHub token for only that repository, with Contents: Read and write. The key is stored on the device and is never in the code. `npm start` does not share.
 
 A recipe changed in two places at once is kept twice. Only a file marked as deleted removes a recipe from the apps, never a missing file. Older versions of a recipe are in the history on GitHub. Cancel a key at https://github.com/settings/personal-access-tokens.
 
@@ -43,7 +43,7 @@ Forgotten password: run `npm run reset-password -- Name` on the Mac.
 
 ## Backup
 
-Account page > Save a backup puts your recipes and photos in one file, without the shopping list. On the Mac, everything is also in `data/recipes.db`. Copy that file while the app is stopped.
+Settings > Save a backup puts your recipes and photos in one file, without the shopping list. On the Mac, everything is also in `data/recipes.db`. Copy that file while the app is stopped.
 
 ## Test
 

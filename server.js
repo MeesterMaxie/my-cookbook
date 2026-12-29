@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import * as importer from './importer.js'
 import { PEOPLE, unlock } from './people.js'
@@ -97,7 +98,8 @@ export async function resetPassword(dbPath, name) {
 }
 
 // phone: the cookbook runs inside the Android or Mac app, for one person, so there is nothing to log in to.
-export function createApp({ dbPath, passcode = '', imp = importer, phone = false, store, people = PEOPLE }) {
+// updates: { find, use } fetches a newer version and switches to it.
+export function createApp({ dbPath, passcode = '', imp = importer, phone = false, store, people = PEOPLE, updates }) {
   const db = openDatabase(dbPath), like = db.prepare('INSERT OR IGNORE INTO favorites (userId, recipeId) VALUES (?, ?)')
   const keyFile = join(dirname(dbPath), 'ai-key')
   if (phone) {
@@ -163,10 +165,8 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
   else if (profile) takeBack(profile.id)
   // A new app asks to log in. One from before there were profiles, with recipes or a key, keeps working without.
   const needsCode = () => out || !profile && !shareKey && !db.prepare('SELECT 1 FROM recipes').get()
-  if (sync) {
-    sync.run()
-    setInterval(sync.run, 10 * 60_000).unref()
-  }
+  if (sync) sync.run()
+  const timer = sync && setInterval(sync.run, 10 * 60_000).unref()
   const userCount = () => db.prepare('SELECT count(*) AS n FROM users').get().n
 
   // Ten wrong tries in a row block that name for 15 minutes.
@@ -320,6 +320,13 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         await readBody(req)
         if (!phone) return json({ error: 'Not found.' }, 404)
         return json({ ...await sync.run(), ...sync.state() })
+      case 'POST /api/update': {
+        await readBody(req)
+        if (!updates) return json({ error: 'Not found.' }, 404)
+        const version = await updates.find()
+        if (version) res.on('finish', () => updates.use(version))
+        return json({ version })
+      }
       case 'GET /api/backup': {
         const recipes = db.prepare('SELECT data, image, id IN (SELECT recipeId FROM favorites WHERE userId = recipes.userId) AS favorite FROM recipes WHERE userId = ? ORDER BY id').all(user.id)
           .map(r => ({ ...JSON.parse(r.data), image: r.image ? Buffer.from(r.image).toString('base64') : '', favorite: !!r.favorite }))
@@ -435,7 +442,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
     }
   }
 
-  return createServer((req, res) => handle(req, res).catch(e => {
+  const server = createServer((req, res) => handle(req, res).catch(e => {
     const signIn = e instanceof Anthropic.AuthenticationError || /authentication method|api.?key/i.test(e.message)
     const message = e instanceof UserError ? e.message
       : signIn ? phone ? 'The AI key is missing or wrong. Fill it in under Settings.' : 'The Claude API key is missing or wrong. Add it to the .env file and restart the app.'
@@ -445,6 +452,14 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
     if (!(e instanceof UserError)) console.error(e)
     if (!res.headersSent) res.writeHead(e instanceof UserError ? 400 : 500, { 'content-type': 'application/json' }).end(JSON.stringify({ error: message }))
   }))
+  // Lets go of the port and the recipes, so another version can take over.
+  server.stop = async () => {
+    await new Promise(done => { server.close(done); server.closeAllConnections() })
+    clearInterval(timer)
+    await sync?.alone(() => {})
+    db.close()
+  }
+  return server
 }
 
 export async function start() {
@@ -456,7 +471,28 @@ export async function start() {
   if (process.argv[2] === 'reset-password') {
     const { name, password, names } = await resetPassword(dbPath, process.argv.slice(3).join(' '))
     console.log(password ? `New password for ${name}: ${password}\nLog in with it, then change it under Settings.` : `Say whose password to reset. Accounts: ${names.join(', ') || 'none yet'}`)
-  } else createApp({ dbPath, passcode, phone }).listen(port, passcode && !phone ? '0.0.0.0' : '127.0.0.1', () => {
+    return
+  }
+  // The phone and Mac apps start this from phone.js, next to a folder with newer versions.
+  const starter = process.argv[1], versions = join(dirname(starter), 'updates')
+  const updates = phone && process.env.VERSION ? {
+    async find() {
+      const { update } = await import(pathToFileURL(starter))
+      await update(dirname(starter)).catch(e => { console.error(e); throw new UserError('Could not get the update. Check your internet and try again.') })
+      const current = join(versions, 'current'), version = existsSync(current) ? readFileSync(current, 'utf8').trim() : ''
+      return version > process.env.VERSION ? version : '' // it may have been fetched earlier
+    },
+    async use(version) {
+      try {
+        const next = await import(pathToFileURL(join(versions, version, 'server.js')))
+        await app.stop()
+        process.env.VERSION = version
+        await next.start()
+      } catch (e) { console.error(e); process.exit(1) } // the app starts it again
+    },
+  } : undefined
+  const app = createApp({ dbPath, passcode, phone, updates })
+  app.listen(port, passcode && !phone ? '0.0.0.0' : '127.0.0.1', () => {
     if (phone) return console.log('@ready')
     console.log(`On this Mac: http://localhost:${port}`)
     if (passcode) for (const a of Object.values(networkInterfaces()).flat()) if (a.family === 'IPv4' && !a.internal) console.log(`On your Wi-Fi: http://${a.address}:${port}`)

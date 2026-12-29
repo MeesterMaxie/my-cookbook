@@ -479,6 +479,27 @@ test('everyone has their own recipes, can start with a copy, and can send one', 
   assert.deepEqual([await sis.titles(), await max.titles()], [['Offline', 'Pie'], ['Soup']])
 })
 
+test('the button switches a running app to a newer version', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'renew-')), dbPath = join(dir, 'r.db'), used = []
+  t.after(() => rmSync(dir, { recursive: true }))
+  let version = ''
+  const app = createApp({ dbPath, phone: true, updates: { find: async () => version, use: v => used.push(v) } }).listen(0, '127.0.0.1')
+  await once(app, 'listening')
+  const { port } = app.address(), post = (path, body) => fetch(`http://127.0.0.1:${port}/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json())
+  await post('recipes', recipe)
+  assert.deepEqual([await post('update', {}), used], [{ version: '' }, []])
+  version = '20270101000000'
+  assert.deepEqual([await post('update', {}), used], [{ version }, [version]])
+  // The next one gets the same port and recipes.
+  await app.stop()
+  const next = createApp({ dbPath, phone: true }).listen(port, '127.0.0.1')
+  await once(next, 'listening')
+  t.after(() => next.close())
+  const recipes = () => fetch(`http://127.0.0.1:${port}/api/recipes`)
+  assert.equal((await (await recipes().catch(recipes)).json()).length, 1) // the first try may meet the closed connection
+  assert.equal((await fetch(`http://127.0.0.1:${port}/api/update`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 404)
+})
+
 test('the scripts in the page can be read', () => {
   const scripts = [...readFileSync(join(import.meta.dirname, 'index.html'), 'utf8').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
   assert.equal(scripts.length, 2)

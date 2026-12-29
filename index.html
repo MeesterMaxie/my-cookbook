@@ -1217,7 +1217,7 @@ function showAccount() {
   if (me.phone) {
     const here = me.mac ? 'this Mac' : 'this phone'
     const sharing = el('p', { role: 'status' }), shareError = el('p', { className: 'error', role: 'alert' })
-    const again = el('button', { textContent: 'Update', onclick: () => share() })
+    const again = el('button', { textContent: 'Sync', onclick: () => share() })
     async function share() {
       again.hidden = !me.share.on
       sharing.textContent = me.share.on ? 'Saving…' : `Only on ${here}. Log in to keep them online too.`
@@ -1230,13 +1230,32 @@ function showAccount() {
       shareError.textContent = me.share.error
     }
     share()
+    const renewed = el('p', { className: 'status', role: 'status' }), renewError = el('p', { className: 'error', role: 'alert' })
+    const renew = el('button', { textContent: 'Check', ariaLabel: 'Check for updates', async onclick() {
+      renew.disabled = true
+      renewError.textContent = ''
+      renewed.textContent = 'Checking…'
+      try {
+        const { version } = await api('POST', 'update', {})
+        if (version) {
+          renewed.textContent = 'Installing the new version…'
+          for (let tries = 0; ; tries++) {
+            await new Promise(done => setTimeout(done, 300))
+            if ((await api('GET', 'me').catch(() => null))?.user?.version === version) return location.reload()
+            if (tries > 50) throw new Error('This takes too long. Close the app completely and open it again.')
+          }
+        }
+        renewed.textContent = 'You have the newest version.'
+      } catch (e) { renewed.textContent = ''; renewError.textContent = e.message }
+      renew.disabled = false
+    } })
     const about = el('p', { textContent: me.key ? me.profile ? 'Comes with your account.' : `Saved on ${here}.` : 'Needed to add recipes from links, text and pictures.' })
     const key = accountForm([['key', 'Your own key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'sk-ant-…' }]], 'Save key',
       async (values, form) => { await api('PUT', 'key', values); me.key = true; form.reset(); about.textContent = `Your own key is saved on ${here}.` })
     const keyFold = fold('AI key', '', key)
     keyFold.querySelector('p').replaceWith(about)
     return page(me.profile ? profile(me.name) : el('section', { className: 'profile' }, el('strong', { textContent: 'Log in' }), loginForm()),
-      group('App', appearance),
+      group('App', appearance, me.version ? line('Updates', 'They also arrive by themselves.', renew, renewed, renewError) : null),
       group('Recipes', line('Online copy', sharing, again, shareError), backup, short),
       group('More', keyFold, me.profile ? null : fold('Sharing key', 'Only for whoever runs this cookbook.', accountForm([['share', 'Sharing key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'github_pat_…' }]], 'Save sharing key',
         async (values, form) => { await api('PUT', 'share-key', { key: values.share }); me.share.on = true; form.reset(); share() }))),
@@ -1245,7 +1264,7 @@ function showAccount() {
         this.textContent = 'Logging out…'
         try { await api('POST', 'logout', {}); me = draft = null; homeMeal = homeDish = ''; location.hash = '#/'; await render() } catch (e) { error.textContent = e.message; this.disabled = false; this.textContent = 'Log out' }
       } }), error)) : null,
-      me.version ? el('p', { className: 'version', textContent: `Version ${me.version.replace(/(....)(..)(..)(..)(..).*/, '$1-$2-$3, $4:$5')} UTC. Updates arrive by themselves.` }) : null)
+      me.version ? el('p', { className: 'version', textContent: `Version ${me.version.replace(/(....)(..)(..)(..)(..).*/, '$1-$2-$3, $4:$5')} UTC` }) : null)
   }
   return page(profile(me.name), group('App', appearance), group('Recipes', backup, short),
     group('Account', me.owner ? line('Invite someone', 'They get their own cookbook. Recipes they add use your AI credit.', invite, code) : null, fold('Change password', 'Your other devices have to log in again.', change, changed),

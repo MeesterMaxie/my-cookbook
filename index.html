@@ -103,6 +103,11 @@ applyLook()
   .card .plate { position: absolute; top: 0; right: -1.25rem; width: min(108cqw, 100cqh); box-shadow: 0 1rem 1.75rem rgb(25 25 25 / .22) }
   .card strong { font-size: 1.375rem; font-weight: 350; line-height: 1.15; letter-spacing: -.03em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden }
   .card b { display: block }
+  /* The color comes from the photo, see dishColor. The lightness stays within limits, so the text is always readable. */
+  @supports (color: oklch(0 0 0)) {
+    .card.hued { background: oklch(clamp(.76, var(--l) + .12, .9) min(var(--c), .11) var(--h)) }
+    [data-dark] .card.hued { background: oklch(clamp(.3, var(--l) - .2, .42) min(var(--c), .075) var(--h)) }
+  }
   .card .facts { color: var(--ink) }
   .dishes { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.25rem; align-items: center; margin-top: .25rem }
   .dishes > a { width: 2.75rem; height: 2.75rem; border-radius: .875rem; display: grid; place-items: center }
@@ -229,9 +234,9 @@ applyLook()
   .signin .field .ring { width: 100%; height: 100%; rotate: -90deg; stroke: var(--clay); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .2s var(--out), opacity .16s ease }
   .signin [name=code] { padding-right: 4.5rem; font-variant-numeric: tabular-nums } .signin [name=code][type=text] { padding-left: 3.5rem; font-size: .9375rem; letter-spacing: -.03em; word-spacing: -.05em }
   .signin .field button { position: absolute; right: .375rem; top: .375rem; min-height: 2.75rem; padding: 0 .9375rem; border-radius: 1.375rem; background: var(--raised); font-size: .9375rem }
-  .signin > div:last-child { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; min-height: 4.5rem; margin-top: 1.25rem } .signin p { margin: 0; font-size: .875rem; line-height: 1.4 } .signin p:not(.error) { color: var(--faint) } .signin .error:not(:empty) + p { display: none }
+  .signin > div:last-child { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; min-height: 4.5rem; margin-top: 1.25rem } .signin p { margin: 0; font-size: .875rem; line-height: 1.4 } .signin p:not(.error) { color: var(--faint) } .signin .error:not(:empty) + p { display: none } .signin p { transition: opacity .2s ease; @starting-style { opacity: 0 } }
   .signin .go { position: relative; flex: none; width: 5.25rem; height: 3.5rem; min-height: 0; padding: 0; border-radius: 1.75rem; background: none; color: var(--on-ink) } .signin .go:disabled { opacity: 1 }
-  .go svg { position: absolute } .go .drop { inset: 0; width: 100%; height: 100%; fill: var(--ink); stroke: none; overflow: visible } .go .drop circle { transition: transform .2s var(--out) } .go svg:last-child { right: 1rem; width: 1.375rem; height: 1.375rem; transition: transform .2s var(--out) }
+  .go svg { position: absolute } .go .drop { inset: 0; width: 100%; height: 100%; fill: var(--ink); stroke: none; overflow: visible } .go .drop circle { transition: transform .2s var(--out) } .go svg:last-child { right: 1rem; width: 1.375rem; height: 1.375rem; transition: transform .2s var(--out), opacity .2s ease } .go:disabled svg:last-child { opacity: 0 }
   main:has(.door) { padding-bottom: 1.25rem }
   .door { --faint: #55504d; --pane: rgb(243 236 232 / .62); min-height: calc(100dvh - 2.5rem); display: flex; flex-direction: column; justify-content: center; max-width: 26rem; margin-inline: auto }
   [data-dark] .door { --faint: #cbc4bf; --pane: rgb(38 33 31 / .6); } .profile .signin { --faint: var(--on-blush) }
@@ -301,15 +306,15 @@ applyLook()
     /* Cards and lists arrive one after the other, also after choosing a meal or dish. Not while typing a search. */
     @keyframes rise { from { opacity: 0; translate: 0 1rem } }
     @keyframes slide { from { opacity: 0; translate: 2rem 0 } 0%, 99% { scroll-snap-align: none } } /* no snapping to cards that are still moving */
-    :is([data-go=start], [data-go=tab]) .card, .fresh .card { animation: slide .4s var(--out) backwards var(--wait, 0s) }
+    :is([data-go=start], [data-go=tab], [data-go=enter]) .card, .fresh .card { animation: slide .4s var(--out) backwards calc(var(--wait, 0s) + var(--later, 0s)) }
     /* On a phone the front card is a bit bigger. Its size follows the sliding: full size at the left edge, normal one card further. */
     @supports (animation-timeline: view(inline)) { @media (max-width: 43.99rem) {
       .cards { --step: calc(min(54vw, 17rem) + 1.75rem); padding-right: max(3.75rem, 100% - var(--step) + 3rem); padding-top: 1.5rem; margin-top: -.5rem } /* room for the last card to come to the front */
       .card { transform-origin: left; animation: front linear both; animation-timeline: view(inline); animation-range: exit calc(-1 * var(--step)) exit var(--step) }
-      :is([data-go=start], [data-go=tab]) .card, .fresh .card { animation: slide .4s var(--out) backwards var(--wait, 0s), front linear both; animation-timeline: auto, view(inline); animation-range: normal, exit calc(-1 * var(--step)) exit var(--step) }
+      :is([data-go=start], [data-go=tab], [data-go=enter]) .card, .fresh .card { animation: slide .4s var(--out) backwards calc(var(--wait, 0s) + var(--later, 0s)), front linear both; animation-timeline: auto, view(inline); animation-range: normal, exit calc(-1 * var(--step)) exit var(--step) }
     } }
     @keyframes front { 50% { scale: 1.08 } }
-    :is([data-go=start], [data-go=tab]) :is(.list li, .shopping section, .panel, .empty, .resume), [data-go=back] .resume, .fresh li, .login, .code { animation: rise .35s var(--out) backwards var(--wait, 0s) }
+    :is([data-go=start], [data-go=tab], [data-go=enter]) :is(.list li, .shopping section, .panel, .empty, .resume), [data-go=back] .resume, .fresh li, .login, .code { animation: rise .35s var(--out) backwards var(--wait, 0s) }
     :is(.card, .list li, section, .panel, .stats div):nth-child(2) { --wait: 40ms } :is(.card, .list li, section, .panel, .stats div):nth-child(3) { --wait: 75ms } :is(.card, .list li, section, .panel, .stats div):nth-child(4) { --wait: 105ms } :is(.card, .list li, section):nth-child(n+5) { --wait: 130ms }
 
     /* Opening a recipe: the photo flies from its card to the top and the rest comes up around it. */
@@ -349,20 +354,21 @@ applyLook()
     /* Logging in. The still life settles, the card comes up with its lines one by one, and a drop leaves the button. */
     .signin .go:active { transform: none } .go:active .drop circle:first-child { transform: translateX(10px) } .go:active svg:last-child { transform: translateX(2px) }
     @media (hover: hover) and (pointer: fine) { .go:hover .drop circle:first-child { transform: translateX(-4px) } .go:hover svg:last-child { transform: translateX(3px) } }
-    .go:disabled .drop circle:first-child { animation: swallow 1s cubic-bezier(.77, 0, .175, 1) infinite alternate }
-    @keyframes swallow { to { transform: translateX(36px) } }
     :is([data-go=start], [data-go=tab]) .door {
-      .scene > * { animation: settle .9s var(--out) backwards } .scene .peach { --from: -2rem 4rem } .scene .stone { --from: 3rem 3rem } .scene .dish { --from: 3rem -2rem } .scene .sprig { --from: -3rem 1rem }
+      .scene { animation: appear .5s ease backwards } .scene > * { animation: settle .9s var(--out) backwards } .scene .peach { --from: -2rem 4rem } .scene .stone { --from: 3rem 3rem } .scene .dish { --from: 3rem -2rem } .scene .sprig { --from: -3rem 1rem }
       .pane { animation: lift .5s var(--glide) backwards, appear .2s ease backwards }
       :is(.pane header, .pane h1, .field, .signin > div:last-child) { animation: rise .4s var(--out) backwards var(--wait, 0s) } .pane h1 { --wait: 40ms } .field { --wait: 80ms } .field + .field { --wait: 115ms } .signin > div:last-child { --wait: 145ms }
-      .go:enabled .drop circle:first-child { animation: leave .5s var(--out) backwards .42s }
+      .go .drop circle:first-child { animation: leave .5s var(--out) backwards .42s }
     }
     @keyframes settle { from { opacity: 0; translate: var(--from, 0 0); scale: .94 } }
     @keyframes leave { from { transform: translateX(36px) } }
-    /* The right password: the cookbook opens out of the button. */
+    /* The right password: the cookbook opens out of the button, and its parts arrive while it does. */
     [data-go=enter]::view-transition-old(root) { animation: none; mix-blend-mode: normal }
-    [data-go=enter]::view-transition-new(root) { animation: .55s var(--glide) both open; mix-blend-mode: normal }
-    @keyframes open { from { clip-path: circle(1.5rem at var(--x) var(--y)) } to { clip-path: circle(150vmax at var(--x) var(--y)) } }
+    [data-go=enter]::view-transition-new(root) { animation: .7s var(--glide) both open; mix-blend-mode: normal }
+    @keyframes open { from { clip-path: circle(0 at var(--x) var(--y)) } to { clip-path: circle(var(--reach) at var(--x) var(--y)) } }
+    [data-go=enter]::view-transition-new(menu):only-child { animation: .5s var(--out) .3s both emerge }
+    [data-go=enter] .cards:not(.fresh) { --later: .2s }
+    [data-go=enter] .home :is(header, .slider, .dishes) { animation: rise .5s var(--out) backwards .1s } [data-go=enter] .home .slider { animation-delay: .15s } [data-go=enter] .home .dishes { animation-delay: .28s }
 
     .fresh > svg path { stroke-dasharray: 24; animation: draw .35s var(--out) backwards .05s }
     @keyframes draw { from { stroke-dashoffset: 24 } }
@@ -433,6 +439,35 @@ const bar = (title, href) => el('div', { className: 'bar' }, back(href), el('h1'
 // The size makes the address change with the picture, so the browser never shows an old one.
 const imageUrl = r => `/api/recipes/${r.id}/image?v=${r.imageSize}`
 const picture = r => r.imageSize ? el('img', { className: 'plate', src: imageUrl(r), alt: '' }) : el('div', { className: 'plate' }, icon('cutlery'))
+// Picks a color from the dish, like a pipette. Nearly all food is orange-brown, so that counts far less than lettuce, berries or cheese.
+const dishColors = new Map()
+function dishColor(img) {
+  const n = 48, sums = Array.from({ length: 24 }, () => [0, 0, 0, 0]), side = Math.min(img.naturalWidth, img.naturalHeight)
+  const paper = el('canvas', { width: n, height: n }).getContext('2d', { willReadFrequently: true })
+  paper.drawImage(img, (img.naturalWidth - side) * .5, (img.naturalHeight - side) * .35, side, side, 0, 0, n, n) // the part .plate shows
+  const { data } = paper.getImageData(0, 0, n, n)
+  for (let i = 0; i < n * n; i++) {
+    if (Math.hypot(i % n - n / 2 + .5, Math.floor(i / n) - n / 2 + .5) > n * .45) continue
+    const [red, green, blue] = [0, 1, 2].map(c => data[i * 4 + c] / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+    // OKLab: lightness, green to red, blue to yellow
+    const x = Math.cbrt(.4122 * red + .5363 * green + .0815 * blue), y = Math.cbrt(.2119 * red + .6807 * green + .1074 * blue), z = Math.cbrt(.0883 * red + .2817 * green + .63 * blue)
+    const l = .2105 * x + .7936 * y - .0041 * z, a = 1.978 * x - 2.4286 * y + .4506 * z, b = .0259 * x + .7828 * y - .8087 * z
+    const color = Math.hypot(a, b), hue = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360
+    if (color < .03 || l < .25) continue // plates, shadows and black clothes
+    const weight = color ** 2 * (hue > 35 && hue < 80 ? .05 : 1)
+    for (const [k, v] of [1, l, a, b].entries()) sums[Math.floor(hue / 15) % 24][k] += v * weight
+  }
+  const [weight, l, a, b] = sums.reduce((most, sum) => sum[0] > most[0] ? sum : most)
+  return weight ? { '--l': l / weight, '--c': Math.hypot(a, b) / weight, '--h': (Math.atan2(b, a) * 180 / Math.PI + 360) % 360 } : null
+}
+// The color is worked out once for each photo, when it has loaded.
+function matchDish(card, r) {
+  const img = card.querySelector('img'), key = imageUrl(r)
+  const paint = color => { if (color) { for (const [name, value] of Object.entries(color)) card.style.setProperty(name, value); card.classList.add('hued') } }
+  if (dishColors.has(key)) paint(dishColors.get(key))
+  else img?.addEventListener('load', () => { dishColors.set(key, dishColor(img)); paint(dishColors.get(key)) }, { once: true })
+  return card
+}
 const facts = r => el('div', { className: 'facts' }, [['clock', r.time], ['cutlery', servings(r)], ['person', r.by]].map(([symbol, textContent]) => textContent ? el('span', {}, icon(symbol), el('bdi', { textContent })) : null))
 
 // A row of buttons of which one is chosen. With `off`, tapping the chosen one again clears it. `count` gives the number behind a name.
@@ -596,7 +631,7 @@ async function showHome() {
   function draw(fresh = false) {
     cards.classList.toggle('fresh', fresh)
     const found = recipes.filter(r => (!homeMeal || r.category === homeMeal) && (!homeDish || inDish(r, homeDish)))
-    cards.replaceChildren(...found.map(r => el('a', { className: `card tint${r.id % 2}`, href: `#/recipe/${r.id}` }, el('div', { className: 'spot' }, picture(r)), el('strong', {}, recipeName(r.title)), facts(r))))
+    cards.replaceChildren(...found.map(r => matchDish(el('a', { className: `card tint${r.id % 2}`, href: `#/recipe/${r.id}` }, el('div', { className: 'spot' }, picture(r)), el('strong', {}, recipeName(r.title)), facts(r)), r)))
     if (!found.length) cards.append(el('a', { className: 'card tint0', href: '#/add' }, el('strong', {}, recipes.length ? 'Nothing here yet' : 'No recipes yet'), el('div', { className: 'facts', textContent: 'Add a recipe' })))
     cards.scrollLeft = 0
   }
@@ -1268,9 +1303,18 @@ function showAccount() {
   }
   return page(profile(me.name), group('App', appearance), group('Recipes', backup, short),
     group('Account', me.owner ? line('Invite someone', 'They get their own cookbook. Recipes they add use your AI credit.', invite, code) : null, fold('Change password', 'Your other devices have to log in again.', change, changed),
-      line('Log out', 'Your recipes stay here.', el('button', { textContent: 'Log out', async onclick() { this.disabled = true; try { await api('POST', 'logout', {}); location.hash = '#/'; location.reload() } catch (e) { error.textContent = e.message; this.disabled = false } } }), error)))
+      line('Log out', 'Your recipes stay here.', el('button', { textContent: 'Log out', async onclick() { this.disabled = true; try { await api('POST', 'logout', {}); await document.body.animate({ opacity: 0 }, { duration: 200, easing: 'ease', fill: 'forwards' }).finished; location.hash = '#/'; location.reload() } catch (e) { error.textContent = e.message; this.disabled = false } } }), error)))
 }
 
+const OUT = 'cubic-bezier(.23, 1, .32, 1)'
+// Puts a new text in place, and lets it fade in.
+function say(e, text) {
+  if (e.textContent === text) return
+  e.textContent = text
+  e.animate({ opacity: [0, 1], ...calm() ? {} : { translate: ['0 .375rem', '0 0'] } }, { duration: 240, easing: OUT })
+}
+// The next page opens as a circle from this point.
+const openFrom = (x, y) => { door = [x, y, Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))] }
 // The password is the personal code, and alone decides who logs in. The username is only there because people expect one.
 function loginForm() {
   const shape = (className, viewBox, inside) => { const box = el('span', { innerHTML: `<svg class="${className}" viewBox="${viewBox}" aria-hidden="true">${inside}</svg>` }); return box.firstChild }
@@ -1288,27 +1332,41 @@ function loginForm() {
     const seen = code.type === 'password'
     code.type = seen ? 'text' : 'password'
     if (seen) { code.setSelectionRange(code.value.length, code.value.length); tidy() } else code.value = code.value.replaceAll(' ', '')
-    show.textContent = seen ? 'Hide' : 'Show'
+    say(show, seen ? 'Hide' : 'Show')
+    code.animate({ opacity: [0, 1], filter: ['blur(.25rem)', 'none'] }, { duration: 260, easing: OUT })
     show.ariaLabel = `${show.textContent} password`
   } })
   const error = el('p', { className: 'error', role: 'alert' }), hint = el('p', { role: 'status', textContent: 'Your password is the 15 digits you were given.' })
   // Two circles that melt together where they touch.
   const go = el('button', { className: 'go', ariaLabel: 'Log in' }, shape('drop', '0 0 84 56', '<filter id="melt" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.500"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -9"/></filter><g filter="url(#melt)"><circle cx="19" cy="28" r="14"/><circle cx="56" cy="28" r="27"/></g>'), icon('next'))
+  // The small one goes in and out of the big one while waiting, and moves on from where it is when that ends.
+  const small = go.querySelector('circle')
+  let waiting
+  const move = (x, options) => { const from = getComputedStyle(small).transform; waiting?.cancel(); waiting = small.animate({ transform: [from, `translateX(${x}px)`] }, { fill: 'forwards', ...options }) }
   return el('form', { className: 'signin', async onsubmit(e) {
     e.preventDefault()
     go.disabled = true
     error.textContent = ''
+    if (!calm()) move(36, { duration: 700, easing: 'cubic-bezier(.77, 0, .175, 1)', iterations: Infinity, direction: 'alternate' })
     try {
       await api('POST', 'profile', { code: code.value })
-      hint.textContent = 'Getting your recipes…'
+      document.activeElement?.blur() // closes the keyboard of a phone before the page changes
+      say(hint, 'Getting your recipes…')
       await api('POST', 'sync', {}).catch(() => {}) // so the cookbook does not open empty
       me = null
+      const pane = this.closest('.pane')
+      if (pane && !calm()) {
+        move(36, { duration: 260, easing: OUT })
+        const lines = [...pane.querySelectorAll('header, h1, .field'), hint]
+        await Promise.all(lines.map((line, i) => line.animate({ opacity: 0, translate: '0 -.75rem' }, { duration: 220, delay: i * 25, easing: OUT, fill: 'forwards' }).finished))
+      }
       const { right, top, height } = go.getBoundingClientRect()
-      door = [right - 28, top + height / 2]
+      openFrom(right - 28, top + height / 2)
       await render()
     } catch (err) {
-      error.textContent = err.message
+      say(error, err.message)
       go.disabled = false
+      if (waiting) move(0, { duration: 300, easing: OUT, fill: 'none' })
       if (!calm()) code.parentNode.animate([0, -8, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 280, easing: 'ease-out' })
     }
   } }, el('div', { className: 'field' }, el('span', {}, icon('person')), name), el('div', { className: 'field' }, el('span', {}, icon('key'), ring), code, show),
@@ -1318,17 +1376,26 @@ function showWelcome() {
   document.title = 'Log in'
   const leaves = Array.from({ length: 15 }, (_, i) => { const y = 370 - i * 24, l = 52 - i * 2.4, x = 90 + i * 1.6; return `M${x} ${y}q-${l * .5}-8-${l}-${l * .8}M${x} ${y - 10}q${l * .5}-8 ${l}-${l * .8}` }).join('')
   const scene = el('div', { className: 'scene', ariaHidden: 'true', innerHTML: `<i class="wall"></i><i class="dish"></i><svg class="sprig" viewBox="0 0 180 390"><path d="M88 390Q92 200 114 12${leaves}"/></svg><i class="peach"></i><i class="stone"></i>` })
-  return [el('div', { className: 'door' }, scene,
-    el('div', { className: 'pane' }, el('header', {}, 'My Cookbook', el('img', { src: '/icon.png', alt: '' })), el('h1', { textContent: 'Log in' }), loginForm()))]
+  const pane = el('div', { className: 'pane' }, el('header', {}, 'My Cookbook', el('img', { src: '/icon.png', alt: '' })), el('h1', { textContent: 'Log in' }), loginForm())
+  const page = el('div', { className: 'door' }, scene, pane)
+  // The keyboard of a phone makes the page a lot lower at once. The card then glides to its new place.
+  let was
+  new ResizeObserver(() => {
+    const now = pane.offsetTop, by = was - now
+    if (Math.abs(by) > 40 && !calm()) pane.animate({ translate: [`0 ${by}px`, '0 0'] }, { duration: 350, easing: 'cubic-bezier(.32, .72, 0, 1)' })
+    was = now
+  }).observe(page)
+  return [page]
 }
 function showStart() {
   document.title = 'Welcome'
   const error = el('p', { className: 'error', role: 'alert' }), status = el('p', { className: 'status soft', role: 'status' })
-  const choose = copy => async () => {
+  const choose = copy => async e => {
+    const { left, top, width, height } = e.currentTarget.getBoundingClientRect()
     for (const b of choices) b.disabled = true
     error.textContent = ''
     status.textContent = copy ? 'Copying the recipes…' : ''
-    try { await api('POST', 'start', { copy }); me = null; await render() } catch (e) { error.textContent = e.message; status.textContent = ''; for (const b of choices) b.disabled = false }
+    try { await api('POST', 'start', { copy }); me = null; openFrom(left + width / 2, top + height / 2); await render() } catch (e) { error.textContent = e.message; status.textContent = ''; for (const b of choices) b.disabled = false }
   }
   const option = (title, about, copy) => el('button', { className: 'option', onclick: choose(copy) }, el('span', {}, el('strong', { textContent: title }), about), icon('next'))
   const choices = [option(`Start with ${me.copyFrom}’s recipes`, 'You get your own copy. What you change or delete stays yours.', true), option('Start empty', 'Collect your own recipes from scratch.', false)]
@@ -1425,10 +1492,11 @@ async function render() {
   if (mine !== turn || !view) return
   view = view.filter(Boolean)
   const path = location.hash || '#/', go = door ? 'enter' : wayTo(path)
-  if (door) { const [x, y] = door; for (const [name, v] of [['--x', x], ['--y', y]]) document.documentElement.style.setProperty(name, `${v}px`); door = null }
+  if (door) { const [x, y, reach] = door; for (const [name, v] of [['--x', x], ['--y', y], ['--reach', reach]]) document.documentElement.style.setProperty(name, `${v}px`); door = null }
   // Wait a moment for the photo, so it does not blink in halfway.
   const photo = go === 'dish' || go === 'roll' ? view[0].querySelector?.('.hero img') : null
   if (photo) await Promise.race([photo.decode().catch(() => {}), new Promise(done => setTimeout(done, 200))])
+  if (go === 'enter') await Promise.race([Promise.all([...view[0].querySelectorAll('.card img')].slice(0, 4).map(img => img.decode().catch(() => {}))), new Promise(done => setTimeout(done, 400))])
   if (mine === turn) await swap(view, go, path)
 }
 // Fetches what others added, and shows it if a page with recipes is open and nobody is searching in it.

@@ -233,11 +233,10 @@ applyLook()
   .signin .go { position: relative; flex: none; width: 5.25rem; height: 3.5rem; min-height: 0; padding: 0; border-radius: 1.75rem; background: none; color: var(--on-ink) } .signin .go:disabled { opacity: 1 }
   .go svg { position: absolute } .go .drop { inset: 0; width: 100%; height: 100%; fill: var(--ink); stroke: none; overflow: visible } .go .drop circle { transition: transform .2s var(--out) } .go svg:last-child { right: 1rem; width: 1.375rem; height: 1.375rem; transition: transform .2s var(--out) }
   main:has(.door) { padding-bottom: 1.25rem }
-  .door { --faint: #55504d; --pane: rgb(243 236 232 / .62); --note: #191919; --on-note: #fff; --on-note-soft: #b5aeaa; min-height: calc(100dvh - 2.5rem); display: flex; flex-direction: column; justify-content: center; gap: .75rem; max-width: 26rem; margin-inline: auto }
-  [data-dark] .door { --faint: #cbc4bf; --pane: rgb(38 33 31 / .6); --note: #e2b39f; --on-note: #191919; --on-note-soft: #5a3324 } .profile .signin { --faint: var(--on-blush) }
-  .pane { position: relative; z-index: 1; padding: 1.5rem 1.25rem; border-radius: 2rem; background: var(--pane); -webkit-backdrop-filter: blur(1.25rem) saturate(1.2); backdrop-filter: blur(1.25rem) saturate(1.2); box-shadow: inset 0 0 0 1px var(--glass-low), 0 1.5rem 3rem rgb(60 35 25 / .12) }
+  .door { --faint: #55504d; --pane: rgb(243 236 232 / .62); min-height: calc(100dvh - 2.5rem); display: flex; flex-direction: column; justify-content: center; max-width: 26rem; margin-inline: auto }
+  [data-dark] .door { --faint: #cbc4bf; --pane: rgb(38 33 31 / .6); } .profile .signin { --faint: var(--on-blush) }
+  .pane { padding: 1.5rem 1.25rem; border-radius: 2rem; background: var(--pane); -webkit-backdrop-filter: blur(1.25rem) saturate(1.2); backdrop-filter: blur(1.25rem) saturate(1.2); box-shadow: inset 0 0 0 1px var(--glass-low), 0 1.5rem 3rem rgb(60 35 25 / .12) }
   .pane header { display: flex; align-items: center; justify-content: space-between; font-size: 1.125rem; color: var(--faint) } .pane header img { width: 2.5rem; height: 2.5rem; border-radius: .75rem } .pane h1 { margin: 2.5rem 0 1.5rem; font-size: 2.5rem }
-  .note { min-height: 9.5rem; padding: 1.5rem; border-radius: 2rem; background: var(--note); color: var(--on-note) } .note h2 { margin: 0; font-size: 2rem; font-weight: 350; line-height: 1.1; letter-spacing: -.035em } .note p { margin: .5rem 0 0; max-width: 17rem; color: var(--on-note-soft) }
   .scene { position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; overflow: hidden; background: linear-gradient(165deg, #ede6e2, #e4d9d2 55%, #dccabf) } [data-dark] .scene { background: linear-gradient(165deg, #1b1817, #241d1a 55%, #33251f) }
   .scene > * { position: absolute; border-radius: 50%; filter: blur(.75rem) }
   .wall { left: calc(50% - 21rem); top: -4rem; width: 11.500rem; height: 38rem; border-radius: 0 !important; transform: rotate(-3deg); background: linear-gradient(100deg, rgb(255 255 255 / .1), rgb(255 255 255 / .5) 92%, rgb(255 255 255 / .85)) }
@@ -347,19 +346,18 @@ applyLook()
     [data-go=stay]::view-transition-old(root), [data-go=stay]::view-transition-new(root) { animation-duration: .2s; animation-timing-function: linear }
     [data-go=stay]::view-transition-group(*) { animation-duration: .3s; animation-timing-function: var(--glide) }
 
-    /* Logging in. The still life settles, the card comes up with its lines one by one, the note slides out from under it, and a drop leaves the button. */
+    /* Logging in. The still life settles, the card comes up with its lines one by one, and a drop leaves the button. */
     .signin .go:active { transform: none } .go:active .drop circle:first-child { transform: translateX(10px) } .go:active svg:last-child { transform: translateX(2px) }
     @media (hover: hover) and (pointer: fine) { .go:hover .drop circle:first-child { transform: translateX(-4px) } .go:hover svg:last-child { transform: translateX(3px) } }
     .go:disabled .drop circle:first-child { animation: swallow 1s cubic-bezier(.77, 0, .175, 1) infinite alternate }
     @keyframes swallow { to { transform: translateX(36px) } }
     :is([data-go=start], [data-go=tab]) .door {
       .scene > * { animation: settle .9s var(--out) backwards } .scene .peach { --from: -2rem 4rem } .scene .stone { --from: 3rem 3rem } .scene .dish { --from: 3rem -2rem } .scene .sprig { --from: -3rem 1rem }
-      .pane { animation: lift .5s var(--glide) backwards, appear .2s ease backwards } .note { animation: tuck .45s var(--glide) backwards .2s }
+      .pane { animation: lift .5s var(--glide) backwards, appear .2s ease backwards }
       :is(.pane header, .pane h1, .field, .signin > div:last-child) { animation: rise .4s var(--out) backwards var(--wait, 0s) } .pane h1 { --wait: 40ms } .field { --wait: 80ms } .field + .field { --wait: 115ms } .signin > div:last-child { --wait: 145ms }
       .go:enabled .drop circle:first-child { animation: leave .5s var(--out) backwards .42s }
     }
     @keyframes settle { from { opacity: 0; translate: var(--from, 0 0); scale: .94 } }
-    @keyframes tuck { from { opacity: 0; translate: 0 -30%; scale: .96 } }
     @keyframes leave { from { transform: translateX(36px) } }
     /* The right password: the cookbook opens out of the button. */
     [data-go=enter]::view-transition-old(root) { animation: none; mix-blend-mode: normal }
@@ -1302,8 +1300,7 @@ function showWelcome() {
   const leaves = Array.from({ length: 15 }, (_, i) => { const y = 370 - i * 24, l = 52 - i * 2.4, x = 90 + i * 1.6; return `M${x} ${y}q-${l * .5}-8-${l}-${l * .8}M${x} ${y - 10}q${l * .5}-8 ${l}-${l * .8}` }).join('')
   const scene = el('div', { className: 'scene', ariaHidden: 'true', innerHTML: `<i class="wall"></i><i class="dish"></i><svg class="sprig" viewBox="0 0 180 390"><path d="M88 390Q92 200 114 12${leaves}"/></svg><i class="peach"></i><i class="stone"></i>` })
   return [el('div', { className: 'door' }, scene,
-    el('div', { className: 'pane' }, el('header', {}, 'My Cookbook', el('img', { src: '/icon.png', alt: '' })), el('h1', { textContent: 'Log in' }), loginForm()),
-    el('div', { className: 'note' }, el('h2', { textContent: 'New here?' }), el('p', { textContent: 'Whoever sent you the app has a password for you.' })))]
+    el('div', { className: 'pane' }, el('header', {}, 'My Cookbook', el('img', { src: '/icon.png', alt: '' })), el('h1', { textContent: 'Log in' }), loginForm()))]
 }
 function showStart() {
   document.title = 'Welcome'

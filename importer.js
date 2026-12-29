@@ -30,7 +30,7 @@ if (PHONE) createInterface({ input: process.stdin }).on('line', line => {
 let lastJob = 0
 const inApp = job => new Promise((done, fail) => { jobs.set(++lastJob, { done, fail }); console.log('@job ' + JSON.stringify({ id: lastJob, ...job })) })
 
-export const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Dessert']
+export const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Dessert']
 export const DISHES = ['Pasta', 'Soup', 'Meat', 'Fish', 'Salad', 'Rice', 'Sandwiches', 'Bread', 'Cake', 'Sauce', 'Other']
 
 export class UserError extends Error {}
@@ -96,7 +96,7 @@ const SCHEMA = {
     isRecipe: { type: 'boolean', description: 'Whether the source describes a dish someone could cook' },
     complete: { type: 'boolean', description: 'True only if the source itself gives both the ingredient list and the method' },
     title: { type: 'string', description: 'Only the plain name of the dish, the way a menu would list it, such as "Butter Chicken" or "Cuban Sandwich". Leave out praise and filler such as The Best, Perfect, Ultimate, Fluffiest, Easy, Homemade, Ever, At Home, Copycat, But Better, Recipe, and site or series names. Keep words that say what it is, such as Korean, Ricotta or a brand whose dish it copies' },
-    category: { type: 'string', enum: CATEGORIES, description: 'When people usually eat this dish. Dessert: sweet things for after a meal, such as cake, cookies, ice cream or pudding. Breakfast: typical morning food, such as pancakes, oats, granola or egg dishes. Snack: small bites, dips, drinks and party food. Lunch: light meals, such as sandwiches, wraps, salads and most soups. Dinner: filling main courses, such as pasta, curry, stews, roasts, or meat or fish with sides. Go by the dish itself, not by words used to promote it' },
+    category: { type: 'string', enum: CATEGORIES, description: 'When people usually eat this dish. Dessert: sweet things for after a meal, such as cake, cookies, ice cream or pudding. Breakfast: typical morning food, such as pancakes, oats, granola or egg dishes. Lunch: light meals, such as sandwiches, wraps, salads and most soups, and small bites, dips and drinks. Dinner: filling main courses, such as pasta, curry, stews, roasts, or meat or fish with sides. Go by the dish itself, not by words used to promote it' },
     servings: { type: 'string', description: 'Empty if not stated' },
     time: { type: 'string', description: 'Total time, such as "35 min". Empty if not stated' },
     ingredients: { type: 'array', items: { type: 'string' }, description: 'One per entry, amount first: "200 g flour"' },

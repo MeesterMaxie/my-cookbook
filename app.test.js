@@ -93,6 +93,7 @@ test('a recipe goes on the shopping list once and can be ticked off', async t =>
 
 test('bad recipes and non-JSON posts are refused', async t => {
   const call = await start(t)
+  assert.equal(checkRecipe({ ...recipe, category: 'Snack' }).category, 'Snack') // from before that meal was removed
   for (const bad of [{ ...recipe, title: ' ' }, { ...recipe, steps: 'Boil' }, { ...recipe, category: 'Brunch' }, { ...recipe, dish: 'Gravel' }, { ...recipe, sourceUrl: 'javascript:alert(1)' }])
     assert.equal((await call('POST', '/api/recipes', bad)).status, 400)
   assert.equal((await call('POST', '/api/recipes', recipe, { 'content-type': 'text/plain' })).status, 400)

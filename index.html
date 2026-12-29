@@ -24,12 +24,12 @@ night.addEventListener('change', applyLook)
 applyLook()
 </script>
 <style>
-  :root { --ink: #191919; --soft: #626262; --ground: #ebebeb; --sheet: #f8f8f8; --line: #dcdcdc; --chip: #e2e2e2; --chosen: #d2d2d2; --blue: #bec9cd; --peach: #e2b39f; --blush: #ecd3c8; --rust: #96472d; --bad: #b3261e; --nav: 6.5rem;
-    --on-ink: #fff; --on-peach: #191919; --on-blush: #6b2f1b; --raised: #fff; --edge: #c4c4c4; --clay: #b0603f; --meal: #444; --hair: rgb(25 25 25 / .12); --glass-low: rgb(255 255 255 / .45); --glass: rgb(255 255 255 / .55); --glass-high: rgb(255 255 255 / .75);
+  :root { --ink: #191919; --soft: #57514e; --ground: #ebebeb; --sheet: rgb(255 255 255 / .55); --solid: #f6f2f0; --line: rgb(25 25 25 / .1); --chip: rgb(255 255 255 / .6); --chosen: rgb(255 255 255 / .95); --blue: #bec9cd; --peach: #e2b39f; --blush: #ecd3c8; --rust: #96472d; --bad: #a8221a; --nav: 6.5rem; --rim: inset 0 0 0 1px rgb(255 255 255 / .55);
+    --on-ink: #fff; --on-peach: #191919; --on-blush: #6b2f1b; --raised: #fff; --clay: #b0603f; --meal: #444; --hair: rgb(25 25 25 / .12); --glass-low: rgb(255 255 255 / .45); --glass: rgb(255 255 255 / .55); --glass-high: rgb(255 255 255 / .75);
     /* Bodoni 72 comes with every Mac and iPhone; Bodoni Moda is used where it is installed. */
-    --serif: "Bodoni Moda", "Bodoni 72", Didot, serif; color-scheme: light }
-  :root[data-dark] { --ink: #f3efec; --soft: #b0a8a3; --ground: #161514; --sheet: #22201f; --line: #3a3633; --chip: #302c2a; --chosen: #46403d; --blue: #2b383e; --blush: #4a3128; --rust: #eba287; --bad: #ff9d92;
-    --on-ink: #191919; --on-blush: #f6cdbd; --raised: #34302d; --edge: #5c5551; --clay: #dc8f6f; --meal: #cbc4bf; --hair: rgb(255 255 255 / .14); --glass-low: rgb(255 255 255 / .07); --glass: rgb(255 255 255 / .11); --glass-high: rgb(255 255 255 / .16); color-scheme: dark }
+    --pane: rgb(243 236 232 / .62); --frost: rgb(255 255 255 / .22); --serif: "Bodoni Moda", "Bodoni 72", Didot, serif; color-scheme: light }
+  :root[data-dark] { --ink: #f3efec; --soft: #b0a8a3; --ground: #161514; --sheet: rgb(255 255 255 / .07); --solid: #252120; --line: rgb(255 255 255 / .12); --chip: rgb(255 255 255 / .1); --chosen: rgb(255 255 255 / .18); --rim: inset 0 0 0 1px rgb(255 255 255 / .08); --blue: #2b383e; --blush: #4a3128; --rust: #eba287; --bad: #ff9d92;
+    --on-ink: #191919; --on-blush: #f6cdbd; --raised: #3d3835; --clay: #dc8f6f; --meal: #cbc4bf; --hair: rgb(255 255 255 / .14); --glass-low: rgb(255 255 255 / .07); --glass: rgb(255 255 255 / .11); --glass-high: rgb(255 255 255 / .16); --pane: rgb(38 33 31 / .6); --frost: rgb(0 0 0 / .12); color-scheme: dark }
   * { box-sizing: border-box }
   body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.5 Inter, system-ui, sans-serif }
   main { max-width: 64rem; margin: 0 auto; padding: 1.25rem 1.25rem calc(var(--nav) + 1.5rem) }
@@ -42,16 +42,21 @@ applyLook()
   ul, ol { list-style: none; margin: 0; padding: 0 }
   .soft { color: var(--soft) }
   .bar { display: grid; grid-template-columns: 3rem 1fr; align-items: center; gap: 1rem; margin-bottom: 1.5rem }
-  .back { width: 3rem; height: 3rem; border-radius: 1rem; background: var(--sheet); display: grid; place-items: center }
-  label { display: block; font-weight: 600; margin: 1.25rem 0 .5rem }
+  .back { width: 3rem; height: 3rem; border-radius: 50%; background: var(--raised); display: grid; place-items: center }
+  label { display: block; font-weight: 500; margin: 1.25rem 0 .5rem .25rem }
   .hint { color: var(--soft); font-weight: 400; margin: 0 }
-  input, textarea, select { width: 100%; font: inherit; color: inherit; background: var(--sheet); border: 1px solid var(--edge); border-radius: 1rem; padding: .875rem 1.125rem }
-  select { min-height: 3.375rem; appearance: none }
+  input, textarea, select { width: 100%; font: inherit; color: inherit; background: var(--sheet); border: 0; box-shadow: var(--rim); border-radius: 1.75rem; padding: .9375rem 1.375rem }
+  select { min-height: 3.5rem; appearance: none }
   .select { position: relative } .select svg { position: absolute; right: 1rem; top: .9375rem; rotate: 90deg; pointer-events: none }
   textarea { display: block; resize: vertical; field-sizing: content; min-height: 6rem }
-  button, .button { font: inherit; font-weight: 500; min-height: 3.25rem; padding: .75rem 1.5rem; border: 0; border-radius: 1.125rem; background: var(--chip); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .625rem; margin: 0 }
-  .main { background: var(--peach); color: var(--on-peach); font-weight: 600 }
-  @media (hover: hover) { button:hover, .button:hover { background: var(--chosen) } .main:hover { background: #dba58e } } /* a tap on a phone would leave the hover colour behind */
+  button, .button { font: inherit; font-weight: 500; min-height: 3.25rem; padding: .75rem 1.5rem; border: 0; border-radius: 1.625rem; background: var(--chip); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .625rem; margin: 0 }
+  .main { background: var(--ink); color: var(--on-ink) }
+  /* The way on: a circle with an arrow, grown onto the button. */
+  .onward { position: relative; width: calc(100% - 2.875rem); margin-right: 2.875rem }
+  .onward::before { content: ""; position: absolute; left: calc(100% - 1rem); top: 50%; width: 2rem; height: 1.875rem; translate: 0 -50%; background: inherit }
+  .onward::after { content: ""; position: absolute; left: calc(100% - .375rem); top: 0; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: inherit }
+  .onward > svg:last-child { position: absolute; z-index: 1; left: calc(100% + .625rem); top: 1rem; width: 1.25rem; height: 1.25rem; stroke-width: 2 }
+  @media (hover: hover) { button:hover, .button:hover { background: var(--chosen) } .main:hover { background: color-mix(in srgb, var(--ink) 86%, var(--on-peach)) } } /* a tap on a phone would leave the hover colour behind */
   button:disabled { opacity: .55; cursor: default }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
   .row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; align-items: center }
@@ -59,24 +64,24 @@ applyLook()
   .narrow { max-width: 40rem; margin-inline: auto }
   input[type=file] { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0 }
   input[type=file]:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 3px }
-  .add textarea { min-height: 7rem }
+  .add textarea { min-height: 7rem } .add > label:first-child { margin-top: 0 }
   .add .row > :not(input) { flex: 1 1 12rem }
-  .tint0 { background: var(--blue) } .tint1 { background: var(--blush) }
+  .tint0 { --tone: var(--blue) } .tint1 { --tone: var(--blush) } .tint0, .tint1 { background: var(--tone) }
   .plate { border-radius: 50%; aspect-ratio: 1; object-fit: cover; object-position: 50% 35%; display: grid; place-items: center }
   div.plate { background: var(--sheet) } div.plate svg { width: 35%; height: 35%; stroke-width: 1 }
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
 
-  nav { position: fixed; inset: auto 0 0; height: var(--nav); padding-bottom: env(safe-area-inset-bottom); display: flex; justify-content: center; align-items: center; --gap: clamp(.5rem, 4vw, 1.25rem); gap: var(--gap); background: linear-gradient(transparent, var(--ground) 35%); z-index: 2; pointer-events: none }
-  nav a { width: 3rem; height: 3rem; border-radius: 1rem; display: grid; place-items: center; color: var(--clay); pointer-events: auto }
+  nav { position: fixed; inset: auto 0 calc(1rem + env(safe-area-inset-bottom)); width: fit-content; height: 4.25rem; margin: 0 auto; padding: 0 .625rem; border-radius: 2.125rem; display: flex; justify-content: center; align-items: center; --gap: clamp(.25rem, 3vw, 1rem); gap: var(--gap); background: var(--pane); -webkit-backdrop-filter: blur(1.25rem) saturate(1.2); backdrop-filter: blur(1.25rem) saturate(1.2); box-shadow: var(--rim), 0 .75rem 2rem rgb(60 35 25 / .16); z-index: 2 }
+  nav a { width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; color: var(--clay); pointer-events: auto }
   nav svg { width: 1.625rem; height: 1.625rem; fill: currentColor; stroke: none }
-  nav .plus { background: var(--peach); color: var(--on-peach); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .12) } nav .plus svg { fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: butt }
+  nav .plus { background: var(--ink); color: var(--on-ink) } nav .plus svg { fill: none; stroke: currentColor; stroke-width: 2.25 }
   nav [aria-current=page]:not(.plus) { color: var(--rust) }
-  nav::before { content: ""; position: absolute; z-index: -1; width: 3rem; height: 3rem; border-radius: 1rem; background: var(--blush); translate: calc((var(--at) - 2) * (3rem + var(--gap))) } nav:not(:has([aria-current=page]:not(.plus)))::before { opacity: 0 }
+  nav::before { content: ""; position: absolute; z-index: -1; width: 3rem; height: 3rem; border-radius: 50%; background: var(--raised); translate: calc((var(--at) - 2) * (3rem + var(--gap))) } nav:not(:has([aria-current=page]:not(.plus)))::before { opacity: 0 }
 
   .home header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 1rem 0 1.25rem }
   .home h1 { font-size: clamp(1.375rem, 6.4vw, 2.5rem) }
   .home header .button { flex: none; min-height: 2.75rem; padding: .5rem .75rem; gap: .5rem; font-size: .875rem }
-  .resume { position: relative; display: flex; align-items: center; margin-bottom: 1rem; background: var(--sheet); border-radius: 1.5rem; overflow: hidden }
+  .resume { position: relative; display: flex; align-items: center; margin-bottom: 1rem; background: var(--sheet); box-shadow: var(--rim); border-radius: 2rem; overflow: hidden }
   .resume a { flex: 1; min-width: 0; display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: .125rem .875rem; align-items: center; padding: .75rem 0 .875rem .75rem; text-decoration: none }
   .resume .plate { width: 3rem; grid-row: 1 / 3 } .resume div.plate { background: var(--blue) }
   .resume span { font-size: .875rem; color: var(--soft); align-self: end } .resume strong { font-weight: 600; letter-spacing: -.02em; align-self: start }
@@ -84,51 +89,55 @@ applyLook()
   .resume i { position: absolute; inset: auto 0 0; height: .25rem; background: var(--chosen) } .resume i::before { content: ""; display: block; height: 100%; width: var(--done); background: var(--clay) }
   .resume ~ * { --taken: 26.5rem }
   .moods { display: grid; grid-template-columns: repeat(6, 1fr); gap: .625rem; max-width: 40rem }
-  .moods button { grid-column: span 3; min-height: 4.5rem; padding: .5rem; border-radius: 1.25rem; font-size: 1.0625rem; letter-spacing: -.02em } .moods button:nth-child(-n+3) { grid-column: span 2 }
-  .kinds ~ .float button, .kinds ~ .float button:hover { background: var(--ink); color: var(--on-ink) }
-  .kinds { display: flex; flex-wrap: wrap; gap: .625rem; max-width: 40rem } .kinds button { min-height: 2.875rem; padding: .5rem 1.125rem; border-radius: .875rem }
+  .moods button { grid-column: span 3; min-height: 4.5rem; padding: .5rem; border-radius: 1.75rem; font-size: 1.0625rem; letter-spacing: -.02em } .moods button:nth-child(-n+3) { grid-column: span 2 }
+  .kinds { display: flex; flex-wrap: wrap; gap: .625rem; max-width: 40rem } .kinds button { min-height: 2.875rem; padding: .5rem 1.25rem; border-radius: 1.4375rem }
   :is(.moods, .kinds) button { font-weight: 400; color: var(--soft) } :is(.moods, .kinds) [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
   .browse { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.25rem }
   .slider { display: grid; position: relative } .slider > * { grid-area: 1 / 1 }
-  .meals { display: flex; flex-direction: column; justify-content: space-between; margin: 1rem 0 }
-  .meals button { flex: auto; flex-direction: column; gap: 0; writing-mode: vertical-rl; rotate: 180deg; position: relative; min-height: 0; padding: 0; border-radius: .75rem; background: none; color: var(--meal); font-size: 1.125rem; font-weight: 400; letter-spacing: -.01em }
-  .meals button::before { content: attr(data-text); block-size: 0; overflow: hidden; visibility: hidden; font-weight: 700 } /* keeps room for the bold version, so both lists line up */
-  /* The same list in bold lies on top, and only the part over the chosen meal shows. */
-  .bold { position: relative; background: var(--ground); pointer-events: none; clip-path: inset(var(--top) 0 var(--bottom)) } .bold button { color: var(--ink); font-weight: 700 }
-  .bold i { position: absolute; right: .125rem; top: -.1875rem; width: .375rem; height: .375rem; border-radius: 50%; background: #d08a6e; translate: 0 var(--middle) }
-  .cards { --tall: clamp(19rem, 100dvh - var(--taken, 22rem), 34rem); display: flex; gap: 1.75rem; cursor: grab; user-select: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-left: .5rem; margin: 0 -1.25rem 0 -.5rem; padding: 1rem 3.75rem 1.5rem .5rem }
-  .card { flex: none; position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: min(54vw, 17rem); min-height: var(--tall); padding: 1.5rem; border-radius: 2rem; text-decoration: none; scroll-snap-align: start }
+  .slider { margin: 1rem 0 1.5rem; border-radius: 1.375rem; background: var(--sheet); box-shadow: var(--rim) }
+  /* The words never shrink. When they need more room than the cards, the whole row gets taller. */
+  .meals { display: flex; flex-direction: column }
+  .meals button { flex: 1 0 auto; flex-direction: column; gap: 0; writing-mode: vertical-rl; rotate: 180deg; position: relative; min-height: 2.75rem; padding: .5rem 0; border-radius: .75rem; background: none; color: var(--meal); font-size: 1.125rem; font-weight: 400; letter-spacing: -.01em }
+  .meals button::before { content: attr(data-text); block-size: 0; overflow: hidden; visibility: hidden; font-weight: 600 } /* keeps room for the bold version, so both lists line up */
+  /* The same list in light on dark lies on top. Only the part over the chosen meal shows, as a pill that slides. */
+  .bold { background: var(--ink); pointer-events: none; clip-path: inset(var(--top) 0 var(--bottom) round 1.375rem) } .bold button { color: var(--on-ink); font-weight: 600 }
+  .resume ~ .browse .meals button { font-size: 1rem }
+  .cards { --tall: clamp(19rem, 100dvh - var(--taken, 22rem), 34rem); --wide: min(54vw, 17rem); display: flex; gap: 1.75rem; cursor: grab; user-select: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-left: .5rem; margin: 0 -1.25rem 0 -.5rem; padding: 1rem 3.75rem 1.5rem .5rem }
+  .card { flex: none; position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: var(--wide); min-height: var(--tall); padding: .625rem; border-radius: 2.25rem; text-decoration: none; scroll-snap-align: start }
   /* The text takes the room it needs and the photo fills the rest, so they never overlap. */
-  .spot { flex: 1 0 8rem; position: relative; container-type: size; margin: -.25rem -1.5rem 1rem }
-  .card .plate { position: absolute; top: 0; right: -1.25rem; width: min(108cqw, 100cqh); box-shadow: 0 1rem 1.75rem rgb(25 25 25 / .22) }
+  .spot { flex: 1 0 8rem; position: relative; container-type: size; margin: .375rem -.625rem 0 }
+  .card .plate { position: absolute; bottom: 0; right: 50%; translate: 50% 0; width: min(100cqw - 1.25rem, 100cqh); box-shadow: 0 1rem 1.75rem rgb(25 25 25 / .22) }
+  /* Frosted glass, and the photo runs on behind it. */
+  .label { position: relative; margin-top: -3.25rem; padding: 1.125rem 1rem 1rem; border-radius: 1.75rem; background: linear-gradient(var(--frost), var(--frost)), color-mix(in srgb, var(--tone) 48%, transparent); -webkit-backdrop-filter: blur(1rem); backdrop-filter: blur(1rem); box-shadow: inset 0 0 0 1px var(--glass-low) }
   .card strong { font-size: 1.375rem; font-weight: 350; line-height: 1.15; letter-spacing: -.03em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden }
   .card b { display: block }
   /* The color comes from the photo, see dishColor. The lightness stays within limits, so the text is always readable. */
   @supports (color: oklch(0 0 0)) {
-    .card.hued { background: oklch(clamp(.76, var(--l) + .12, .9) min(var(--c), .11) var(--h)) }
-    [data-dark] .card.hued { background: oklch(clamp(.3, var(--l) - .2, .42) min(var(--c), .075) var(--h)) }
+    .hued { --tone: oklch(clamp(.76, var(--l) + .12, .9) min(var(--c), var(--most, .11)) var(--h)) }
+    [data-dark] .hued { --tone: oklch(clamp(.3, var(--l) - .2, .42) min(var(--c), .075) var(--h)) }
   }
   .card .facts { color: var(--ink) }
   .dishes { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.25rem; align-items: center; margin-top: .25rem }
-  .dishes > a { width: 2.75rem; height: 2.75rem; border-radius: .875rem; display: grid; place-items: center }
+  .dishes > a { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--raised); display: grid; place-items: center }
   .dishes .chips { margin: 0 -1.25rem 0 0; padding: .375rem 1.25rem .375rem 0; mask: linear-gradient(to left, transparent, #000 3rem) }
 
   .track { grid-column: 2; justify-self: center; width: 4.5rem; height: .25rem; border-radius: 1rem; background: var(--chosen); overflow: hidden; margin: -.5rem 0 0 -1.25rem }
   .track i { display: block; height: 100%; border-radius: inherit; background: var(--clay) }
 
-  .search { position: relative; margin-bottom: 1.25rem } .search svg { position: absolute; left: 1.125rem; top: 1rem; pointer-events: none }
-  .search input { padding-left: 3.25rem; min-height: 3.5rem }
+  .search { position: relative; margin-bottom: 1.25rem } .search svg { position: absolute; z-index: 1; left: .375rem; top: .375rem; width: 2.75rem; height: 2.75rem; padding: .75rem; border-radius: 50%; background: var(--raised); pointer-events: none }
+  .search input { padding-left: 4rem; min-height: 3.5rem }
   .chips { display: flex; gap: .75rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1.25rem 1.25rem; padding: .25rem 1.25rem }
-  .chips button { flex: none; min-height: 2.875rem; padding: .5rem 1.25rem; border-radius: .875rem; font-weight: 400; letter-spacing: -.02em }
-  .chips [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
+  .chips button { flex: none; min-height: 2.875rem; padding: .5rem 1.25rem; border-radius: 1.4375rem; font-weight: 400; letter-spacing: -.02em }
+  .chips [aria-pressed=true] { background: var(--ink); color: var(--on-ink); font-weight: 500 }
   [hidden] { display: none !important }
-  .chosen { display: block; width: 100%; max-height: 22rem; object-fit: cover; object-position: 50% 35%; border-radius: 1.5rem }
+  .chosen { display: block; width: 100%; max-height: 22rem; object-fit: cover; object-position: 50% 35%; border-radius: 2rem }
   .strip { display: flex; gap: .5rem; overflow-x: auto; margin: .5rem -1.25rem; padding: .375rem 1.25rem }
-  .strip button { flex: none; padding: 0; min-height: 0; border-radius: 1rem; overflow: hidden }
+  .strip button { flex: none; padding: 0; min-height: 0; border-radius: 1.25rem; overflow: hidden }
   .strip img { display: block; width: 5rem; height: 6.5rem; object-fit: cover }
   .strip [aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 2px }
   .list { display: grid; gap: .625rem; grid-auto-rows: 1fr } /* all tiles as tall as the tallest, and two lines of title fit beside the photo */
-  .list a { display: grid; grid-template-columns: 5rem 1fr auto; gap: 1.125rem; align-items: center; height: 100%; background: var(--sheet); border-radius: 1.5rem; padding: .875rem; text-decoration: none }
+  .list a { display: grid; grid-template-columns: 5rem 1fr auto; gap: 1rem; align-items: center; height: 100%; background: var(--sheet); box-shadow: var(--rim); border-radius: 2rem; padding: .75rem; text-decoration: none }
+  .list a > svg { width: 2.5rem; height: 2.5rem; padding: .6875rem; border-radius: 50%; background: var(--raised) }
   .list strong { display: block; font-size: 1.1875rem; font-weight: 500; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
   .list a > div { min-width: 0 } .list .facts { flex-wrap: nowrap } .list .facts span { min-width: 0; flex: none; max-width: 50% } .list .facts span:first-child { flex: 0 1 auto; max-width: none }
   .card .facts span { max-width: 100% }
@@ -142,29 +151,29 @@ applyLook()
   .hero h1 { grid-column: 1 / -1; font-size: clamp(1.75rem, 8.5vw, 2.5rem); margin: 4.25rem 0 1.5rem }
   .hero .plate { grid-column: 2; grid-row: 3; width: calc(100% + 3.75rem); box-shadow: 0 1rem 2.25rem rgb(25 25 25 / .25) }
   .hero .back { position: fixed; z-index: 2; top: max(1.25rem, env(safe-area-inset-top)); left: 1.25rem; box-shadow: 0 .25rem .75rem rgb(25 25 25 / .14) }
-  .heart { position: fixed; z-index: 2; top: max(1.25rem, env(safe-area-inset-top)); right: 1.25rem; width: 3rem; min-height: 3rem; padding: 0; border-radius: 1rem; background: var(--sheet); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .14) } .heart[aria-pressed=true] svg { fill: var(--rust); stroke: var(--rust) }
+  .heart { position: fixed; z-index: 2; top: max(1.25rem, env(safe-area-inset-top)); right: 1.25rem; width: 3rem; min-height: 3rem; padding: 0; border-radius: 50%; background: var(--raised); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .14) } .heart[aria-pressed=true] svg { fill: var(--rust); stroke: var(--rust) }
   .stats { display: grid; gap: 1.125rem; grid-column: 1; grid-row: 3; padding-top: 1rem }
-  .stats div { display: flex; gap: .75rem; align-items: center } .stats svg { color: var(--rust) }
+  .stats div { display: flex; gap: .75rem; align-items: center } .stats svg { width: 2.5rem; height: 2.5rem; padding: .625rem; border-radius: 50%; background: var(--glass-high) }
   .stats strong { font-size: .9375rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; min-width: 0 }
-  .sheet { position: relative; background: var(--sheet); border-radius: 2.5rem 2.5rem 0 0; margin-top: -2.5rem; padding: 2rem 1.5rem }
+  .sheet { position: relative; background: var(--solid); border-radius: 2.5rem 2.5rem 0 0; margin-top: -2.5rem; padding: 2rem 1.5rem }
   .sheet > h2:first-child { margin-top: 0 }
   .ingredients li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .75rem; padding: .75rem 0; overflow-wrap: anywhere }
   .ingredients li + li { border-top: 1px solid var(--line) }
-  .gap { background: var(--blush); color: var(--on-blush); border-radius: .625rem; padding: .125rem .75rem; font-size: .875rem; font-weight: 600 }
+  .gap { background: var(--blush); color: var(--on-blush); border-radius: 1rem; padding: .125rem .75rem; font-size: .875rem; font-weight: 600 }
   .steps { display: grid; gap: 1.25rem; counter-reset: step }
   .steps li { counter-increment: step; display: grid; grid-template-columns: 1.75rem 1fr; gap: .75rem; font-size: 1.125rem }
   .steps li span { overflow-wrap: anywhere; min-width: 0 }
   .steps li::before { content: counter(step); color: var(--rust); font: 700 1.5rem/1.15 var(--serif) }
   .shopping header { margin: 1rem 0 1.25rem }
   .empty { display: grid; justify-items: center; align-content: center; gap: .75rem; min-height: 50dvh; font-size: 1.1875rem }
-  .shopping section { background: var(--sheet); border-radius: 1.75rem; padding: 1.25rem 1.25rem .5rem; margin-bottom: .75rem }
+  .shopping section { background: var(--sheet); box-shadow: var(--rim); border-radius: 2rem; padding: 1.25rem 1.25rem .5rem; margin-bottom: .75rem }
   .shopping .top { display: flex; justify-content: space-between; align-items: center; gap: .75rem }
   .shopping h2 { font-size: 1.125rem; margin: 0; overflow-wrap: anywhere; min-width: 0 } .shopping h2 a { text-decoration: none }
   .shopping .top button { flex: none; min-height: 2.75rem; padding: .25rem .875rem; font-size: .875rem }
   .checks li + li { border-top: 1px solid var(--line) }
   .checks label { display: flex; gap: .875rem; align-items: center; min-height: 3.25rem; padding: .5rem 0; margin: 0; font-weight: 400; cursor: pointer }
   .checks label span { overflow-wrap: anywhere; min-width: 0 }
-  .checks input { appearance: none; flex: none; width: 1.75rem; height: 1.75rem; padding: 0; margin: 0; border: 2px solid #b98068; border-radius: .625rem; cursor: pointer; background: transparent center / 0 no-repeat url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23191919" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg>') }
+  .checks input { appearance: none; flex: none; width: 1.75rem; height: 1.75rem; padding: 0; margin: 0; border: 2px solid #b98068; border-radius: 50%; box-shadow: none; cursor: pointer; background: transparent center / 0 no-repeat url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23191919" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg>') }
   .checks input:checked { border-color: var(--peach); background-color: var(--peach); background-size: 100% }
   .checks input + span { text-decoration: line-through transparent }
   .checks input:checked + span { text-decoration-color: currentColor; color: var(--soft) }
@@ -179,51 +188,52 @@ applyLook()
   .cook header { display: flex; gap: 1rem; align-items: center } .cook header div { min-width: 0 }
   .cook h1 { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .cook p { margin: 0; font-size: .9375rem }
   .cook .back { flex: none; min-height: 0; padding: 0; background: var(--glass) }
-  .cook .done { padding-top: .875rem } .cook .done i { display: block; height: .375rem; border-radius: 1rem; background: var(--glass); overflow: hidden } .cook .done i::before { content: ""; display: block; height: 100%; border-radius: inherit; background: var(--rust); translate: calc(var(--done) - 100%) }
+  .cook .done { padding-top: .875rem } .cook .done i { display: block; height: .375rem; border-radius: 1rem; background: var(--glass); overflow: hidden } .cook { --most: .06 } .cook .done i::before { content: ""; display: block; height: 100%; border-radius: inherit; background: var(--ink); translate: calc(var(--done) - 100%) }
   .cook ol { flex: 1; min-height: 0; position: relative; overflow-y: auto; scrollbar-width: none; mask: linear-gradient(transparent, #000 12%, #000 80%, transparent) }
   .cook ol > li:first-child { margin-top: 14dvh } .cook ol > li:last-child { margin-bottom: 45dvh } /* not padding: that would push the buttons off the screen */
   .cook ol > li { opacity: .38 } .cook ol > li[aria-current] { opacity: 1 }
   .cook .step { padding: .875rem 0; cursor: pointer; overflow-wrap: anywhere } .cook .step strong { display: block; font-size: clamp(1.75rem, 7.8vw, 2.5rem); font-weight: 700; line-height: 1.15; letter-spacing: -.035em }
   .cook .step p { font-size: clamp(1.1875rem, 5.2vw, 1.5rem); line-height: 1.4; letter-spacing: -.01em } .cook .step strong + p { margin-top: .5rem }
-  .cook .step button { display: inline-flex; gap: .3rem; min-height: 0; padding: .125rem .625rem .125rem .4rem; border-radius: .75rem; background: var(--glass-high); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; vertical-align: baseline } .cook .step button svg { width: 1.125rem; height: 1.125rem }
+  .cook .step button { display: inline-flex; gap: .3rem; min-height: 0; padding: .125rem .75rem .125rem .5rem; border-radius: 1.25rem; background: var(--glass-high); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; vertical-align: baseline } .cook .step button svg { width: 1.125rem; height: 1.125rem }
   .pins { padding-block: .875rem .25rem } .pins > .row { margin: 0; flex-wrap: nowrap } .pins > .row button { flex: 1; min-height: 2.875rem; padding: .5rem .75rem; background: var(--glass); font-size: .9375rem; white-space: nowrap } .pins > .row button svg { width: 1.25rem; height: 1.25rem }
   .side .checks { max-height: 38dvh; overflow-y: auto; margin: .625rem 0 0 } .side h2 { display: none }
   .timers { display: grid; gap: .5rem } .pins .timers:not(:empty) { margin-top: .625rem; max-height: 11.5rem; overflow-y: auto } .timers:empty { display: none }
   body > .timers { position: sticky; z-index: 2; top: calc(.5rem + env(safe-area-inset-top)); max-width: 26rem; margin: 0 auto; padding: .75rem 1.25rem 0 }
   @media (max-width: 55.99rem) { body:has(.hero) > .timers { top: calc(max(1.25rem, env(safe-area-inset-top)) + 3rem) } } /* below the back and heart buttons, in the room above the title */
-  .timer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .25rem; min-height: 3.25rem; padding: .125rem .25rem .125rem 1rem; border-radius: 1.125rem; background: var(--ink); color: var(--on-ink) }
+  .timer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .25rem; min-height: 3.25rem; padding: .125rem .25rem .125rem 1rem; border-radius: 1.625rem; background: var(--ink); color: var(--on-ink) }
   .timer strong { font-size: 1.375rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em } .timer span { padding-left: .5rem; font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-  .timer button, .timer button:hover { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .5rem; border-radius: .875rem; background: none; color: inherit; font-size: .9375rem } .timer.done { background: var(--rust) } .timer.still strong { opacity: .6 }
+  .timer button, .timer button:hover { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .5rem; border-radius: 1.375rem; background: none; color: inherit; font-size: .9375rem } .timer.done { background: var(--rust) } .timer.still strong { opacity: .6 }
   .timing { width: min(24rem, 100vw - 2rem) } .timing h2 { margin: 0 0 1rem; text-align: center }
-  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem } .quick button { min-height: 2.75rem; padding: .25rem; border-radius: .875rem; font-size: .9375rem; white-space: nowrap } .quick [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem } .quick button { min-height: 2.75rem; padding: .25rem; border-radius: 1.375rem; font-size: .9375rem; white-space: nowrap } .quick [aria-pressed=true] { background: var(--peach); color: var(--on-peach) }
   .clock { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-top: 1.25rem } .clock > div { display: grid; gap: .375rem; justify-items: center }
-  .clock label { margin: 0; font-size: .875rem; font-weight: 500; color: var(--soft) } .clock button { width: 100%; min-height: 2.75rem; padding: 0; border-radius: .875rem }
+  .clock label { margin: 0; font-size: .875rem; font-weight: 500; color: var(--soft) } .clock button { width: 100%; min-height: 2.75rem; padding: 0; border-radius: 1.375rem }
   .clock input { text-align: center; font-size: 2.25rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.03em; padding: .25rem 0; appearance: textfield } .clock input::-webkit-inner-spin-button { appearance: none }
   .timing .row { flex-wrap: nowrap } .timing .main { flex: 2; padding-inline: .5rem; white-space: nowrap }
   .steps b { display: block; font-weight: 600 }
   .deck { position: relative; height: clamp(19rem, 100dvh - 21rem, 34rem); max-width: 24rem; margin: 0 auto; user-select: none }
-  .deck .card.pick { position: absolute; inset: 0; width: auto; max-width: none; min-height: 0; animation: none; touch-action: pan-y; cursor: grab; box-shadow: 0 .5rem 1.5rem rgb(25 25 25 / .1) } .deck .pick .plate { right: 50%; translate: 50% 0; width: min(88cqw, 100cqh) } .deck .pick strong { font-size: 1.75rem } .deck .pick[inert] { scale: .94; translate: 0 1rem; opacity: .7 }
-  .deck .pick em { position: absolute; z-index: 1; top: 1.5rem; padding: .375rem 1rem; border-radius: .875rem; background: var(--ink); color: var(--on-ink); font-style: normal; font-weight: 600; opacity: 0 } .deck .no { right: 1.5rem } .deck .yes { left: 1.5rem }
+  .deck .card.pick { position: absolute; inset: 0; width: auto; max-width: none; min-height: 0; animation: none; touch-action: pan-y; cursor: grab; box-shadow: 0 .5rem 1.5rem rgb(25 25 25 / .1) } .deck .pick strong { font-size: 1.75rem } .deck .pick[inert] { scale: .94; translate: 0 1rem; opacity: .7 }
+  .deck .pick em { position: absolute; z-index: 1; top: 1.5rem; padding: .375rem 1rem; border-radius: 1.25rem; background: var(--ink); color: var(--on-ink); font-style: normal; font-weight: 600; opacity: 0 } .deck .no { right: 1.5rem } .deck .yes { left: 1.5rem }
   .verdict { display: flex; gap: .75rem; max-width: 24rem; margin: 1.75rem auto 0 } .verdict button { flex: 1; padding-inline: .5rem; white-space: nowrap } .verdict [disabled] { visibility: hidden }
   .cook .checks { background: var(--glass-low); border-radius: 1.5rem; padding: .25rem 1.125rem; margin: .25rem 0 1rem } .cook .checks li + li { border-color: var(--hair) }
   .cook .checks input { border-color: var(--rust) } .cook .checks input:checked { border-color: var(--peach) }
   .cook footer { display: flex; gap: .75rem } .cook footer button { flex: 1; background: var(--glass) } .cook footer .dark { flex: 2; background: var(--ink); color: var(--on-ink) }
   .quiet, .quiet:hover { background: none; color: var(--bad); text-decoration: underline; padding-inline: .5rem; margin-left: auto }
-  dialog { width: min(22rem, 100vw - 2.5rem); border: 0; border-radius: 1.75rem; padding: 1.25rem 1.5rem 1.5rem; background: var(--sheet); color: var(--ink) } dialog::backdrop { background: rgb(25 25 25 / .45) }
+  dialog { width: min(22rem, 100vw - 2.5rem); border: 0; border-radius: 2rem; padding: 1.25rem 1.5rem 1.5rem; background: var(--solid); color: var(--ink) } dialog::backdrop { background: rgb(40 28 22 / .35); -webkit-backdrop-filter: blur(.5rem); backdrop-filter: blur(.5rem) }
   dialog button { flex: 1 } .danger, .danger:hover { background: var(--bad); color: var(--on-ink) }
   .login { min-height: calc(100dvh - 9.25rem); display: flex; flex-direction: column; justify-content: center; max-width: 26rem; margin-inline: auto }
   .login form button, .panel form button { width: 100%; margin-top: 1.5rem }
   .link, .link:hover { background: none; padding-inline: 0; text-decoration: underline }
-  .panel { background: var(--sheet); border-radius: 1.75rem; padding: 1.25rem; margin-bottom: .75rem } .panel h2 { margin: 0 } .panel input { background: var(--raised) }
+  .panel, form.add { background: var(--sheet); box-shadow: var(--rim); border-radius: 2rem; padding: 1.25rem } .panel { margin-bottom: .75rem } .panel h2 { margin: 0 } .panel input { background: var(--raised) }
   .settings header { margin: 1rem 0 1.25rem }
-  .profile { padding: 1.75rem 1.5rem; margin-bottom: 1.75rem; border-radius: 1.75rem; background: var(--blush) } .profile strong { font: 700 clamp(2rem, 9vw, 2.75rem)/1.1 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere }
-  .group { margin-bottom: 1.75rem } .group > h2 { margin: 0 0 .625rem 1.25rem; font-size: .9375rem; font-weight: 500; letter-spacing: 0; color: var(--soft) } .group > div { background: var(--sheet); border-radius: 1.75rem; padding: 0 1.25rem }
+  .profile { padding: 1.75rem 1.5rem; margin-bottom: 1.75rem; border-radius: 2rem; background: var(--blush) } .profile strong { font: 700 clamp(2rem, 9vw, 2.75rem)/1.1 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere }
+  .profile:not(:has(form)) { background: #1e1b1a; color: #f6f2f0; min-height: 9rem; display: flex; align-items: end } [data-dark] .profile:not(:has(form)) { background: var(--peach); color: var(--on-peach) }
+  .group { margin-bottom: 1.75rem } .group > h2 { margin: 0 0 .625rem 1.25rem; font-size: .9375rem; font-weight: 500; letter-spacing: 0; color: var(--soft) } .group > div { background: var(--sheet); box-shadow: var(--rim); border-radius: 2rem; padding: 0 1.25rem }
   .line { padding: 1.125rem 0 } .line:not(details), .line summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .375rem 1rem } .line ~ .line { border-top: 1px solid var(--line) }
   .line > :nth-child(n+3), .line form { grid-column: 1 / -1 } .line h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em } .line p { margin: .125rem 0 0; font-size: .9375rem; color: var(--soft) } .line p.error { color: var(--bad) }
-  .line button, .line .button { min-height: 2.75rem; padding: .5rem 1rem; border-radius: .875rem; font-size: .9375rem } .line form button { width: 100%; margin-top: 1rem } .line label { margin-top: 1rem }
+  .line button, .line .button { min-height: 2.75rem; padding: .5rem 1.125rem; border-radius: 1.375rem; font-size: .9375rem } .line form button { width: 100%; margin-top: 1rem } .line label { margin-top: 1rem }
   .line summary { cursor: pointer; list-style: none } .line summary::-webkit-details-marker { display: none } .line summary svg { width: 1.25rem; height: 1.25rem; color: var(--soft); transition: rotate .2s var(--out) } .line[open] summary svg { rotate: 90deg }
   .pairs { display: flex; gap: .5rem }
-  .segment { display: flex; padding: .25rem; border-radius: 1.125rem; background: var(--chip) } .segment button { min-height: 2.5rem; padding: .25rem .875rem; background: none; font-weight: 400 } .segment [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
+  .segment { display: flex; padding: .25rem; border-radius: 1.625rem; background: var(--ink) } .segment button, .segment button:hover { min-height: 2.75rem; padding: .25rem .875rem; background: none; color: var(--on-ink); font-weight: 400 } .segment [aria-pressed=true], .segment [aria-pressed=true]:hover { background: var(--peach); color: var(--on-peach); font-weight: 500 }
   @media (max-width: 26rem) { .line:has(.segment, .pairs) { grid-template-columns: 1fr; row-gap: .875rem } .segment button, .pairs > * { flex: 1 } }
   .version { margin: 0 0 1rem; text-align: center; font-size: .875rem; color: var(--soft) }
   /* Logging in: a glass card over a still life of a plate, a peach and a sprig of rosemary. */
@@ -238,11 +248,13 @@ applyLook()
   .signin .go { position: relative; flex: none; width: 5.25rem; height: 3.5rem; min-height: 0; padding: 0; border-radius: 1.75rem; background: none; color: var(--on-ink) } .signin .go:disabled { opacity: 1 }
   .go svg { position: absolute } .go .drop { inset: 0; width: 100%; height: 100%; fill: var(--ink); stroke: none; overflow: visible } .go .drop circle { transition: transform .2s var(--out) } .go svg:last-child { right: 1rem; width: 1.375rem; height: 1.375rem; transition: transform .2s var(--out), opacity .2s ease } .go:disabled svg:last-child { opacity: 0 }
   main:has(.door) { padding-bottom: 1.25rem }
-  .door { --faint: #55504d; --pane: rgb(243 236 232 / .62); min-height: calc(100dvh - 2.5rem); display: flex; flex-direction: column; justify-content: center; max-width: 26rem; margin-inline: auto }
-  [data-dark] .door { --faint: #cbc4bf; --pane: rgb(38 33 31 / .6); } .profile .signin { --faint: var(--on-blush) }
+  .door { --faint: #55504d; min-height: calc(100dvh - 2.5rem); display: flex; flex-direction: column; justify-content: center; max-width: 26rem; margin-inline: auto }
+  [data-dark] .door { --faint: #cbc4bf } .profile .signin { --faint: var(--on-blush) }
   .pane { padding: 1.5rem 1.25rem; border-radius: 2rem; background: var(--pane); -webkit-backdrop-filter: blur(1.25rem) saturate(1.2); backdrop-filter: blur(1.25rem) saturate(1.2); box-shadow: inset 0 0 0 1px var(--glass-low), 0 1.5rem 3rem rgb(60 35 25 / .12) }
   .pane header { display: flex; align-items: center; justify-content: space-between; font-size: 1.125rem; color: var(--faint) } .pane header img { width: 2.5rem; height: 2.5rem; border-radius: .75rem } .pane h1 { margin: 2.5rem 0 1.5rem; font-size: 2.5rem }
-  .scene { position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; overflow: hidden; background: linear-gradient(165deg, #ede6e2, #e4d9d2 55%, #dccabf) } [data-dark] .scene { background: linear-gradient(165deg, #1b1817, #241d1a 55%, #33251f) }
+  .scene { position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; overflow: hidden; background: linear-gradient(165deg, #ede6e2, #e4d9d2 55%, #dccabf); view-transition-name: scene } [data-dark] .scene { background: linear-gradient(165deg, #1b1817, #241d1a 55%, #33251f) }
+  /* Behind the other pages it is quieter, and ends in the plain color that the phone has around the app. */
+  body:not(:has(.door)) .scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--ground), transparent 7rem calc(100% - 9rem), var(--ground)), color-mix(in srgb, var(--ground) 45%, transparent) }
   .scene > * { position: absolute; border-radius: 50%; filter: blur(.75rem) }
   .wall { left: calc(50% - 21rem); top: -4rem; width: 11.500rem; height: 38rem; border-radius: 0 !important; transform: rotate(-3deg); background: linear-gradient(100deg, rgb(255 255 255 / .1), rgb(255 255 255 / .5) 92%, rgb(255 255 255 / .85)) }
   .dish { left: calc(50% - 2rem); top: calc(50% - 28rem); width: 30rem; height: 30rem; background: radial-gradient(circle, transparent 47%, rgb(255 255 255 / .55) 48%, rgb(255 255 255 / .12) 50% 66%, rgb(255 255 255 / .6) 69.500%, transparent 70.200%), radial-gradient(circle at 30% 25%, rgb(255 255 255 / .6), rgb(255 255 255 / .1) 60%); box-shadow: 0 2rem 4rem rgb(90 55 40 / .18) }
@@ -250,7 +262,7 @@ applyLook()
   .stone { left: calc(50% + 6rem); top: calc(50% + 17rem); width: 15rem; height: 11rem; transform: rotate(-14deg); background: radial-gradient(circle at 40% 22%, #f6f1ee, #e8dfda 45%, #d0c2ba) }
   .scene .sprig { left: calc(50% - 15.500rem); top: calc(50% - 9rem); width: 11rem; height: 24rem; border-radius: 0; stroke: #a3a595; stroke-width: 5; filter: blur(.25rem); overflow: visible }
   [data-dark] .scene > * { opacity: .5 } [data-dark] .scene .wall { opacity: .12 } [data-dark] .scene .dish { opacity: .22 } [data-dark] .scene :is(.peach, .stone) { opacity: 1; filter: blur(.75rem) brightness(.42) }
-  .option { width: 100%; justify-content: space-between; text-align: left; margin-top: .75rem; padding: 1.25rem; border-radius: 1.5rem; background: var(--sheet); font-weight: 400; color: var(--soft) } .option strong { display: block; color: var(--ink); font-size: 1.125rem; font-weight: 600 } .option:first-of-type { background: var(--blush) }
+  .option { width: 100%; justify-content: space-between; text-align: left; margin-top: .75rem; padding: 1.25rem 1.5rem; border-radius: 2rem; background: var(--sheet); box-shadow: var(--rim); font-weight: 400; color: var(--soft) } .option strong { display: block; color: var(--ink); font-size: 1.125rem; font-weight: 600 } .option:first-of-type { background: var(--blush) }
   .gift { display: grid; justify-items: center; gap: .75rem; padding: 1.75rem 1.25rem; text-align: center } .gift .plate { width: min(15rem, 70vw) } .gift h2 { font-size: 1.75rem; overflow-wrap: anywhere } .gift .facts { justify-content: center; margin: 0 } .gift p { margin: 0 } .gift .main { width: 100%; margin-top: .75rem }
   .panel summary { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; cursor: pointer }
   .tips { margin-top: 2rem } .tips .steps { gap: .75rem; margin-top: .75rem } .tips li { font-size: 1rem }
@@ -258,12 +270,12 @@ applyLook()
   .notes { white-space: pre-line; margin: 0 }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem }
   .float { position: sticky; bottom: var(--nav); margin-top: 1.5rem; display: flex; justify-content: center; z-index: 1 } .float > * { width: min(100%, 22rem); box-shadow: 0 8px 24px rgb(25 25 25 / .18) }
-  .edit .float { bottom: 1.25rem }
+  .edit .float { bottom: 1.25rem } .float > .onward { width: min(100% - 2.875rem, 20rem) }
 
   @media (max-height: 44rem) { .card strong { -webkit-line-clamp: 3 } .meals button { font-size: .875rem } .home header { margin-top: 0 } }
   @media (min-width: 44rem) { .list { grid-template-columns: 1fr 1fr } }
   @media (min-width: 56rem) {
-    .card { flex: 1 0 17rem; max-width: 28rem }
+    .cards { --wide: max(17rem, var(--tall) * .62) }
     .recipe { display: grid; grid-template-columns: 24rem 1fr; gap: 1.5rem; align-items: start; margin: 0 }
     .hero { position: sticky; top: 1.25rem; border-radius: 2.5rem; padding: 1.5rem 1.5rem 3rem }
     .hero .back { position: absolute; top: 1.5rem; left: 1.5rem } .heart { position: absolute; top: 1.5rem; right: 1.5rem }
@@ -288,6 +300,7 @@ applyLook()
   dialog, dialog::backdrop { opacity: 0; transition: opacity .15s ease, scale .15s var(--out), display .15s allow-discrete, overlay .15s allow-discrete }
   dialog[open], dialog[open]::backdrop { opacity: 1; transition-duration: .25s; @starting-style { opacity: 0 } }
   ::view-transition { background: var(--ground); pointer-events: none }
+  ::view-transition-group(scene) { z-index: -1; animation: none } ::view-transition-old(scene) { display: none } ::view-transition-new(scene) { animation: none }
   ::view-transition-old(root) { animation: .1s ease both vanish } ::view-transition-new(root) { animation: .22s ease both appear }
   @keyframes appear { from { opacity: 0 } }
   @keyframes vanish { to { opacity: 0 } }
@@ -295,7 +308,8 @@ applyLook()
   @media (prefers-reduced-motion: no-preference) {
     .card:active, .list a:active, .back:active, nav a:active, button:active, .button:active { transform: scale(.97) }
     nav::before { transition: translate .35s var(--glide), opacity .16s ease }
-    .bold.slides, .bold.slides i { transition: clip-path .4s var(--glide), translate .4s var(--glide) }
+    .bold.slides { transition: clip-path .4s var(--glide) }
+    .onward > svg:last-child { transition: translate .2s var(--out) } @media (hover: hover) and (pointer: fine) { .onward:hover > svg:last-child { translate: .1875rem 0 } }
     .checks input { transition: transform .16s var(--out), background-color .16s ease, border-color .16s ease, background-size .22s var(--out) } .checks label:active input { transform: scale(.88) }
     .card .plate { transition: scale .3s var(--out) } @media (hover: hover) { .card:hover .plate { scale: 1.03 } }
     .cook ol > li { transform: scale(.95); transform-origin: 0 50%; transition: opacity .35s ease, transform .45s var(--glide) } .cook ol > li[aria-current] { transform: none }
@@ -309,7 +323,7 @@ applyLook()
     :is([data-go=start], [data-go=tab], [data-go=enter]) .card, .fresh .card { animation: slide .4s var(--out) backwards calc(var(--wait, 0s) + var(--later, 0s)) }
     /* On a phone the front card is a bit bigger. Its size follows the sliding: full size at the left edge, normal one card further. */
     @supports (animation-timeline: view(inline)) { @media (max-width: 43.99rem) {
-      .cards { --step: calc(min(54vw, 17rem) + 1.75rem); padding-right: max(3.75rem, 100% - var(--step) + 3rem); padding-top: 1.5rem; margin-top: -.5rem } /* room for the last card to come to the front */
+      .cards { --step: calc(var(--wide) + 1.75rem); padding-right: max(3.75rem, 100% - var(--step) + 3rem); padding-top: 1.5rem; margin-top: -.5rem } /* room for the last card to come to the front */
       .card { transform-origin: left; animation: front linear both; animation-timeline: view(inline); animation-range: exit calc(-1 * var(--step)) exit var(--step) }
       :is([data-go=start], [data-go=tab], [data-go=enter]) .card, .fresh .card { animation: slide .4s var(--out) backwards calc(var(--wait, 0s) + var(--later, 0s)), front linear both; animation-timeline: auto, view(inline); animation-range: normal, exit calc(-1 * var(--step)) exit var(--step) }
     } }
@@ -354,8 +368,8 @@ applyLook()
     /* Logging in. The still life settles, the card comes up with its lines one by one, and a drop leaves the button. */
     .signin .go:active { transform: none } .go:active .drop circle:first-child { transform: translateX(10px) } .go:active svg:last-child { transform: translateX(2px) }
     @media (hover: hover) and (pointer: fine) { .go:hover .drop circle:first-child { transform: translateX(-4px) } .go:hover svg:last-child { transform: translateX(3px) } }
+    :is([data-go=start], [data-go=tab]) body:has(.door) .scene { animation: appear .5s ease backwards; > * { animation: settle .9s var(--out) backwards } .peach { --from: -2rem 4rem } .stone { --from: 3rem 3rem } .dish { --from: 3rem -2rem } .sprig { --from: -3rem 1rem } }
     :is([data-go=start], [data-go=tab]) .door {
-      .scene { animation: appear .5s ease backwards } .scene > * { animation: settle .9s var(--out) backwards } .scene .peach { --from: -2rem 4rem } .scene .stone { --from: 3rem 3rem } .scene .dish { --from: 3rem -2rem } .scene .sprig { --from: -3rem 1rem }
       .pane { animation: lift .5s var(--glide) backwards, appear .2s ease backwards }
       :is(.pane header, .pane h1, .field, .signin > div:last-child) { animation: rise .4s var(--out) backwards var(--wait, 0s) } .pane h1 { --wait: 40ms } .field { --wait: 80ms } .field + .field { --wait: 115ms } .signin > div:last-child { --wait: 145ms }
       .go .drop circle:first-child { animation: leave .5s var(--out) backwards .42s }
@@ -386,7 +400,7 @@ applyLook()
 </nav>
 <script type="module">
 const main = document.getElementById('main')
-const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Dessert'] // same lists as in importer.js
+const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Dessert'] // same lists as in importer.js
 const DISHES = ['Pasta', 'Soup', 'Meat', 'Fish', 'Salad', 'Rice', 'Sandwiches', 'Bread', 'Cake', 'Sauce', 'Other']
 const EMPTY = { title: '', category: '', dish: '', servings: '', time: '', ingredients: [], steps: [], notes: '', sourceUrl: '', image: '' }
 let draft = null // an imported recipe that has not been saved yet
@@ -462,10 +476,10 @@ function dishColor(img) {
 }
 // The color is worked out once for each photo, when it has loaded.
 function matchDish(card, r) {
-  const img = card.querySelector('img'), key = imageUrl(r)
+  const key = imageUrl(r), img = card.querySelector('img') ?? (dishColors.has(key) ? null : picture(r))
   const paint = color => { if (color) { for (const [name, value] of Object.entries(color)) card.style.setProperty(name, value); card.classList.add('hued') } }
   if (dishColors.has(key)) paint(dishColors.get(key))
-  else img?.addEventListener('load', () => { dishColors.set(key, dishColor(img)); paint(dishColors.get(key)) }, { once: true })
+  else if (r.imageSize) img.addEventListener('load', () => { dishColors.set(key, dishColor(img)); paint(dishColors.get(key)) }, { once: true })
   return card
 }
 const facts = r => el('div', { className: 'facts' }, [['clock', r.time], ['cutlery', servings(r)], ['person', r.by]].map(([symbol, textContent]) => textContent ? el('span', {}, icon(symbol), el('bdi', { textContent })) : null))
@@ -508,7 +522,7 @@ async function shrink(file) {
 function importBox() {
   const input = el('textarea', { id: 'source', rows: 1, placeholder: 'https://' })
   const files = el('input', { type: 'file', id: 'files', accept: 'image/*', multiple: true })
-  const go = el('button', { className: 'main', textContent: 'Get recipe' })
+  const go = el('button', { className: 'main onward' }, 'Get recipe', icon('next'))
   const status = el('p', { className: 'status', role: 'status' })
   const error = el('p', { className: 'error', role: 'alert' })
 
@@ -594,11 +608,10 @@ function slidingBold(row) {
   const bold = row.cloneNode(true)
   bold.classList.add('bold')
   bold.inert = true
-  bold.append(el('i'))
   const place = slide => {
     const { offsetTop, offsetHeight } = row.querySelector('[aria-pressed=true]'), top = offsetTop - row.offsetTop
     bold.classList.toggle('slides', slide)
-    for (const [name, px] of Object.entries({ top, bottom: row.offsetHeight - top - offsetHeight, middle: top + offsetHeight / 2 })) bold.style.setProperty(`--${name}`, `${px}px`)
+    for (const [name, px] of Object.entries({ top, bottom: row.offsetHeight - top - offsetHeight })) bold.style.setProperty(`--${name}`, `${px}px`)
   }
   row.addEventListener('click', () => place(true))
   new ResizeObserver(() => place(false)).observe(row)
@@ -631,8 +644,8 @@ async function showHome() {
   function draw(fresh = false) {
     cards.classList.toggle('fresh', fresh)
     const found = recipes.filter(r => (!homeMeal || r.category === homeMeal) && (!homeDish || inDish(r, homeDish)))
-    cards.replaceChildren(...found.map(r => matchDish(el('a', { className: `card tint${r.id % 2}`, href: `#/recipe/${r.id}` }, el('div', { className: 'spot' }, picture(r)), el('strong', {}, recipeName(r.title)), facts(r)), r)))
-    if (!found.length) cards.append(el('a', { className: 'card tint0', href: '#/add' }, el('strong', {}, recipes.length ? 'Nothing here yet' : 'No recipes yet'), el('div', { className: 'facts', textContent: 'Add a recipe' })))
+    cards.replaceChildren(...found.map(r => matchDish(el('a', { className: `card tint${r.id % 2}`, href: `#/recipe/${r.id}` }, el('div', { className: 'spot' }, picture(r)), el('div', { className: 'label' }, el('strong', {}, recipeName(r.title)), facts(r))), r)))
+    if (!found.length) cards.append(el('a', { className: 'card tint0', href: '#/add' }, el('div', { className: 'label' }, el('strong', {}, recipes.length ? 'Nothing here yet' : 'No recipes yet'), el('div', { className: 'facts', textContent: 'Add a recipe' }))))
     cards.scrollLeft = 0
   }
   // Only dish types that the chosen meal has, so no button leads to an empty page.
@@ -671,7 +684,7 @@ async function surprise(pick) {
   document.title = 'Surprise me'
   const all = await api('GET', 'recipes')
   if (pick) return surprisePool(all).length ? showDeck(surprisePool(all)) : location.replace('#/surprise')
-  const count = el('p', { className: 'soft', role: 'status' }), go = el('button', { className: 'main', onclick() { deck = null; location.hash = '#/surprise/pick' } }, icon('shuffle'), 'Surprise me')
+  const count = el('p', { className: 'soft', role: 'status' }), go = el('button', { className: 'main onward', onclick() { deck = null; location.hash = '#/surprise/pick' } }, 'Surprise me', icon('next'))
   // With everything on, the first tap chooses only that one. More taps add or remove, and an empty choice means everything again.
   const group = (className, label, kind, names) => el('div', { className, role: 'group', ariaLabel: label }, names.map(name => el('button', { textContent: name, disabled: !all.some(r => r[kind] === name && r.dish !== 'Sauce'), onclick() {
     const now = mood[kind] ?? [], next = now.includes(name) ? now.filter(n => n !== name) : [...now, name]
@@ -734,8 +747,8 @@ function showDeck(pool) {
   function draw() {
     deck = deck.filter(id => pool.some(r => r.id === id)) // deleted in the meantime
     no.disabled = yes.disabled = !deck.length
-    const cards = deck.slice(0, 2).map(id => pool.find(r => r.id === id)).map((r, i) => drag(el('a', { className: `card pick tint${r.id % 2}`, href: `#/recipe/${r.id}/surprise`, inert: i > 0 }, el('em', { className: 'no', ariaHidden: 'true', textContent: 'Not this' }), el('em', { className: 'yes', ariaHidden: 'true', textContent: 'Looks good' }),
-      el('div', { className: 'spot' }, picture(r)), el('strong', {}, recipeName(r.title)), facts(r))))
+    const cards = deck.slice(0, 2).map(id => pool.find(r => r.id === id)).map((r, i) => matchDish(drag(el('a', { className: `card pick tint${r.id % 2}`, href: `#/recipe/${r.id}/surprise`, inert: i > 0 }, el('em', { className: 'no', ariaHidden: 'true', textContent: 'Not this' }), el('em', { className: 'yes', ariaHidden: 'true', textContent: 'Looks good' }),
+      el('div', { className: 'spot' }, picture(r)), el('div', { className: 'label' }, el('strong', {}, recipeName(r.title)), facts(r)))), r))
     stage.replaceChildren(...cards.reverse())
     if (!cards.length) stage.append(el('div', { className: 'empty' }, el('p', { role: 'status', textContent: 'That was everything!' }), el('button', { className: 'main', textContent: 'Go again', onclick() { deck = null; render() } })))
   }
@@ -881,8 +894,8 @@ async function showRecipe(id, picked) {
   actions.prepend(actionError)
   const stat = (symbol, label, value) => value ? el('div', {}, icon(symbol), el('span', { className: 'hidden', textContent: label }), el('strong', { textContent: value })) : null
   return [el('article', { className: 'recipe' },
-    el('div', { className: `hero tint${r.id % 2}` }, back(picked ? '#/surprise/pick' : cameFrom), heart, el('h1', {}, recipeName(r.title)), picture(r),
-      el('div', { className: 'stats' }, stat('clock', 'Time', r.time), stat('cutlery', 'Servings', servings(r).replace(/^[\d\s–-]+$/, 'Serves $&')), stat('tag', 'Meal', [r.category, r.dish].filter(Boolean).join(', ')), stat('person', 'Shared by', r.by))),
+    matchDish(el('div', { className: `hero tint${r.id % 2}` }, back(picked ? '#/surprise/pick' : cameFrom), heart, el('h1', {}, recipeName(r.title)), picture(r),
+      el('div', { className: 'stats' }, stat('clock', 'Time', r.time), stat('cutlery', 'Servings', servings(r).replace(/^[\d\s–-]+$/, 'Serves $&')), stat('tag', 'Meal', [r.category, r.dish].filter(Boolean).join(', ')), stat('person', 'Shared by', r.by))), r),
     el('div', { className: 'sheet' }, r.ingredients.length ? [el('h2', { textContent: `Ingredients (${r.ingredients.length})` }),
         el('ul', { className: 'ingredients' }, r.ingredients.map(i => el('li', {}, el('span', { textContent: i.replace(MISSING, '') }), MISSING.test(i) ? el('span', { className: 'gap', textContent: 'amount not given' }) : null)))] : null,
       r.steps.length ? [el('h2', { textContent: 'Method' }), el('ol', { className: 'steps' }, r.steps.map(s => { const [title, rest] = stepParts(s); return el('li', {}, el('span', {}, title ? el('b', { textContent: title }) : null, rest)) }))] : null,
@@ -1066,11 +1079,11 @@ async function showCook(id) {
   }
   mark(Math.min(before.step, steps.length - 1))
   keepAwake()
-  return [el('div', { className: `cook tint${id % 2}`, arrive() { this.querySelector('.pins').append(clock); if (at) go(at, true) } }, // it can only scroll once it is on the page
+  return [matchDish(el('div', { className: `cook tint${id % 2}`, arrive() { this.querySelector('.pins').append(clock); if (at) go(at, true) } }, // it can only scroll once it is on the page
     el('header', {}, el('button', { className: 'back', ariaLabel: 'Stop cooking', onclick: leave }, icon('close')), el('div', {}, el('h1', { textContent: r.title }), count)),
     el('div', { className: 'done', ariaHidden: 'true' }, done),
     el('div', { className: 'pins' }, el('div', { className: 'row' }, ingredients.length ? open : null, el('button', { className: 'new', onclick: () => newTimer.ask() }, icon('plus'), 'Timer')), ingredients.length ? side : null),
-    list, el('footer', {}, previous, next), newTimer)]
+    list, el('footer', {}, previous, next), newTimer), r)]
 }
 
 // Browsers only allow this on localhost or https, so on a phone over Wi-Fi the screen can still switch off.
@@ -1143,7 +1156,7 @@ function showForm(r, id) {
   const select = (name, label, options) => el('div', {}, el('label', { htmlFor: name, textContent: label }), el('div', { className: 'select' },
     el('select', { id: name, name }, ['', ...options].map(c => el('option', { value: c, textContent: c || 'None', selected: c === (r[name] ?? '') }))), icon('next')))
   const error = el('p', { className: 'error', role: 'alert' })
-  const save = el('button', { className: 'main', textContent: 'Save recipe' })
+  const save = el('button', { className: 'main onward' }, 'Save recipe', icon('next'))
   return [bar(id ? 'Edit recipe' : r === draft ? 'Check the recipe' : 'New recipe', id ? `#/recipe/${id}` : '#/add'),
     r === draft ? el('p', { className: 'narrow soft', textContent: 'Compare this with the original before you save it. Amounts the source left out are marked.' }) : null, r === draft ? versionPicker(r) : null,
     el('form', { className: 'edit narrow', async onsubmit(e) {
@@ -1372,12 +1385,14 @@ function loginForm() {
   } }, el('div', { className: 'field' }, el('span', {}, icon('person')), name), el('div', { className: 'field' }, el('span', {}, icon('key'), ring), code, show),
     el('div', {}, el('div', {}, error, hint), go))
 }
+// The still life behind every page.
+const leaves = Array.from({ length: 15 }, (_, i) => { const y = 370 - i * 24, l = 52 - i * 2.4, x = 90 + i * 1.6; return `M${x} ${y}q-${l * .5}-8-${l}-${l * .8}M${x} ${y - 10}q${l * .5}-8 ${l}-${l * .8}` }).join('')
+const scene = el('div', { className: 'scene', ariaHidden: 'true', innerHTML: `<i class="wall"></i><i class="dish"></i><svg class="sprig" viewBox="0 0 180 390"><path d="M88 390Q92 200 114 12${leaves}"/></svg><i class="peach"></i><i class="stone"></i>` })
+main.before(scene)
 function showWelcome() {
   document.title = 'Log in'
-  const leaves = Array.from({ length: 15 }, (_, i) => { const y = 370 - i * 24, l = 52 - i * 2.4, x = 90 + i * 1.6; return `M${x} ${y}q-${l * .5}-8-${l}-${l * .8}M${x} ${y - 10}q${l * .5}-8 ${l}-${l * .8}` }).join('')
-  const scene = el('div', { className: 'scene', ariaHidden: 'true', innerHTML: `<i class="wall"></i><i class="dish"></i><svg class="sprig" viewBox="0 0 180 390"><path d="M88 390Q92 200 114 12${leaves}"/></svg><i class="peach"></i><i class="stone"></i>` })
   const pane = el('div', { className: 'pane' }, el('header', {}, 'My Cookbook', el('img', { src: '/icon.png', alt: '' })), el('h1', { textContent: 'Log in' }), loginForm())
-  const page = el('div', { className: 'door' }, scene, pane)
+  const page = el('div', { className: 'door' }, pane)
   // The keyboard of a phone makes the page a lot lower at once. The card then glides to its new place.
   let was
   new ResizeObserver(() => {
@@ -1454,6 +1469,7 @@ async function swap(view, go, path) {
   for (const e of main.querySelectorAll('.flies')) e.classList.remove('flies')
   plate()?.classList?.add('flies')
   name()
+  scene.style.viewTransitionName = go === 'enter' ? 'none' : '' // it belongs to the circle that opens
   const transition = document.startViewTransition(change)
   transition.ready.catch(() => {}) // a quick second tap skips the first animation
   transition.finished.finally(() => { for (const e of main.querySelectorAll('.shopping [id]')) e.style.viewTransitionName = '' })

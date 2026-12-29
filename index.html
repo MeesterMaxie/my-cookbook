@@ -221,7 +221,8 @@ applyLook()
   .segment { display: flex; padding: .25rem; border-radius: 1.125rem; background: var(--chip) } .segment button { min-height: 2.5rem; padding: .25rem .875rem; background: none; font-weight: 400 } .segment [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
   @media (max-width: 26rem) { .line:has(.segment, .pairs) { grid-template-columns: 1fr; row-gap: .875rem } .segment button, .pairs > * { flex: 1 } }
   .version { margin: 0 0 1rem; text-align: center; font-size: .875rem; color: var(--soft) }
-  .secret { letter-spacing: .04em; font-variant-numeric: tabular-nums } .profile .main, .login .main { width: 100%; margin-top: 1.25rem }
+  .profile .main { width: 100%; margin-top: 1.25rem } .login > img { width: 4.5rem; height: 4.5rem; border-radius: 1.125rem; margin-bottom: 1.25rem }
+  .secret { position: relative } .secret input { padding-right: 3.75rem; font-variant-numeric: tabular-nums } form .secret button { position: absolute; inset: 0 .25rem 0 auto; width: 3rem; min-height: 0; margin: 0; padding: 0; background: none; color: var(--soft) }
   .option { width: 100%; justify-content: space-between; text-align: left; margin-top: .75rem; padding: 1.25rem; border-radius: 1.5rem; background: var(--sheet); font-weight: 400; color: var(--soft) } .option strong { display: block; color: var(--ink); font-size: 1.125rem; font-weight: 600 } .option:first-of-type { background: var(--blush) }
   .gift { display: grid; justify-items: center; gap: .75rem; padding: 1.75rem 1.25rem; text-align: center } .gift .plate { width: min(15rem, 70vw) } .gift h2 { font-size: 1.75rem; overflow-wrap: anywhere } .gift .facts { justify-content: center; margin: 0 } .gift p { margin: 0 } .gift .main { width: 100%; margin-top: .75rem }
   .panel summary { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; cursor: pointer }
@@ -369,6 +370,7 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>', pause: '<path d="M9 6v12M15 6v12"/>', play: '<path d="M8 5.500v13l10.500-6.500z"/>',
   heart: '<path d="M12 20.500C7 16.500 3 13 3 8.800 3 6 5.200 4 7.700 4c1.700 0 3.300.9 4.300 2.500C13 4.900 14.600 4 16.300 4 18.800 4 21 6 21 8.800c0 4.200-4 7.700-9 11.700z"/>',
   tag: '<path d="M4 4h8l8.500 8.500-8 8L4 12z"/><circle cx="8.500" cy="8.500" r="1"/>',
+  eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>', unseen: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c.5-4 3.500-6 7.500-6s7 2 7.500 6"/>',
   minus: '<path d="M5 12h14"/>',
   shuffle: '<path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l2.5-2.5M14.500 9.500 17 7h4M18 4l3 3-3 3"/>',
@@ -1178,7 +1180,7 @@ function showAccount() {
     const again = el('button', { textContent: 'Update', onclick: () => share() })
     async function share() {
       again.hidden = !me.share.on
-      sharing.textContent = me.share.on ? 'Saving…' : `Only on ${here}. Fill in your code to keep them online too.`
+      sharing.textContent = me.share.on ? 'Saving…' : `Only on ${here}. Log in to keep them online too.`
       if (!me.share.on) return
       again.disabled = true
       shareError.textContent = ''
@@ -1188,16 +1190,21 @@ function showAccount() {
       shareError.textContent = me.share.error
     }
     share()
-    const about = el('p', { textContent: me.key ? me.profile ? 'Comes with your code.' : `Saved on ${here}.` : 'Needed to add recipes from links, text and pictures.' })
+    const about = el('p', { textContent: me.key ? me.profile ? 'Comes with your account.' : `Saved on ${here}.` : 'Needed to add recipes from links, text and pictures.' })
     const key = accountForm([['key', 'Your own key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'sk-ant-…' }]], 'Save key',
       async (values, form) => { await api('PUT', 'key', values); me.key = true; form.reset(); about.textContent = `Your own key is saved on ${here}.` })
     const keyFold = fold('AI key', '', key)
     keyFold.querySelector('p').replaceWith(about)
-    return page(me.profile ? profile(me.name) : el('section', { className: 'profile' }, el('strong', { textContent: 'Your profile' }), codeForm()),
+    return page(me.profile ? profile(me.name) : el('section', { className: 'profile' }, el('strong', { textContent: 'Log in' }), loginForm()),
       group('App', appearance),
       group('Recipes', line('Online copy', sharing, again, shareError), backup, short),
       group('More', keyFold, me.profile ? null : fold('Sharing key', 'Only for whoever runs this cookbook.', accountForm([['share', 'Sharing key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'github_pat_…' }]], 'Save sharing key',
         async (values, form) => { await api('PUT', 'share-key', { key: values.share }); me.share.on = true; form.reset(); share() }))),
+      me.profile ? group('Account', line('Log out', 'Your recipes are back when you log in again.', el('button', { textContent: 'Log out', async onclick() {
+        this.disabled = true
+        this.textContent = 'Logging out…'
+        try { await api('POST', 'logout', {}); me = draft = null; homeMeal = homeDish = ''; location.hash = '#/'; await render() } catch (e) { error.textContent = e.message; this.disabled = false; this.textContent = 'Log out' }
+      } }), error)) : null,
       me.version ? el('p', { className: 'version', textContent: `Version ${me.version.replace(/(....)(..)(..)(..)(..).*/, '$1-$2-$3, $4:$5')} UTC. Updates arrive by themselves.` }) : null)
   }
   return page(profile(me.name), group('App', appearance), group('Recipes', backup, short),
@@ -1205,20 +1212,29 @@ function showAccount() {
       line('Log out', 'Your recipes stay here.', el('button', { textContent: 'Log out', async onclick() { this.disabled = true; try { await api('POST', 'logout', {}); location.hash = '#/'; location.reload() } catch (e) { error.textContent = e.message; this.disabled = false } } }), error)))
 }
 
-// The personal code, asked once on every device.
-function codeForm() {
-  return accountForm([['code', 'Your code', { autocomplete: 'off', inputMode: 'numeric', placeholder: '000 000 000 000 000', className: 'secret', oninput() {
-    // Groups of three, but not while something in the middle is being corrected.
-    if (this.selectionStart === this.value.length) this.value = this.value.replace(/\D/g, '').slice(0, 15).replace(/(...)(?=.)/g, '$1 ')
-  } }]], 'Open my cookbook', async values => {
-    await api('POST', 'profile', values)
+// The password is the personal code, and alone decides who logs in. The username is only there because people expect one.
+function loginForm() {
+  const form = accountForm([['username', 'Username', { required: false, autocomplete: 'username', autocapitalize: 'none', spellcheck: false, maxLength: 40 }], ['code', 'Password', { type: 'password', autocomplete: 'current-password', inputMode: 'numeric', oninput: group }]], 'Log in', async ({ code }) => {
+    await api('POST', 'profile', { code })
     me = null
     render().then(syncQuietly)
   })
+  const input = form.elements.code, box = el('div', { className: 'secret' })
+  // Visible digits are in groups of three, but not while something in the middle is being corrected.
+  function group() { if (input.type === 'text' && input.selectionStart === input.value.length) input.value = input.value.replace(/\D/g, '').slice(0, 15).replace(/(...)(?=.)/g, '$1 ') }
+  input.replaceWith(box)
+  box.append(input, el('button', { type: 'button', ariaLabel: 'Show password', onclick() {
+    const show = input.type === 'password'
+    input.type = show ? 'text' : 'password'
+    if (show) { input.setSelectionRange(input.value.length, input.value.length); group() } else input.value = input.value.replaceAll(' ', '')
+    this.ariaLabel = show ? 'Hide password' : 'Show password'
+    this.replaceChildren(icon(show ? 'unseen' : 'eye'))
+  } }, icon('eye')))
+  return form
 }
-function showCode() {
-  document.title = 'My Cookbook'
-  return [el('div', { className: 'login' }, el('h1', {}, twoTone('My Cookbook')), el('p', { className: 'soft', textContent: 'Fill in the code you were given. You only do this once on this device.' }), codeForm())]
+function showWelcome() {
+  document.title = 'Log in'
+  return [el('div', { className: 'login' }, el('img', { src: '/icon.png', alt: '' }), el('h1', { textContent: 'Log in' }), el('p', { className: 'soft', textContent: 'to open your cookbook' }), loginForm())]
 }
 function showStart() {
   document.title = 'Welcome'
@@ -1308,7 +1324,7 @@ async function render() {
     let first
     if (!me) ({ user: me, first } = await api('GET', 'me').catch(e => { throw e.message === 'Not found.' ? new Error('The app was updated. Restart it in the Terminal: press Ctrl+C, then run npm start.') : e }))
     if (!me) view = showLogin(first ? 'first' : 'login')
-    else if (me.needsCode) view = showCode()
+    else if (me.needsCode) view = showWelcome()
     else if (me.copyFrom) view = showStart()
     else if (page === 'shared') view = await showShared(id, action)
     else if (page === 'account') view = showAccount()

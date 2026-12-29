@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -105,13 +105,15 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
     if (existsSync(keyFile)) process.env.ANTHROPIC_API_KEY = readFileSync(keyFile, 'utf8')
   }
   const shareFile = join(dirname(dbPath), 'share-key')
-  let shareKey = phone && existsSync(shareFile) ? readFileSync(shareFile, 'utf8') : ''
-  // Who uses this device: { code, id, name, key, ai, owner, fresh }. fresh: still has to choose how to start.
+  // Who uses this device: { code, id, name, key, ai, owner, fresh }. fresh: still has to choose how to start. { out: true } after logging out.
   const profileFile = join(dirname(dbPath), 'profile.json')
-  let profile = phone && existsSync(profileFile) ? JSON.parse(readFileSync(profileFile, 'utf8')) : null
+  let profile = phone && existsSync(profileFile) ? JSON.parse(readFileSync(profileFile, 'utf8')) : null, out = !!profile?.out
+  if (out) profile = null
+  let shareKey = phone && !out && existsSync(shareFile) ? readFileSync(shareFile, 'utf8') : ''
   function useProfile(p) {
     if (p !== profile) writeFileSync(profileFile, JSON.stringify(p), { mode: 0o600 })
     profile = p
+    out = false
     shareKey = p.key
     if (!existsSync(keyFile)) process.env.ANTHROPIC_API_KEY = p.ai // a key filled in on this device goes first
   }
@@ -120,14 +122,47 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
     if (!res.ok) throw new UserError('The codes cannot be checked now. Try again later.')
     return unlock(await res.json(), code)
   }
+  // Someone who logs out leaves everything in a file of their own on this device, also what is not online: favorites, the shopping list and changes made without internet.
+  const TABLES = ['recipes', 'favorites', 'shopping', 'synced'], shelf = id => join(dirname(dbPath), `person-${id}.db`)
+  const empty = () => { for (const table of TABLES) db.exec(`DELETE FROM ${table}`) }
+  function takeBack(id) {
+    if (!existsSync(shelf(id))) return
+    openDatabase(shelf(id)).close() // it may be from an older version
+    db.prepare('ATTACH ? AS shelf').run(shelf(id))
+    db.exec('BEGIN')
+    try {
+      empty()
+      for (const table of TABLES) {
+        const { names } = db.prepare('SELECT group_concat(name) AS names FROM pragma_table_info(?)').get(table)
+        db.exec(`INSERT INTO ${table} (${names}) SELECT ${names} FROM shelf.${table}`)
+      }
+      db.exec('COMMIT')
+    } catch (e) { db.exec('ROLLBACK'); throw e } finally { db.exec('DETACH shelf') }
+    rmSync(shelf(id))
+  }
+  // The order matters: wherever this stops halfway, the next start finishes it or puts everything back.
+  function logOut() {
+    const { id } = profile
+    rmSync(shelf(id) + '.new', { force: true })
+    db.prepare('VACUUM INTO ?').run(shelf(id) + '.new')
+    renameSync(shelf(id) + '.new', shelf(id))
+    writeFileSync(profileFile, '{"out":true}', { mode: 0o600 })
+    profile = null
+    out = true
+    shareKey = ''
+    if (!existsSync(keyFile)) delete process.env.ANTHROPIC_API_KEY
+    empty()
+  }
   if (profile) {
     useProfile(profile)
     // Keys that were replaced on the Mac arrive by themselves.
-    openCode(profile.code).then(p => { if (p && (p.key !== profile.key || p.ai !== profile.ai || p.name !== profile.name)) { useProfile({ ...profile, ...p }); sync.run() } }).catch(() => {})
+    openCode(profile.code).then(p => { if (p && p.id === profile?.id && (p.key !== profile.key || p.ai !== profile.ai || p.name !== profile.name)) { useProfile({ ...profile, ...p }); sync.run() } }).catch(() => {})
   }
   const sync = phone ? createSync({ db, userId: db.prepare('SELECT min(id) AS id FROM users').get().id, check: checkRecipe, key: () => shareKey, person: () => profile?.id ?? 'recipes', store }) : null
-  // Only a new app asks for a code. One that has recipes or a key already keeps working without.
-  const needsCode = () => !profile && !shareKey && !db.prepare('SELECT 1 FROM recipes').get()
+  if (out) empty()
+  else if (profile) takeBack(profile.id)
+  // A new app asks to log in. One from before there were profiles, with recipes or a key, keeps working without.
+  const needsCode = () => out || !profile && !shareKey && !db.prepare('SELECT 1 FROM recipes').get()
   if (sync) {
     sync.run()
     setInterval(sync.run, 10 * 60_000).unref()
@@ -217,7 +252,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         return json({})
       }
     }
-    if (!user) return json({ error: 'Log in first.' }, 401)
+    if (!user || out && pathname !== '/api/profile') return json({ error: 'Log in first.' }, 401)
     // Other people's recipes can be seen when shared, but only the owner can change them.
     const visible = '(userId = ? OR shared = 1)'
 
@@ -243,12 +278,17 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         const { code } = await readBody(req) ?? {}
         checkTries('profile:')
         const found = isText(code, 40) ? await openCode(code) : null
-        if (!found) failed('profile:', 'That code is not right. Check it and try again.')
-        if (profile ? profile.id !== found.id : found.id !== 'recipes' && sync.used()) throw new UserError('This device already has another cookbook. Remove the app, install it again and then fill in this code.')
-        const before = shareKey
-        shareKey = found.key
-        const fresh = await sync.look(found.id).then(there => !there.size && !db.prepare('SELECT 1 FROM recipes').get(), e => { shareKey = before; throw e })
-        useProfile({ ...found, code, fresh })
+        if (!found) failed('profile:', 'That password is not right. Check it and try again.')
+        wrong.delete('profile:')
+        await sync.alone(async () => {
+          if (profile ? profile.id !== found.id : found.id !== 'recipes' && sync.used()) throw new UserError(`${profile?.name ?? found.owner} is still using this device. Log in as ${profile?.name ?? found.owner} first, and then log out under Settings.`)
+          const before = shareKey
+          shareKey = found.key
+          const known = existsSync(shelf(found.id))
+          const fresh = await sync.look(found.id).then(there => !known && !there.size && !db.prepare('SELECT 1 FROM recipes').get(), e => { shareKey = before; throw e })
+          useProfile({ ...found, code, fresh })
+          takeBack(found.id)
+        })
         return json({})
       }
       case 'POST /api/start': {
@@ -264,7 +304,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         const [from, uid] = [searchParams.get('from'), searchParams.get('recipe')]
         if (!/^[a-z0-9]{1,40}$/.test(from) || !/^[\w-]{1,60}$/.test(uid)) throw new UserError('That link is not complete. Ask for a new one.')
         if (req.method === 'POST') await readBody(req)
-        if (!shareKey) throw new UserError('Fill in your code first, under Settings.')
+        if (!shareKey) throw new UserError('Log in first, under Settings.')
         const [recipe] = await sync.borrow(from, uid)
         if (!recipe) throw new UserError('This recipe is no longer there.')
         return json(req.method === 'POST' ? { id: sync.keep([recipe])[0] } : recipe)
@@ -273,7 +313,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         if (!phone) return json({ error: 'Not found.' }, 404)
         if (!db.prepare('SELECT 1 FROM recipes WHERE id = ?').get(id)) return missing()
         if (!sync.uidOf(id)) await sync.run()
-        if (!sync.uidOf(id)) throw new UserError(sync.state().error || 'Fill in your code first, under Settings.')
+        if (!sync.uidOf(id)) throw new UserError(sync.state().error || 'Log in first, under Settings.')
         return json({ url: `${SHARE_PAGE}#${profile?.id ?? 'recipes'}/${sync.uidOf(id)}` })
       }
       case 'POST /api/sync':
@@ -304,6 +344,11 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         return json({ added, skipped: recipes.length - added }, 201)
       }
       case 'POST /api/logout':
+        if (phone) {
+          await sync.run() // without internet the changes wait on this device
+          await sync.alone(() => profile && logOut())
+          return json({})
+        }
         db.prepare('DELETE FROM sessions WHERE token = ?').run(tokenOf(req))
         return json({})
       case 'PUT /api/password': {

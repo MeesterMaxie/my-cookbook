@@ -147,5 +147,7 @@ export function createSync({ db, userId, check, key, person = () => 'recipes', s
   // One at a time. Whoever asks while it is busy waits for the next one, which has their change.
   let running = Promise.resolve(), next = null
   const run = () => next ??= running = running.then(() => { next = null; return go() })
-  return { run, look, borrow, keep, uidOf, used: () => !!db.prepare('SELECT 1 FROM synced').get(), state: () => ({ on: !!key(), ...state }) }
+  // Does something while no round is busy, because a round belongs to one person.
+  const alone = change => { const done = running.then(change); running = done.catch(() => {}); return done }
+  return { run, alone, look, borrow, keep, uidOf, used: () => !!db.prepare('SELECT 1 FROM synced').get(), state: () => ({ on: !!key(), ...state }) }
 }

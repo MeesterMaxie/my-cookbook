@@ -51,7 +51,7 @@ async function manage(name) {
   if (!list.people.length) stop('Say who it is for: npm run person -- Name')
   mkdirSync(join(here, 'data'), { recursive: true })
   writeFileSync(listFile, JSON.stringify(list, null, 1), { mode: 0o600 })
-  writeFileSync(join(here, 'data/Codes.txt'), 'My Cookbook codes. Only give a code to the person it is for.\n\n' + list.people.map(p => `${p.name.padEnd(12)} ${p.code}\n`).join(''), { mode: 0o600 })
+  writeFileSync(join(here, 'data/Codes.txt'), 'My Cookbook passwords. Only give one to the person it is for. Any username works.\n\n' + list.people.map(p => `${p.name.padEnd(12)} ${p.code}\n`).join(''), { mode: 0o600 })
   const boxes = await Promise.all(list.people.flatMap(({ id, name, code, old }) => [code, old].filter(Boolean).map(c => lock({ id, name, key, ai, owner: list.people[0].name }, c, list.salt)))) // old: a code still in use on a device
   writeFileSync(join(here, 'phone/people.json'), JSON.stringify({ salt: list.salt, boxes }, null, 1))
   const git = (...args) => execFileSync('git', args, { cwd: here, stdio: ['ignore', 'ignore', 'inherit'] })

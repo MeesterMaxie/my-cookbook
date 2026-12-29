@@ -26,7 +26,7 @@ Move recipes with Settings > Save a backup, then Put a backup back on the phone.
 
 ## People
 
-Everyone has a personal code. `npm run person -- Name` on the Mac makes one, or shows it again; start with your own name, because the first person gets the recipes that are already in the storage. The app asks for the code when it is new. Someone new can start with a copy of the first person's recipes or empty.
+Everyone has a personal code. `npm run person -- Name` on the Mac makes one, or shows it again; start with your own name, because the first person gets the recipes that are already in the storage. In the app the code is the password on the Log in screen; the username there does nothing. Logging out keeps that person's recipes, favorites and shopping list in a file of their own on the device (`person-….db`) until they log in again. Someone new can start with a copy of the first person's recipes or empty.
 
 Recipes are kept in the private repository `my-cookbook-recipes` (`sync.js`): a folder per person, with one file per recipe and its photo. Everyone with a code uses the same key to it, so in principle they could read each other's folder. The key is a fine-grained GitHub token for only that repository, with Contents: Read and write, filled in under Settings in the Mac app. It is in the public `phone/people.json` together with the AI key, locked with each code (`people.js`). After changing a key, run `npm run person` and the apps pick it up. The codes are in `data/people.json` and `data/Codes.txt`, which are not on GitHub. Removing someone takes a new key, because their app has the old one.
 

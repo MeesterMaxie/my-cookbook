@@ -459,6 +459,24 @@ test('everyone has their own recipes, can start with a copy, and can send one', 
   assert.deepEqual([await again.titles(), (await again.me()).copyFrom], [['Pie'], ''])
   assert.equal((await again.call('POST', '/api/profile', { code: codes.mum })).status, 400)
   assert.equal((await (await device(again.dir)).me()).name, 'sis')
+  // Logging out empties the device for the next person, also after a restart. Whoever comes back finds everything, also what is not online.
+  const pie = (await again.ok('GET', '/api/recipes'))[0].id
+  await again.ok('PUT', `/api/recipes/${pie}/favorite`, { favorite: true }); await again.ok('POST', '/api/shopping', { recipeId: pie })
+  hub.status = 500
+  await again.ok('POST', '/api/recipes', { ...recipe, title: 'Offline', ingredients: ['1 egg'] })
+  await again.ok('POST', '/api/logout', {})
+  hub.status = 0
+  assert.equal((await again.me()).needsCode, true)
+  assert.equal((await again.call('GET', '/api/recipes')).status, 401)
+  const back = await device(again.dir)
+  assert.equal((await back.me()).needsCode, true)
+  await back.ok('POST', '/api/profile', { code: codes.max }); await back.sync()
+  assert.deepEqual([await back.titles(), await back.ok('GET', '/api/shopping')], [['Soup'], []])
+  await back.ok('POST', '/api/logout', {})
+  await back.ok('POST', '/api/profile', { code: codes.sis })
+  assert.deepEqual([await back.titles(), (await back.ok('GET', '/api/shopping')).length, (await back.ok('GET', '/api/recipes')).find(r => r.title === 'Pie').favorite], [['Offline', 'Pie'], 1, true])
+  await back.sync(); await sis.sync(); await max.sync()
+  assert.deepEqual([await sis.titles(), await max.titles()], [['Offline', 'Pie'], ['Soup']])
 })
 
 test('the scripts in the page can be read', () => {

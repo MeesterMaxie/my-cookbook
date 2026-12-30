@@ -227,7 +227,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
           'content-security-policy': "default-src 'self' 'unsafe-inline'; img-src 'self' data: blob:",
         }).end(readFileSync(join(import.meta.dirname, 'index.html')))
       case 'GET /api/me':
-        return json({ user: user ? { name: profile?.name ?? user.name, owner: !!user.owner, ...phone && { phone, profile: !!profile, needsCode: needsCode(), mac: process.env.MAC === '1', share: sync.state(), key: !!process.env.ANTHROPIC_API_KEY, version: process.env.VERSION ?? '' } } : null, first: !userCount() })
+        return json({ user: user ? { name: profile?.name ?? user.name, owner: !!user.owner, ...phone && { phone, profile: !!profile, needsCode: needsCode(), mac: process.env.MAC === '1', ...process.env.WEB === '1' && { web: true }, share: sync.state(), key: !!process.env.ANTHROPIC_API_KEY, version: process.env.VERSION ?? '' } } : null, first: !userCount() })
       case 'POST /api/signup': {
         const body = await readBody(req)
         const name = isText(body?.name, 40) ? body.name.trim() : ''

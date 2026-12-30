@@ -71,12 +71,12 @@ applyLook()
   div.plate { background: var(--sheet) } div.plate svg { width: 35%; height: 35%; stroke-width: 1 }
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
 
-  nav { position: fixed; inset: auto 0 calc(1rem + env(safe-area-inset-bottom)); width: fit-content; height: 4.25rem; margin: 0 auto; padding: 0 .625rem; border-radius: 2.125rem; display: flex; justify-content: center; align-items: center; --gap: clamp(.25rem, 3vw, 1rem); gap: var(--gap); background: var(--pane); -webkit-backdrop-filter: blur(1.25rem) saturate(1.2); backdrop-filter: blur(1.25rem) saturate(1.2); box-shadow: var(--rim), 0 .75rem 2rem rgb(60 35 25 / .16); z-index: 2 }
-  nav a { width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; color: var(--clay); pointer-events: auto }
+  nav { position: fixed; inset: auto 0 calc(1rem + env(safe-area-inset-bottom)); width: fit-content; height: 4.25rem; margin: 0 auto; padding: 0 .625rem; border-radius: 2.125rem; display: flex; justify-content: center; align-items: center; --size: min(3rem, 13vw); --gap: clamp(.25rem, 2.2vw, 1rem); gap: var(--gap); background: var(--pane); -webkit-backdrop-filter: blur(1.25rem) saturate(1.2); backdrop-filter: blur(1.25rem) saturate(1.2); box-shadow: var(--rim), 0 .75rem 2rem rgb(60 35 25 / .16); z-index: 2 }
+  nav a { width: var(--size); height: var(--size); border-radius: 50%; display: grid; place-items: center; color: var(--clay); pointer-events: auto }
   nav svg { width: 1.625rem; height: 1.625rem; fill: currentColor; stroke: none }
   nav .plus { background: var(--ink); color: var(--on-ink) } nav .plus svg { fill: none; stroke: currentColor; stroke-width: 2.25 }
   nav [aria-current=page]:not(.plus) { color: var(--rust) }
-  nav::before { content: ""; position: absolute; z-index: -1; width: 3rem; height: 3rem; border-radius: 50%; background: var(--raised); translate: calc((var(--at) - 2) * (3rem + var(--gap))) } nav:not(:has([aria-current=page]:not(.plus)))::before { opacity: 0 }
+  nav::before { content: ""; position: absolute; z-index: -1; width: var(--size); height: var(--size); border-radius: 50%; background: var(--raised); translate: calc((var(--at) - var(--middle)) * (var(--size) + var(--gap))) } nav:not(:has([aria-current=page]:not(.plus)))::before { opacity: 0 }
 
   .home header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 1rem 0 1.25rem }
   .home h1 { font-size: clamp(1.375rem, 6.4vw, 2.5rem) }
@@ -139,7 +139,7 @@ applyLook()
   .list a { display: grid; grid-template-columns: 5rem 1fr auto; gap: 1rem; align-items: center; height: 100%; background: var(--sheet); box-shadow: var(--rim); border-radius: 2rem; padding: .75rem; text-decoration: none }
   .list a > svg { width: 2.5rem; height: 2.5rem; padding: .6875rem; border-radius: 50%; background: var(--raised) }
   .list strong { display: block; font-size: 1.1875rem; font-weight: 500; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
-  .list a > div { min-width: 0 } .list .facts { flex-wrap: nowrap } .list .facts span { min-width: 0; flex: none; max-width: 50% } .list .facts span:first-child { flex: 0 1 auto; max-width: none }
+  .list a > div { min-width: 0 } .list .facts span { max-width: 100% }
   .card .facts span { max-width: 100% }
   .facts bdi, .resume span, .resume strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .list .plate { width: 5rem } .list div.plate { background: var(--blue) }
@@ -233,11 +233,11 @@ applyLook()
   .line button, .line .button { min-height: 2.75rem; padding: .5rem 1.125rem; border-radius: 1.375rem; font-size: .9375rem } .line form button { width: 100%; margin-top: 1rem } .line label { margin-top: 1rem }
   .line summary { cursor: pointer; list-style: none } .line summary::-webkit-details-marker { display: none } .line summary svg { width: 1.25rem; height: 1.25rem; color: var(--soft); transition: rotate .2s var(--out) } .line[open] summary svg { rotate: 90deg }
   .pairs { display: flex; gap: .5rem }
-  .segment.book { margin-bottom: 1.25rem; max-width: 24rem } .segment.book a { flex: 1; min-height: 2.75rem; display: grid; place-items: center; border-radius: 1.375rem; color: var(--on-ink); text-decoration: none } .segment.book [aria-current] { background: var(--peach); color: var(--on-peach); font-weight: 500 }
   .segment { display: flex; padding: .25rem; border-radius: 1.625rem; background: var(--ink) } .segment button, .segment button:hover { min-height: 2.75rem; padding: .25rem .875rem; background: none; color: var(--on-ink); font-weight: 400 } .segment [aria-pressed=true], .segment [aria-pressed=true]:hover { background: var(--peach); color: var(--on-peach); font-weight: 500 }
   @media (max-width: 26rem) { .line:has(.segment, .pairs) { grid-template-columns: 1fr; row-gap: .875rem } .segment button, .pairs > * { flex: 1 } }
   .version { margin: 0 0 1rem; text-align: center; font-size: .875rem; color: var(--soft) }
   /* Logging in: a glass card over a still life of a plate, a peach and a sprig of rosemary. */
+  .install { list-style: decimal; display: grid; gap: .75rem; margin: 0 0 1rem; padding-left: 1.25rem; font-size: 1.0625rem; line-height: 1.4 }
   .signin { margin: 0 } .signin .field { position: relative; margin-top: .75rem }
   .signin input { height: 3.5rem; padding: 0 1.25rem 0 4rem; border: 0; border-radius: 1.75rem; background: var(--glass) } .signin input::placeholder { color: inherit; opacity: 1 } .signin input:focus::placeholder { opacity: .55 }
   .signin .field > span { position: absolute; z-index: 1; left: .375rem; top: .375rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--glass-high); pointer-events: none; transition: background-color .16s ease, color .16s ease } .signin .field > span svg { grid-area: 1 / 1; width: 1.25rem; height: 1.25rem }
@@ -395,6 +395,7 @@ applyLook()
   <a href="#/shopping" aria-label="Shopping list"><svg viewBox="-1.4 -1.4 34.8 34.8" aria-hidden="true"><path opacity=".65" d="M29.78,15.37A1,1,0,0,0,29,15H3a1,1,0,0,0-1,1.21L4.68,28.63A3,3,0,0,0,7.62,31H24.38a3,3,0,0,0,2.94-2.37L30,16.21A1,1,0,0,0,29.78,15.37Z"/><rect height="8" rx="1" ry="1" width="30" x="1" y="9"/><path opacity=".65" d="M8,13a1,1,0,0,1-.86-.49l-6-10a1,1,0,1,1,1.72-1l6,10a1,1,0,0,1-.35,1.37A1,1,0,0,1,8,13Z"/><path d="M10,26.5a1,1,0,0,1-1-1v-5a1,1,0,0,1,2,0v5A1,1,0,0,1,10,26.5Z"/><path d="M16,26.5a1,1,0,0,1-1-1v-5a1,1,0,0,1,2,0v5A1,1,0,0,1,16,26.5Z"/><path d="M22,26.5a1,1,0,0,1-1-1v-5a1,1,0,0,1,2,0v5A1,1,0,0,1,22,26.5Z"/><path opacity=".65" d="M24,13a1,1,0,0,1-.51-.14,1,1,0,0,1-.35-1.37l6-10a1,1,0,1,1,1.72,1l-6,10A1,1,0,0,1,24,13Z"/></svg></a>
   <a href="#/add" class="plus" aria-label="Add new recipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
   <a href="#/recipes" aria-label="All recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".4" d="M12 5.30019V21.3302C12.17 21.3302 12.35 21.3002 12.49 21.2202L12.53 21.2002C14.45 20.1502 17.8 19.0502 19.97 18.7602L20.26 18.7202C21.22 18.6002 22 17.7002 22 16.7402V4.66018C22 3.47018 21.03 2.57019 19.84 2.67019C17.74 2.84019 14.56 3.90022 12.78 5.01022L12.53 5.16018C12.38 5.25018 12.19 5.30019 12 5.30019Z"/><path d="M2 4.67002V16.74C2 17.7 2.77999 18.6 3.73999 18.72L4.07001 18.76C6.25001 19.05 9.61003 20.16 11.53 21.22C11.66 21.3 11.82 21.3301 12 21.3301V5.30002C11.81 5.30002 11.62 5.25001 11.47 5.16001L11.3 5.05002C9.51999 3.93002 6.32998 2.86003 4.22998 2.68003H4.16998C2.97998 2.58003 2 3.47002 2 4.67002Z"/><path d="M19 2.78027V7.07025C19 7.47025 18.56 7.71023 18.22 7.49023L17 6.68024L15.78 7.49023C15.45 7.71023 15 7.47025 15 7.07025V3.92023C16.31 3.40023 17.77 2.98027 19 2.78027Z"/></svg></a>
+  <a href="#/community" aria-label="Community"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".5" d="M4.9 7.1a2.5 2.5 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM19.100 7.100a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM.8 17.900c0-2.700 1.700-4.500 4.200-4.500.7 0 1.300.1 1.900.4-1.900 1.300-3 3.200-3.100 5.300H2c-.7 0-1.200-.5-1.200-1.200zM23.200 17.900c0-2.700-1.700-4.500-4.200-4.500-.7 0-1.300.1-1.900.4 1.900 1.300 3 3.200 3.100 5.300H22c.7 0 1.200-.5 1.200-1.200z"/><circle cx="12" cy="7.900" r="3.700"/><path d="M5.400 19.300c0-3.500 2.900-6 6.600-6s6.600 2.500 6.600 6c0 .9-.6 1.500-1.500 1.500H6.900c-.9 0-1.500-.6-1.500-1.500z"/></svg></a>
   <a href="#/account" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="1.2" fill-rule="evenodd" d="M10.00 4.77L10.27 1.95L13.73 1.95L14.00 4.77L15.70 5.47L17.89 3.67L20.33 6.11L18.53 8.30L19.23 10.00L22.05 10.27L22.05 13.73L19.23 14.00L18.53 15.70L20.33 17.89L17.89 20.33L15.70 18.53L14.00 19.23L13.73 22.05L10.27 22.05L10.00 19.23L8.30 18.53L6.11 20.33L3.67 17.89L5.47 15.70L4.77 14.00L1.95 13.73L1.95 10.27L4.77 10.00L5.47 8.30L3.67 6.11L6.11 3.67L8.30 5.47zM12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4z"/><circle opacity=".4" cx="12" cy="12" r="3.6"/></svg></a>
 </nav>
 <script type="module">
@@ -522,7 +523,7 @@ async function shrink(file) {
 }
 
 function importBox() {
-  const input = el('textarea', { id: 'source', rows: 1, placeholder: 'https://' })
+  const input = el('textarea', { id: 'source', rows: 1, placeholder: me.web ? '' : 'https://' })
   const files = el('input', { type: 'file', id: 'files', accept: 'image/*', multiple: true })
   const go = el('button', { className: 'main onward' }, 'Get recipe', icon('next'))
   const status = el('p', { className: 'status', role: 'status' })
@@ -558,7 +559,7 @@ function importBox() {
     const url = value.length < 400 && value.match(/https?:\/\/\S+/)?.[0]
     load(() => url ? { url } : { text: value })
   } },
-    el('label', { htmlFor: 'source' }, 'Link or recipe text', el('p', { className: 'hint', textContent: 'Paste a link to a recipe website, TikTok, Instagram or YouTube, or the recipe text.' })),
+    el('label', { htmlFor: 'source' }, me.web ? 'Recipe text' : 'Link or recipe text', el('p', { className: 'hint', textContent: me.web ? 'Paste the text of a recipe, or use screenshots. Links only work in the app on Android or a Mac.' : 'Paste a link to a recipe website, TikTok, Instagram or YouTube, or the recipe text.' })),
     input, el('div', { className: 'row' }, go, files, el('label', { htmlFor: 'files', className: 'button', textContent: 'Use screenshots' })), status, error, again)
   return form
 }
@@ -681,10 +682,13 @@ function showAdd() {
   document.title = 'Add new recipe'
   draft = null
   return [bar('Add new recipe', '#/'), importBox(), el('p', { className: 'narrow' }, 'Nothing to import? ', el('a', { href: '#/new', textContent: 'Write it by hand' })),
-    el('section', { className: 'panel tips narrow' }, el('h2', { textContent: 'Tips' }), el('ol', { className: 'steps' }, [
+    el('section', { className: 'panel tips narrow' }, el('h2', { textContent: 'Tips' }), el('ol', { className: 'steps' }, (me.web ? [
+      'On a cooking website, select the ingredients and instructions, copy them and paste them here.',
+      'Recipe in a video? Take screenshots of the ingredients and instructions, or paste the caption.',
+    ] : [
       'Recipes from cooking websites give the best results.',
       'Videos with the ingredients and instructions in the caption work better than videos without.',
-    ].map(tip => el('li', {}, el('span', { textContent: tip })))))]
+    ]).map(tip => el('li', {}, el('span', { textContent: tip })))))]
 }
 
 let listMeal = ''
@@ -801,8 +805,7 @@ async function showList(community = false) {
     error.textContent = now.error
     if (!same || !recipes.length) start(!same)
   }, e => { busy = false; draw(); error.textContent = e.message })
-  const tab = (href, textContent, on) => el('a', { href, textContent, ariaCurrent: on ? 'page' : null })
-  return [bar(community ? 'Community' : 'All recipes', '#/'), me.share?.on ? el('div', { className: 'segment book' }, tab('#/recipes', 'My recipes', !community), tab('#/community', 'Community', community)) : null,
+  return [bar(community ? 'Community' : 'All recipes', '#/'),
     finder, tabs, grid, none, error, recipes.length || community ? null : el('a', { className: 'button main', href: '#/add', textContent: 'Add new recipe' })]
 }
 
@@ -1167,7 +1170,7 @@ function photoPicker(r, id) {
     try { fill((await api('POST', 'photos', { url: r.sourceUrl })).photos); change.remove(); status.textContent = 'Tap a photo to use it.' }
     catch (e) { status.textContent = e.message; change.disabled = false }
   } })
-  return [chosen, strip, status, r.sourceUrl ? el('div', { className: 'row' }, change) : null]
+  return [chosen, strip, status, r.sourceUrl && !me.web ? el('div', { className: 'row' }, change) : null]
 }
 
 // A page can hold several versions of a dish. Each is read once, so going back to one is free.
@@ -1447,6 +1450,14 @@ function showWelcome() {
   }).observe(page)
   return [page]
 }
+// On an iPhone the app on the home screen keeps its own recipes and login, so it has to be put there first.
+let inSafari = false
+function showInstall() {
+  document.title = 'My Cookbook'
+  return [el('div', { className: 'door' }, el('div', { className: 'pane' }, el('header', {}, 'My Cookbook', el('img', { src: '/icon.png', alt: '' })), el('h1', { textContent: 'Install' }),
+    el('ol', { className: 'install' }, ['Tap the Share button of Safari: the square with an arrow. It can be behind the three dots.', 'Choose Add to Home Screen, and then Add.', 'Open Cookbook from your home screen and log in there.'].map(textContent => el('li', { textContent }))),
+    el('button', { type: 'button', className: 'link', textContent: 'Use it in Safari instead', onclick() { inSafari = true; render() } })))]
+}
 // Someone else's recipe: from the Community page, or a link they sent. It is only copied after a tap.
 async function showShared(from, uid) {
   const path = `shared?from=${encodeURIComponent(from)}&recipe=${encodeURIComponent(uid)}`, r = await api('GET', path)
@@ -1480,8 +1491,10 @@ async function swap(view, go, path) {
     const flying = !!main.querySelector('.flies')
     document.documentElement.dataset.go = go
     document.querySelector('nav').hidden = !me || me.needsCode || /^#\/(new|recipe\/|shared\/)/.test(path) // these pages have their own buttons there
-    ;[...document.querySelectorAll('nav a')].forEach((a, i) => {
-      a.ariaCurrent = a.hash === `#/${path.split('/')[1] ?? ''}`.replace('community', 'recipes') ? 'page' : null
+    document.querySelector('nav a[href="#/community"]').hidden = !me?.share?.on // without the storage there is nobody else
+    ;[...document.querySelectorAll('nav a:not([hidden])')].forEach((a, i, { length }) => {
+      a.parentNode.style.setProperty('--middle', (length - 1) / 2)
+      a.ariaCurrent = a.hash === `#/${path.split('/')[1] ?? ''}` ? 'page' : null
       if (a.ariaCurrent) a.parentNode.style.setProperty('--at', i)
     })
     main.replaceChildren(...view)
@@ -1522,7 +1535,7 @@ async function render() {
     let first
     if (!me) ({ user: me, first } = await api('GET', 'me').catch(e => { throw e.message === 'Not found.' ? new Error('The app was updated. Restart it in the Terminal: press Ctrl+C, then run npm start.') : e }))
     if (!me) view = showLogin(first ? 'first' : 'login')
-    else if (me.needsCode) view = showWelcome()
+    else if (me.needsCode) view = me.web && navigator.standalone === false && !inSafari ? showInstall() : showWelcome()
     else if (page === 'shared') view = await showShared(id, action)
     else if (page === 'account') view = showAccount()
     else if (page === 'new') view = showForm(draft ?? { ...EMPTY })

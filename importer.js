@@ -21,6 +21,9 @@ const WHISPER_MODEL = process.env.WHISPER_MODEL || join(import.meta.dirname, 'mo
 
 // Inside the Android app there is no ffmpeg: the app (Main.java) takes the stills. It reads a job from our output and answers on our input.
 const PHONE = process.env.PHONE === '1' && process.env.MAC !== '1'
+// On an iPhone the cookbook runs inside the browser, which does not let it read other websites.
+const WEB = process.env.WEB === '1', NO_LINKS = 'An iPhone cannot read links. Copy the recipe text and paste it here, or use screenshots.'
+const claude = () => new Anthropic({ dangerouslyAllowBrowser: WEB }) // the key is the family's own, behind their password
 const jobs = new Map()
 if (PHONE) createInterface({ input: process.stdin }).on('line', line => {
   const { id, error } = JSON.parse(line)
@@ -132,7 +135,7 @@ Copy amounts in digits with the unit the source uses, such as "1 1/2 cups flour"
 Text shown on screen is more reliable than the transcript, which can mishear words. Write in the language of the source. Leave out hashtags, emoji and promotion.`
 
 async function ask(content, effort = 'medium', schema = SCHEMA) {
-  const res = await new Anthropic().messages.create({
+  const res = await claude().messages.create({
     model: MODEL,
     max_tokens: 16000,
     system: SYSTEM,
@@ -205,7 +208,7 @@ async function cover(url, box) {
 // Many sites use a video thumbnail as their photo, with text or a face in it. This cuts out just the dish.
 export async function whereIsDish(image, title) {
   const number = description => ({ type: 'integer', description })
-  const res = await new Anthropic().messages.create({
+  const res = await claude().messages.create({
     model: MODEL,
     max_tokens: 4000,
     output_config: { effort: 'low', format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['spoiled', 'left', 'top', 'right', 'bottom'], properties: {
@@ -258,7 +261,7 @@ async function stills(video, dir, duration) {
 
 async function bestStill(small, caption) {
   try {
-    const res = await new Anthropic().messages.create({
+    const res = await claude().messages.create({
       model: MODEL,
       max_tokens: 4000,
       output_config: { effort: 'low', format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['best'], properties: { best: { type: 'integer' } } } } },
@@ -349,6 +352,7 @@ async function openPage(url) {
 }
 
 export async function photosFrom(value) {
+  if (WEB) throw new UserError(NO_LINKS)
   let url = checkUrl(value)
   if (!isVideo(url)) {
     const page = await openPage(url)
@@ -367,6 +371,7 @@ export async function photosFrom(value) {
 
 // check gets the address a short link leads to, and can stop the import before the AI is paid to read it.
 export async function fromUrl(value, version, check = () => {}) {
+  if (WEB) throw new UserError(NO_LINKS)
   let url = checkUrl(value)
   if (!isVideo(url)) {
     const page = await openPage(url)

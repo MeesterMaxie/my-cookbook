@@ -1,0 +1,1576 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta http-equiv="content-security-policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ebebeb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cookbook">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Recipes</title>
+<script>
+// Light or dark, before anything is drawn. The choice is in a cookie, like the cooking progress. The Android app says itself whether the phone is dark.
+const night = matchMedia('(prefers-color-scheme: dark)')
+const lookChoice = () => document.cookie.match(/(?:^|; )look=(light|dark)/)?.[1] ?? 'auto'
+function applyLook() {
+  const choice = lookChoice(), dark = choice === 'dark' || (choice === 'auto' && (window.Phone ? Phone.night() : night.matches))
+  document.documentElement.toggleAttribute('data-dark', dark)
+  document.querySelector('meta[name=theme-color]').content = dark ? '#161514' : '#ebebeb'
+  window.Phone?.dark(dark)
+}
+night.addEventListener('change', applyLook)
+applyLook()
+</script>
+<style>
+  :root { --ink: #191919; --soft: #57514e; --ground: #ebebeb; --sheet: rgb(255 255 255 / .55); --solid: #f6f2f0; --line: rgb(25 25 25 / .1); --chip: rgb(255 255 255 / .6); --chosen: rgb(255 255 255 / .95); --blue: #bec9cd; --peach: #e2b39f; --blush: #ecd3c8; --rust: #96472d; --bad: #a8221a; --nav: 6.5rem; --rim: inset 0 0 0 1px rgb(255 255 255 / .55);
+    --on-ink: #fff; --on-peach: #191919; --on-blush: #6b2f1b; --raised: #fff; --clay: #b0603f; --meal: #444; --hair: rgb(25 25 25 / .12); --glass-low: rgb(255 255 255 / .45); --glass: rgb(255 255 255 / .55); --glass-high: rgb(255 255 255 / .75);
+    /* Bodoni 72 comes with every Mac and iPhone; Bodoni Moda is used where it is installed. */
+    --pane: rgb(243 236 232 / .62); --frost: rgb(255 255 255 / .22); --serif: "Bodoni Moda", "Bodoni 72", Didot, serif; color-scheme: light }
+  :root[data-dark] { --ink: #f3efec; --soft: #b0a8a3; --ground: #161514; --sheet: rgb(255 255 255 / .07); --solid: #252120; --line: rgb(255 255 255 / .12); --chip: rgb(255 255 255 / .1); --chosen: rgb(255 255 255 / .18); --rim: inset 0 0 0 1px rgb(255 255 255 / .08); --blue: #2b383e; --blush: #4a3128; --rust: #eba287; --bad: #ff9d92;
+    --on-ink: #191919; --on-blush: #f6cdbd; --raised: #3d3835; --clay: #dc8f6f; --meal: #cbc4bf; --hair: rgb(255 255 255 / .14); --glass-low: rgb(255 255 255 / .07); --glass: rgb(255 255 255 / .11); --glass-high: rgb(255 255 255 / .16); --pane: rgb(38 33 31 / .6); --frost: rgb(0 0 0 / .12); color-scheme: dark }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.5 Inter, system-ui, sans-serif }
+  main { max-width: 64rem; margin: 0 auto; padding: 1.25rem 1.25rem calc(var(--nav) + 1.5rem) }
+  h1 { font-size: 2rem; font-weight: 350; line-height: 1.1; letter-spacing: -.035em; margin: 0; text-wrap: balance; overflow-wrap: anywhere }
+  h1 b, .card b { font-family: var(--serif); font-weight: 700; font-size: 1.15em; letter-spacing: -.02em }
+  h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; margin: 2rem 0 .75rem }
+  p { margin: .75rem 0 }
+  a { color: inherit }
+  svg { width: 1.5rem; height: 1.5rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+  ul, ol { list-style: none; margin: 0; padding: 0 }
+  .soft { color: var(--soft) }
+  .bar { display: grid; grid-template-columns: 3rem 1fr; align-items: center; gap: 1rem; margin-bottom: 1.5rem }
+  .back { width: 3rem; height: 3rem; border-radius: 50%; background: var(--raised); display: grid; place-items: center }
+  label { display: block; font-weight: 500; margin: 1.25rem 0 .5rem .25rem }
+  .hint { color: var(--soft); font-weight: 400; margin: 0 }
+  input, textarea, select { width: 100%; font: inherit; color: inherit; background: var(--sheet); border: 0; box-shadow: var(--rim); border-radius: 1.75rem; padding: .9375rem 1.375rem }
+  select { min-height: 3.5rem; appearance: none }
+  .select { position: relative } .select svg { position: absolute; right: 1rem; top: .9375rem; rotate: 90deg; pointer-events: none }
+  textarea { display: block; resize: vertical; field-sizing: content; min-height: 6rem }
+  button, .button { font: inherit; font-weight: 500; min-height: 3.25rem; padding: .75rem 1.5rem; border: 0; border-radius: 1.625rem; background: var(--chip); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .625rem; margin: 0 }
+  .main { background: var(--ink); color: var(--on-ink) }
+  /* The way on: a circle with an arrow, grown onto the button. */
+  .onward { position: relative; width: calc(100% - 2.875rem); margin-right: 2.875rem }
+  .onward::before { content: ""; position: absolute; left: calc(100% - 1rem); top: 50%; width: 2rem; height: 1.875rem; translate: 0 -50%; background: inherit }
+  .onward::after { content: ""; position: absolute; left: calc(100% - .375rem); top: 0; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: inherit }
+  .onward > svg:last-child { position: absolute; z-index: 1; left: calc(100% + .625rem); top: 1rem; width: 1.25rem; height: 1.25rem; stroke-width: 2 }
+  @media (hover: hover) { button:hover, .button:hover { background: var(--chosen) } .main:hover { background: color-mix(in srgb, var(--ink) 86%, var(--on-peach)) } } /* a tap on a phone would leave the hover colour behind */
+  button:disabled { opacity: .55; cursor: default }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; align-items: center }
+  .error { color: var(--bad); font-weight: 600 } .error:empty, .status:empty { display: none }
+  .narrow { max-width: 40rem; margin-inline: auto }
+  input[type=file] { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0 }
+  input[type=file]:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 3px }
+  .add textarea { min-height: 7rem } .add > label:first-child { margin-top: 0 }
+  .add .row > :not(input) { flex: 1 1 12rem }
+  .tint0 { --tone: var(--blue) } .tint1 { --tone: var(--blush) } .tint0, .tint1 { background: var(--tone) }
+  .plate { border-radius: 50%; aspect-ratio: 1; object-fit: cover; object-position: 50% 35%; display: grid; place-items: center }
+  div.plate { background: var(--sheet) } div.plate svg { width: 35%; height: 35%; stroke-width: 1 }
+  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
+
+  nav { position: fixed; inset: auto 0 calc(1rem + env(safe-area-inset-bottom)); width: fit-content; height: 4.25rem; margin: 0 auto; padding: 0 .625rem; border-radius: 2.125rem; display: flex; justify-content: center; align-items: center; --size: min(3rem, 13vw); --gap: clamp(.25rem, 2.2vw, 1rem); gap: var(--gap); background: var(--pane); -webkit-backdrop-filter: blur(1.25rem) saturate(1.2); backdrop-filter: blur(1.25rem) saturate(1.2); box-shadow: var(--rim), 0 .75rem 2rem rgb(60 35 25 / .16); z-index: 2 }
+  nav a { width: var(--size); height: var(--size); border-radius: 50%; display: grid; place-items: center; color: var(--clay); pointer-events: auto }
+  nav svg { width: 1.625rem; height: 1.625rem; fill: currentColor; stroke: none }
+  nav .plus { background: var(--ink); color: var(--on-ink) } nav .plus svg { fill: none; stroke: currentColor; stroke-width: 2.25 }
+  nav [aria-current=page]:not(.plus) { color: var(--rust) }
+  nav::before { content: ""; position: absolute; z-index: -1; width: var(--size); height: var(--size); border-radius: 50%; background: var(--raised); translate: calc((var(--at) - var(--middle)) * (var(--size) + var(--gap))) } nav:not(:has([aria-current=page]:not(.plus)))::before { opacity: 0 }
+
+  .home header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 1rem 0 1.25rem }
+  .home h1 { font-size: clamp(1.375rem, 6.4vw, 2.5rem) }
+  .home header .button { flex: none; min-height: 2.75rem; padding: .5rem .75rem; gap: .5rem; font-size: .875rem }
+  .resume { position: relative; display: flex; align-items: center; margin-bottom: 1rem; background: var(--sheet); box-shadow: var(--rim); border-radius: 2rem; overflow: hidden }
+  .resume a { flex: 1; min-width: 0; display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: .125rem .875rem; align-items: center; padding: .75rem 0 .875rem .75rem; text-decoration: none }
+  .resume .plate { width: 3rem; grid-row: 1 / 3 } .resume div.plate { background: var(--blue) }
+  .resume span { font-size: .875rem; color: var(--soft); align-self: end } .resume strong { font-weight: 600; letter-spacing: -.02em; align-self: start }
+  .resume button { flex: none; width: 3rem; height: 3rem; min-height: 0; padding: 0; margin: 0 .375rem; border-radius: 1rem; background: none } .resume button svg { width: 1.25rem; height: 1.25rem }
+  .resume i { position: absolute; inset: auto 0 0; height: .25rem; background: var(--chosen) } .resume i::before { content: ""; display: block; height: 100%; width: var(--done); background: var(--clay) }
+  .resume ~ * { --taken: 26.5rem }
+  .moods { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; max-width: 40rem }
+  .moods button { min-height: 4.5rem; padding: .5rem; border-radius: 1.75rem; font-size: 1.0625rem; letter-spacing: -.02em }
+  .kinds { display: flex; flex-wrap: wrap; gap: .625rem; max-width: 40rem } .kinds button { min-height: 2.875rem; padding: .5rem 1.25rem; border-radius: 1.4375rem }
+  :is(.moods, .kinds) button { font-weight: 400; color: var(--soft) } :is(.moods, .kinds) [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
+  .browse { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.25rem }
+  .slider { display: grid; position: relative } .slider > * { grid-area: 1 / 1 }
+  .slider { margin: 1rem 0 1.5rem; border-radius: 1.375rem; background: var(--sheet); box-shadow: var(--rim) }
+  /* The words never shrink. When they need more room than the cards, the whole row gets taller. */
+  .meals { display: flex; flex-direction: column }
+  .meals button { flex: 1 0 auto; flex-direction: column; gap: 0; writing-mode: vertical-rl; rotate: 180deg; position: relative; min-height: 2.75rem; padding: .5rem 0; border-radius: .75rem; background: none; color: var(--meal); font-size: 1.125rem; font-weight: 400; letter-spacing: -.01em }
+  .meals button::before { content: attr(data-text); block-size: 0; overflow: hidden; visibility: hidden; font-weight: 600 } /* keeps room for the bold version, so both lists line up */
+  /* The same list in light on dark lies on top. Only the part over the chosen meal shows, as a pill that slides. */
+  .bold { background: var(--ink); pointer-events: none; clip-path: inset(var(--top) 0 var(--bottom) round 1.375rem) } .bold button { color: var(--on-ink); font-weight: 600 }
+  .resume ~ .browse .meals button { font-size: 1rem }
+  .cards { --tall: clamp(19rem, 100dvh - var(--taken, 22rem), 34rem); --wide: min(54vw, 17rem); display: flex; gap: 1.75rem; cursor: grab; user-select: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-left: .5rem; margin: 0 -1.25rem 0 -.5rem; padding: 1rem 3.75rem 1.5rem .5rem }
+  .card { flex: none; position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: var(--wide); min-height: var(--tall); padding: .625rem; border-radius: 2.25rem; text-decoration: none; scroll-snap-align: start }
+  /* The text takes the room it needs and the photo fills the rest, so they never overlap. */
+  .spot { flex: 1 0 8rem; position: relative; container-type: size; margin: .375rem -.625rem 0 }
+  .card .plate { position: absolute; bottom: 0; right: 50%; translate: 50% 0; width: min(100cqw - 1.25rem, 100cqh); box-shadow: 0 1rem 1.75rem rgb(25 25 25 / .22) }
+  /* Frosted glass, and the photo runs on behind it. */
+  .label { position: relative; margin-top: -3.25rem; padding: 1.125rem 1rem 1rem; border-radius: 1.75rem; background: linear-gradient(var(--frost), var(--frost)), color-mix(in srgb, var(--tone) 48%, transparent); -webkit-backdrop-filter: blur(1rem); backdrop-filter: blur(1rem); box-shadow: inset 0 0 0 1px var(--glass-low) }
+  .card strong { font-size: 1.375rem; font-weight: 350; line-height: 1.15; letter-spacing: -.03em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden }
+  .card b { display: block }
+  /* The color comes from the photo, see dishColor. The lightness stays within limits, so the text is always readable. */
+  @supports (color: oklch(0 0 0)) {
+    .hued { --tone: oklch(clamp(.76, var(--l) + .12, .9) min(var(--c), var(--most, .11)) var(--h)) }
+    [data-dark] .hued { --tone: oklch(clamp(.3, var(--l) - .2, .42) min(var(--c), .075) var(--h)) }
+  }
+  .card .facts { color: var(--ink) }
+  .dishes { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.25rem; align-items: center; margin-top: .25rem }
+  .dishes > a { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--raised); display: grid; place-items: center }
+  .dishes .chips { margin: 0 -1.25rem 0 0; padding: .375rem 1.25rem .375rem 0; mask: linear-gradient(to left, transparent, #000 3rem) }
+
+  .track { grid-column: 2; justify-self: center; width: 4.5rem; height: .25rem; border-radius: 1rem; background: var(--chosen); overflow: hidden; margin: -.5rem 0 0 -1.25rem }
+  .track i { display: block; height: 100%; border-radius: inherit; background: var(--clay) }
+
+  .search { position: relative; margin-bottom: 1.25rem } .search svg { position: absolute; z-index: 1; left: .375rem; top: .375rem; width: 2.75rem; height: 2.75rem; padding: .75rem; border-radius: 50%; background: var(--raised); pointer-events: none }
+  .search input { padding-left: 4rem; min-height: 3.5rem }
+  .chips { display: flex; gap: .75rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1.25rem 1.25rem; padding: .25rem 1.25rem }
+  .chips button { flex: none; min-height: 2.875rem; padding: .5rem 1.25rem; border-radius: 1.4375rem; font-weight: 400; letter-spacing: -.02em }
+  .chips [aria-pressed=true] { background: var(--ink); color: var(--on-ink); font-weight: 500 }
+  [hidden] { display: none !important }
+  .chosen { display: block; width: 100%; max-height: 22rem; object-fit: cover; object-position: 50% 35%; border-radius: 2rem }
+  .strip { display: flex; gap: .5rem; overflow-x: auto; margin: .5rem -1.25rem; padding: .375rem 1.25rem }
+  .strip button { flex: none; padding: 0; min-height: 0; border-radius: 1.25rem; overflow: hidden }
+  .strip img { display: block; width: 5rem; height: 6.5rem; object-fit: cover }
+  .strip [aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 2px }
+  .list { display: grid; gap: .625rem; grid-auto-rows: 1fr } /* all tiles as tall as the tallest, and two lines of title fit beside the photo */
+  .list a { display: grid; grid-template-columns: 5rem 1fr auto; gap: 1rem; align-items: center; height: 100%; background: var(--sheet); box-shadow: var(--rim); border-radius: 2rem; padding: .75rem; text-decoration: none }
+  .list a > svg { width: 2.5rem; height: 2.5rem; padding: .6875rem; border-radius: 50%; background: var(--raised) }
+  .list strong { display: block; font-size: 1.1875rem; font-weight: 500; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+  .list a > div { min-width: 0 } .list .facts span { max-width: 100% }
+  .card .facts span { max-width: 100% }
+  .facts bdi, .resume span, .resume strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .list .plate { width: 5rem } .list div.plate { background: var(--blue) }
+  .facts { display: flex; flex-wrap: wrap; gap: .125rem .875rem; color: var(--soft); margin-top: .375rem; font-size: .9375rem }
+  .facts span { display: inline-flex; align-items: center; gap: .375rem } .facts svg { width: 1.125rem; height: 1.125rem }
+
+  .recipe { margin: -1.25rem -1.25rem 0 }
+  .hero { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) min(13rem, 100vw - 11.5rem); gap: 0 1rem; align-items: start; padding: 1.25rem 1.25rem 4.5rem }
+  .hero h1 { grid-column: 1 / -1; font-size: clamp(1.75rem, 8.5vw, 2.5rem); margin: 4.25rem 0 1.5rem }
+  .hero .plate { grid-column: 2; grid-row: 3; width: calc(100% + 3.75rem); box-shadow: 0 1rem 2.25rem rgb(25 25 25 / .25) }
+  .hero .back { position: fixed; z-index: 2; top: max(1.25rem, env(safe-area-inset-top)); left: 1.25rem; box-shadow: 0 .25rem .75rem rgb(25 25 25 / .14) }
+  .heart { position: fixed; z-index: 2; top: max(1.25rem, env(safe-area-inset-top)); right: 1.25rem; width: 3rem; min-height: 3rem; padding: 0; border-radius: 50%; background: var(--raised); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .14) } .heart[aria-pressed=true] svg { fill: var(--rust); stroke: var(--rust) }
+  .stats { display: grid; gap: 1.125rem; grid-column: 1; grid-row: 3; padding-top: 1rem }
+  .stats div { display: flex; gap: .75rem; align-items: center } .stats svg { width: 2.5rem; height: 2.5rem; padding: .625rem; border-radius: 50%; background: var(--glass-high) }
+  .stats strong { font-size: .9375rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; min-width: 0 }
+  .sheet { position: relative; background: var(--solid); border-radius: 2.5rem 2.5rem 0 0; margin-top: -2.5rem; padding: 2rem 1.5rem }
+  .sheet > h2:first-child { margin-top: 0 }
+  .ingredients li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .75rem; padding: .75rem 0; overflow-wrap: anywhere }
+  .ingredients li + li { border-top: 1px solid var(--line) }
+  .gap { background: var(--blush); color: var(--on-blush); border-radius: 1rem; padding: .125rem .75rem; font-size: .875rem; font-weight: 600 }
+  .steps { display: grid; gap: 1.25rem; counter-reset: step }
+  .steps li { counter-increment: step; display: grid; grid-template-columns: 1.75rem 1fr; gap: .75rem; font-size: 1.125rem }
+  .steps li span { overflow-wrap: anywhere; min-width: 0 }
+  .steps li::before { content: counter(step); color: var(--rust); font: 700 1.5rem/1.15 var(--serif) }
+  .shopping header { margin: 1rem 0 1.25rem }
+  .empty { display: grid; justify-items: center; align-content: center; gap: .75rem; min-height: 50dvh; font-size: 1.1875rem }
+  .shopping section { background: var(--sheet); box-shadow: var(--rim); border-radius: 2rem; padding: 1.25rem 1.25rem .5rem; margin-bottom: .75rem }
+  .shopping .top { display: flex; justify-content: space-between; align-items: center; gap: .75rem }
+  .shopping h2 { font-size: 1.125rem; margin: 0; overflow-wrap: anywhere; min-width: 0 } .shopping h2 a { text-decoration: none }
+  .shopping .top button { flex: none; min-height: 2.75rem; padding: .25rem .875rem; font-size: .875rem }
+  .checks li + li { border-top: 1px solid var(--line) }
+  .checks label { display: flex; gap: .875rem; align-items: center; min-height: 3.25rem; padding: .5rem 0; margin: 0; font-weight: 400; cursor: pointer }
+  .checks label span { overflow-wrap: anywhere; min-width: 0 }
+  .checks input { appearance: none; flex: none; width: 1.75rem; height: 1.75rem; padding: 0; margin: 0; border: 2px solid #b98068; border-radius: 50%; box-shadow: none; cursor: pointer; background: transparent center / 0 no-repeat url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23191919" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg>') }
+  .checks input:checked { border-color: var(--peach); background-color: var(--peach); background-size: 100% }
+  .checks input + span { text-decoration: line-through transparent }
+  .checks input:checked + span { text-decoration-color: currentColor; color: var(--soft) }
+  .actions { position: fixed; inset: auto 0 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; padding: 2rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--ground) 45%); pointer-events: none }
+  .actions > * { pointer-events: auto } .actions p { flex: 1 0 100%; text-align: center; margin: 0 }
+  .actions svg { width: 1.25rem; height: 1.25rem; stroke-width: 2.25 }
+  .actions .button, .actions button { gap: .375rem; flex: 1 1 auto; max-width: 16rem; padding: .75rem; font-size: .9375rem; font-weight: 600; white-space: nowrap }
+  .actions > :not(.main, p) { background: var(--raised); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .1) } .actions .main { box-shadow: 0 .25rem .75rem rgb(25 25 25 / .1) }
+
+  .cook { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom)) }
+  .cook > :not(dialog) { width: 100%; max-width: 48rem; margin-inline: auto; padding-inline: 1.5rem }
+  .cook header { display: flex; gap: 1rem; align-items: center } .cook header div { min-width: 0 }
+  .cook h1 { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .cook p { margin: 0; font-size: .9375rem }
+  .cook .back { flex: none; min-height: 0; padding: 0; background: var(--glass) }
+  .cook .done { padding-top: .875rem } .cook .done i { display: block; height: .375rem; border-radius: 1rem; background: var(--glass); overflow: hidden } .cook { --most: .06 } .cook .done i::before { content: ""; display: block; height: 100%; border-radius: inherit; background: var(--ink); translate: calc(var(--done) - 100%) }
+  .cook ol { flex: 1; min-height: 0; position: relative; overflow-y: auto; scrollbar-width: none; mask: linear-gradient(transparent, #000 12%, #000 80%, transparent) }
+  .cook ol > li:first-child { margin-top: 14dvh } .cook ol > li:last-child { margin-bottom: 45dvh } /* not padding: that would push the buttons off the screen */
+  .cook ol > li { opacity: .38 } .cook ol > li[aria-current] { opacity: 1 }
+  .cook .step { padding: .875rem 0; cursor: pointer; overflow-wrap: anywhere } .cook .step strong { display: block; font-size: clamp(1.75rem, 7.8vw, 2.5rem); font-weight: 700; line-height: 1.15; letter-spacing: -.035em }
+  .cook .step p { font-size: clamp(1.1875rem, 5.2vw, 1.5rem); line-height: 1.4; letter-spacing: -.01em } .cook .step strong + p { margin-top: .5rem }
+  .cook .step button { display: inline-flex; gap: .3rem; min-height: 0; padding: .125rem .75rem .125rem .5rem; border-radius: 1.25rem; background: var(--glass-high); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; vertical-align: baseline } .cook .step button svg { width: 1.125rem; height: 1.125rem }
+  .pins { padding-block: .875rem .25rem } .pins > .row { margin: 0; flex-wrap: nowrap } .pins > .row button { flex: 1; min-height: 2.875rem; padding: .5rem .75rem; background: var(--glass); font-size: .9375rem; white-space: nowrap } .pins > .row button svg { width: 1.25rem; height: 1.25rem }
+  .side .checks { max-height: 38dvh; overflow-y: auto; margin: .625rem 0 0 } .side h2 { display: none }
+  .timers { display: grid; gap: .5rem } .pins .timers:not(:empty) { margin-top: .625rem; max-height: 11.5rem; overflow-y: auto } .timers:empty { display: none }
+  body > .timers { position: sticky; z-index: 2; top: calc(.5rem + env(safe-area-inset-top)); max-width: 26rem; margin: 0 auto; padding: .75rem 1.25rem 0 }
+  @media (max-width: 55.99rem) { body:has(.hero) > .timers { top: calc(max(1.25rem, env(safe-area-inset-top)) + 3rem) } } /* below the back and heart buttons, in the room above the title */
+  .timer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .25rem; min-height: 3.25rem; padding: .125rem .25rem .125rem 1rem; border-radius: 1.625rem; background: var(--ink); color: var(--on-ink) }
+  .timer strong { font-size: 1.375rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em } .timer span { padding-left: .5rem; font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .timer button, .timer button:hover { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .5rem; border-radius: 1.375rem; background: none; color: inherit; font-size: .9375rem } .timer.done { background: var(--rust) } .timer.still strong { opacity: .6 }
+  .timing { width: min(24rem, 100vw - 2rem) } .timing h2 { margin: 0 0 1rem; text-align: center }
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem } .quick button { min-height: 2.75rem; padding: .25rem; border-radius: 1.375rem; font-size: .9375rem; white-space: nowrap } .quick [aria-pressed=true] { background: var(--peach); color: var(--on-peach) }
+  .clock { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-top: 1.25rem } .clock > div { display: grid; gap: .375rem; justify-items: center }
+  .clock label { margin: 0; font-size: .875rem; font-weight: 500; color: var(--soft) } .clock button { width: 100%; min-height: 2.75rem; padding: 0; border-radius: 1.375rem }
+  .clock input { text-align: center; font-size: 2.25rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.03em; padding: .25rem 0; appearance: textfield } .clock input::-webkit-inner-spin-button { appearance: none }
+  .timing .row { flex-wrap: nowrap } .timing .main { flex: 2; padding-inline: .5rem; white-space: nowrap }
+  .steps b { display: block; font-weight: 600 }
+  .deck { position: relative; height: clamp(19rem, 100dvh - 21rem, 34rem); max-width: 24rem; margin: 0 auto; user-select: none }
+  .deck .card.pick { position: absolute; inset: 0; width: auto; max-width: none; min-height: 0; animation: none; touch-action: pan-y; cursor: grab; box-shadow: 0 .5rem 1.5rem rgb(25 25 25 / .1) } .deck .pick strong { font-size: 1.75rem } .deck .pick[inert] { scale: .94; translate: 0 1rem; opacity: .7 }
+  .deck .pick em { position: absolute; z-index: 1; top: 1.5rem; padding: .375rem 1rem; border-radius: 1.25rem; background: var(--ink); color: var(--on-ink); font-style: normal; font-weight: 600; opacity: 0 } .deck .no { right: 1.5rem } .deck .yes { left: 1.5rem }
+  .verdict { display: flex; gap: .75rem; max-width: 24rem; margin: 1.75rem auto 0 } .verdict button { flex: 1; padding-inline: .5rem; white-space: nowrap } .verdict [disabled] { visibility: hidden }
+  .cook .checks { background: var(--glass-low); border-radius: 1.5rem; padding: .25rem 1.125rem; margin: .25rem 0 1rem } .cook .checks li + li { border-color: var(--hair) }
+  .cook .checks input { border-color: var(--rust) } .cook .checks input:checked { border-color: var(--peach) }
+  .cook footer { display: flex; gap: .75rem } .cook footer button { flex: 1; background: var(--glass) } .cook footer .dark { flex: 2; background: var(--ink); color: var(--on-ink) }
+  .quiet, .quiet:hover { background: none; color: var(--bad); text-decoration: underline; padding-inline: .5rem; margin-left: auto }
+  dialog { width: min(22rem, 100vw - 2.5rem); border: 0; border-radius: 2rem; padding: 1.25rem 1.5rem 1.5rem; background: var(--solid); color: var(--ink) } dialog::backdrop { background: rgb(40 28 22 / .35); -webkit-backdrop-filter: blur(.5rem); backdrop-filter: blur(.5rem) }
+  dialog button { flex: 1 } .danger, .danger:hover { background: var(--bad); color: var(--on-ink) }
+  .login { min-height: calc(100dvh - 9.25rem); display: flex; flex-direction: column; justify-content: center; max-width: 26rem; margin-inline: auto }
+  .login form button, .panel form button { width: 100%; margin-top: 1.5rem }
+  .link, .link:hover { background: none; padding-inline: 0; text-decoration: underline }
+  .panel, form.add { background: var(--sheet); box-shadow: var(--rim); border-radius: 2rem; padding: 1.25rem } .panel { margin-bottom: .75rem } .panel h2 { margin: 0 } .panel input { background: var(--raised) }
+  .settings header { margin: 1rem 0 1.25rem }
+  .profile { padding: 1.75rem 1.5rem; margin-bottom: 1.75rem; border-radius: 2rem; background: var(--blush) } .profile strong { font: 700 clamp(2rem, 9vw, 2.75rem)/1.1 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere }
+  .profile:not(:has(form)) { background: #1e1b1a; color: #f6f2f0; min-height: 9rem; display: flex; align-items: end } [data-dark] .profile:not(:has(form)) { background: var(--peach); color: var(--on-peach) }
+  .group { margin-bottom: 1.75rem } .group > h2 { margin: 0 0 .625rem 1.25rem; font-size: .9375rem; font-weight: 500; letter-spacing: 0; color: var(--soft) } .group > div { background: var(--sheet); box-shadow: var(--rim); border-radius: 2rem; padding: 0 1.25rem }
+  .line { padding: 1.125rem 0 } .line:not(details), .line summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .375rem 1rem } .line ~ .line { border-top: 1px solid var(--line) }
+  .line > :nth-child(n+3), .line form { grid-column: 1 / -1 } .line h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em } .line p { margin: .125rem 0 0; font-size: .9375rem; color: var(--soft) } .line p.error { color: var(--bad) }
+  .line button, .line .button { min-height: 2.75rem; padding: .5rem 1.125rem; border-radius: 1.375rem; font-size: .9375rem } .line form button { width: 100%; margin-top: 1rem } .line label { margin-top: 1rem }
+  .line summary { cursor: pointer; list-style: none } .line summary::-webkit-details-marker { display: none } .line summary svg { width: 1.25rem; height: 1.25rem; color: var(--soft); transition: rotate .2s var(--out) } .line[open] summary svg { rotate: 90deg }
+  .pairs { display: flex; gap: .5rem }
+  .segment { display: flex; padding: .25rem; border-radius: 1.625rem; background: var(--ink) } .segment button, .segment button:hover { min-height: 2.75rem; padding: .25rem .875rem; background: none; color: var(--on-ink); font-weight: 400 } .segment [aria-pressed=true], .segment [aria-pressed=true]:hover { background: var(--peach); color: var(--on-peach); font-weight: 500 }
+  @media (max-width: 26rem) { .line:has(.segment, .pairs) { grid-template-columns: 1fr; row-gap: .875rem } .segment button, .pairs > * { flex: 1 } }
+  .version { margin: 0 0 1rem; text-align: center; font-size: .875rem; color: var(--soft) }
+  /* Logging in: a glass card over a still life of a plate, a peach and a sprig of rosemary. */
+  .install { list-style: decimal; display: grid; gap: .75rem; margin: 0 0 1rem; padding-left: 1.25rem; font-size: 1.0625rem; line-height: 1.4 }
+  .signin { margin: 0 } .signin .field { position: relative; margin-top: .75rem }
+  .signin input { height: 3.5rem; padding: 0 1.25rem 0 4rem; border: 0; border-radius: 1.75rem; background: var(--glass) } .signin input::placeholder { color: inherit; opacity: 1 } .signin input:focus::placeholder { opacity: .55 }
+  .signin .field > span { position: absolute; z-index: 1; left: .375rem; top: .375rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--glass-high); pointer-events: none; transition: background-color .16s ease, color .16s ease } .signin .field > span svg { grid-area: 1 / 1; width: 1.25rem; height: 1.25rem }
+  .signin .field:focus-within > span { background: var(--ink); color: var(--on-ink) }
+  .signin .field .ring { width: 100%; height: 100%; rotate: -90deg; stroke: var(--clay); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .2s var(--out), opacity .16s ease }
+  .signin [name=code] { padding-right: 4.5rem; font-variant-numeric: tabular-nums } .signin [name=code][type=text] { padding-left: 3.5rem; font-size: .9375rem; letter-spacing: -.03em; word-spacing: -.05em }
+  .signin .field button { position: absolute; right: .375rem; top: .375rem; min-height: 2.75rem; padding: 0 .9375rem; border-radius: 1.375rem; background: var(--raised); font-size: .9375rem }
+  .signin > div:last-child { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; min-height: 4.5rem; margin-top: 1.25rem } .signin p { margin: 0; font-size: .875rem; line-height: 1.4 } .signin p:not(.error) { color: var(--faint) } .signin .error:not(:empty) + p { display: none } .signin p { transition: opacity .2s ease; @starting-style { opacity: 0 } }
+  .signin .go { position: relative; flex: none; width: 5.25rem; height: 3.5rem; min-height: 0; padding: 0; border-radius: 1.75rem; background: none; color: var(--on-ink) } .signin .go:disabled { opacity: 1 }
+  .go svg { position: absolute } .go .drop { inset: 0; width: 100%; height: 100%; fill: var(--ink); stroke: none; overflow: visible } .go .drop circle { transition: transform .2s var(--out) } .go svg:last-child { right: 1rem; width: 1.375rem; height: 1.375rem; transition: transform .2s var(--out), opacity .2s ease } .go:disabled svg:last-child { opacity: 0 }
+  main:has(.door) { padding-bottom: 1.25rem }
+  .door { --faint: #55504d; min-height: calc(100dvh - 2.5rem); display: flex; flex-direction: column; justify-content: center; max-width: 26rem; margin-inline: auto }
+  [data-dark] .door { --faint: #cbc4bf } .profile .signin { --faint: var(--on-blush) }
+  .pane { padding: 1.5rem 1.25rem; border-radius: 2rem; background: var(--pane); -webkit-backdrop-filter: blur(1.25rem) saturate(1.2); backdrop-filter: blur(1.25rem) saturate(1.2); box-shadow: inset 0 0 0 1px var(--glass-low), 0 1.5rem 3rem rgb(60 35 25 / .12) }
+  .pane header { display: flex; align-items: center; justify-content: space-between; font-size: 1.125rem; color: var(--faint) } .pane header img { width: 2.5rem; height: 2.5rem; border-radius: .75rem } .pane h1 { margin: 2.5rem 0 1.5rem; font-size: 2.5rem }
+  .scene { position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; overflow: hidden; background: linear-gradient(165deg, #ede6e2, #e4d9d2 55%, #dccabf); view-transition-name: scene } [data-dark] .scene { background: linear-gradient(165deg, #1b1817, #241d1a 55%, #33251f) }
+  /* Behind the other pages it is quieter, and ends in the plain color that the phone has around the app. */
+  body:not(:has(.door)) .scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--ground), transparent 7rem calc(100% - 9rem), var(--ground)), color-mix(in srgb, var(--ground) 45%, transparent) }
+  .scene > * { position: absolute; border-radius: 50%; filter: blur(.75rem) }
+  .wall { left: calc(50% - 21rem); top: -4rem; width: 11.500rem; height: 38rem; border-radius: 0 !important; transform: rotate(-3deg); background: linear-gradient(100deg, rgb(255 255 255 / .1), rgb(255 255 255 / .5) 92%, rgb(255 255 255 / .85)) }
+  .dish { left: calc(50% - 2rem); top: calc(50% - 28rem); width: 30rem; height: 30rem; background: radial-gradient(circle, transparent 47%, rgb(255 255 255 / .55) 48%, rgb(255 255 255 / .12) 50% 66%, rgb(255 255 255 / .6) 69.500%, transparent 70.200%), radial-gradient(circle at 30% 25%, rgb(255 255 255 / .6), rgb(255 255 255 / .1) 60%); box-shadow: 0 2rem 4rem rgb(90 55 40 / .18) }
+  .peach { left: calc(50% - 17rem); top: calc(50% + 9rem); width: 24rem; height: 24rem; background: radial-gradient(circle at 38% 24%, #f7ebe1, #f0d8c8 32%, #e4bda8 64%, #cf9d86 92%); box-shadow: 0 1rem 4rem rgb(120 60 35 / .15) }
+  .stone { left: calc(50% + 6rem); top: calc(50% + 17rem); width: 15rem; height: 11rem; transform: rotate(-14deg); background: radial-gradient(circle at 40% 22%, #f6f1ee, #e8dfda 45%, #d0c2ba) }
+  .scene .sprig { left: calc(50% - 15.500rem); top: calc(50% - 9rem); width: 11rem; height: 24rem; border-radius: 0; stroke: #a3a595; stroke-width: 5; filter: blur(.25rem); overflow: visible }
+  [data-dark] .scene > * { opacity: .5 } [data-dark] .scene .wall { opacity: .12 } [data-dark] .scene .dish { opacity: .22 } [data-dark] .scene :is(.peach, .stone) { opacity: 1; filter: blur(.75rem) brightness(.42) }
+  .panel summary { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; cursor: pointer }
+  .tips { margin-top: 2rem } .tips .steps { gap: .75rem; margin-top: .75rem } .tips li { font-size: 1rem }
+  .code { font: 700 2.25rem/1.2 var(--serif); letter-spacing: .06em; user-select: all }
+  .notes { white-space: pre-line; margin: 0 }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem }
+  .float { position: sticky; bottom: var(--nav); margin-top: 1.5rem; display: flex; justify-content: center; z-index: 1 } .float > * { width: min(100%, 22rem); box-shadow: 0 8px 24px rgb(25 25 25 / .18) }
+  .edit .float { bottom: 1.25rem } .float > .onward { width: min(100% - 2.875rem, 20rem) }
+
+  @media (max-height: 44rem) { .card strong { -webkit-line-clamp: 3 } .meals button { font-size: .875rem } .home header { margin-top: 0 } }
+  @media (min-width: 44rem) { .list { grid-template-columns: 1fr 1fr } }
+  @media (min-width: 56rem) {
+    .cards { --wide: max(17rem, var(--tall) * .62) }
+    .recipe { display: grid; grid-template-columns: 24rem 1fr; gap: 1.5rem; align-items: start; margin: 0 }
+    .hero { position: sticky; top: 1.25rem; border-radius: 2.5rem; padding: 1.5rem 1.5rem 3rem }
+    .hero .back { position: absolute; top: 1.5rem; left: 1.5rem } .heart { position: absolute; top: 1.5rem; right: 1.5rem }
+    .sheet { margin: 0; border-radius: 2.5rem; padding: 2.5rem }
+    /* Cooking on a wide screen: ingredients on the left, steps in the middle, timers at the bottom right. All stay in view. */
+    .cook { display: grid; grid-template: auto auto minmax(0, 1fr) auto / clamp(14rem, 25vw, 21rem) minmax(0, 1fr) clamp(14rem, 25vw, 21rem); column-gap: 2.5rem; padding-inline: 2rem }
+    .cook > :not(dialog) { max-width: none; padding-inline: 0 } .cook > :is(header, .done) { grid-column: 1 / -1 }
+    .pins, .pins > .row { display: contents } .pins .toggle { display: none }
+    .side, .side[hidden] { display: flex !important; flex-direction: column; min-height: 0; grid-area: 3 / 1 / 5 / 2; padding-top: 1.5rem } /* the button that hides it is only there on a phone */
+    .side h2 { display: block; font-size: 1.125rem; margin: 0 } .side .checks { max-height: none; margin: .75rem 0 0 }
+    .cook ol { grid-area: 3 / 2 } .cook footer { grid-area: 4 / 2 }
+    .pins > .row .new { grid-area: 4 / 3; min-height: 3.25rem }
+    .pins .timers:not(:empty) { grid-area: 3 / 3; align-self: end; max-height: 100%; margin: 0; padding: 1.5rem 0 .75rem }
+    .cook .timer { grid-template-columns: minmax(0, 1fr) auto auto; padding: .5rem .5rem .875rem 1.25rem } .cook .timer strong { font-size: 2rem } .cook .timer span { grid-area: 2 / 1 / 3 / -1; padding: 0; white-space: normal; overflow-wrap: anywhere }
+  }
+
+  /* Motion. data-go on <html> says how the page on screen was reached; render() sets it. */
+  :root { --out: cubic-bezier(.23, 1, .32, 1); --glide: cubic-bezier(.32, .72, 0, 1); interpolate-size: allow-keywords }
+  a, button, input, .checks span { transition: transform .16s var(--out), background-color .16s ease, color .16s ease, border-color .16s ease, text-decoration-color .2s ease, opacity .16s ease }
+  .error, .status { transition: opacity .2s ease; @starting-style { opacity: 0 } }
+  .cook ol > li { transition: opacity .35s ease }
+  dialog, dialog::backdrop { opacity: 0; transition: opacity .15s ease, scale .15s var(--out), display .15s allow-discrete, overlay .15s allow-discrete }
+  dialog[open], dialog[open]::backdrop { opacity: 1; transition-duration: .25s; @starting-style { opacity: 0 } }
+  ::view-transition { background: var(--ground); pointer-events: none }
+  ::view-transition-group(scene) { z-index: -1; animation: none } ::view-transition-old(scene) { display: none } ::view-transition-new(scene) { animation: none }
+  ::view-transition-old(root) { animation: .1s ease both vanish } ::view-transition-new(root) { animation: .22s ease both appear }
+  @keyframes appear { from { opacity: 0 } }
+  @keyframes vanish { to { opacity: 0 } }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .card:active, .list a:active, .back:active, nav a:active, button:active, .button:active { transform: scale(.97) }
+    nav::before { transition: translate .35s var(--glide), opacity .16s ease }
+    .bold.slides { transition: clip-path .4s var(--glide) }
+    .onward > svg:last-child { transition: translate .2s var(--out) } @media (hover: hover) and (pointer: fine) { .onward:hover > svg:last-child { translate: .1875rem 0 } }
+    .checks input { transition: transform .16s var(--out), background-color .16s ease, border-color .16s ease, background-size .22s var(--out) } .checks label:active input { transform: scale(.88) }
+    .card .plate { transition: scale .3s var(--out) } @media (hover: hover) { .card:hover .plate { scale: 1.03 } }
+    .cook ol > li { transform: scale(.95); transform-origin: 0 50%; transition: opacity .35s ease, transform .45s var(--glide) } .cook ol > li[aria-current] { transform: none }
+    .cook .done i::before { transition: translate .45s var(--glide) }
+    dialog { scale: .96 } dialog[open] { scale: 1; @starting-style { scale: .96 } }
+    details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .25s var(--glide), opacity .2s ease, content-visibility .25s allow-discrete } details[open]::details-content { height: auto; opacity: 1 }
+
+    /* Cards and lists arrive one after the other, also after choosing a meal or dish. Not while typing a search. */
+    @keyframes rise { from { opacity: 0; translate: 0 1rem } }
+    @keyframes slide { from { opacity: 0; translate: 2rem 0 } 0%, 99% { scroll-snap-align: none } } /* no snapping to cards that are still moving */
+    :is([data-go=start], [data-go=tab], [data-go=enter]) .card, .fresh .card { animation: slide .4s var(--out) backwards calc(var(--wait, 0s) + var(--later, 0s)) }
+    /* On a phone the front card is a bit bigger. Its size follows the sliding: full size at the left edge, normal one card further. */
+    @supports (animation-timeline: view(inline)) { @media (max-width: 43.99rem) {
+      .cards { --step: calc(var(--wide) + 1.75rem); padding-right: max(3.75rem, 100% - var(--step) + 3rem); padding-top: 1.5rem; margin-top: -.5rem } /* room for the last card to come to the front */
+      .card { transform-origin: left; animation: front linear both; animation-timeline: view(inline); animation-range: exit calc(-1 * var(--step)) exit var(--step) }
+      :is([data-go=start], [data-go=tab], [data-go=enter]) .card, .fresh .card { animation: slide .4s var(--out) backwards calc(var(--wait, 0s) + var(--later, 0s)), front linear both; animation-timeline: auto, view(inline); animation-range: normal, exit calc(-1 * var(--step)) exit var(--step) }
+    } }
+    @keyframes front { 50% { scale: 1.08 } }
+    :is([data-go=start], [data-go=tab], [data-go=enter]) :is(.list li, .shopping section, .panel, .empty, .resume), [data-go=back] .resume, .fresh li, .login, .code { animation: rise .35s var(--out) backwards var(--wait, 0s) }
+    :is(.card, .list li, section, .panel, .stats div):nth-child(2) { --wait: 40ms } :is(.card, .list li, section, .panel, .stats div):nth-child(3) { --wait: 75ms } :is(.card, .list li, section, .panel, .stats div):nth-child(4) { --wait: 105ms } :is(.card, .list li, section):nth-child(n+5) { --wait: 130ms }
+
+    /* Opening a recipe: the photo flies from its card to the top and the rest comes up around it. */
+    .flies { view-transition-name: plate }
+    ::view-transition-group(plate) { animation-duration: .45s; animation-timing-function: var(--glide) }
+    :is([data-go=start], [data-go=dish]) :is(.hero h1, .stats div) { animation: rise .4s var(--out) backwards var(--wait, 0s) }
+    :is([data-go=start], [data-go=dish]) .sheet { animation: lift .5s var(--glide) backwards }
+    :is([data-go=start], [data-go=dish]) .actions { animation: rise .4s var(--out) backwards .12s }
+    .lands { animation: land .55s var(--out) backwards }
+    @keyframes lift { from { translate: 0 4rem } }
+    @keyframes land { from { opacity: 0; scale: .9; rotate: -25deg } }
+    /* Surprise me again: one plate rolls out, the next rolls in. */
+    [data-go=roll]::view-transition-old(plate) { animation: .3s var(--out) both roll-out } [data-go=roll]::view-transition-new(plate) { animation: .5s var(--out) both roll-in }
+    @keyframes roll-out { to { opacity: 0; translate: -60% 0; rotate: -60deg } }
+    @keyframes roll-in { from { opacity: 0; translate: 60% 0; rotate: 60deg } }
+    [data-go=open]::view-transition-new(root) { animation: .3s var(--out) both slide }
+
+    /* The menu stays put between pages and makes way for the recipe's own buttons. */
+    nav { view-transition-name: menu }
+    ::view-transition-old(menu) { display: none } ::view-transition-new(menu) { animation: none }
+    ::view-transition-old(menu):only-child { display: block; animation: .2s var(--out) both sink } ::view-transition-new(menu):only-child { animation: .35s var(--out) both emerge }
+    @keyframes sink { to { opacity: 0; translate: 0 60% } }
+    @keyframes emerge { from { opacity: 0; translate: 0 60% } }
+
+    /* Cooking mode comes up over the recipe and goes back down. */
+    .cook { view-transition-name: cook }
+    ::view-transition-new(cook):only-child { animation: .5s var(--glide) both up } ::view-transition-old(cook):only-child { animation: .3s var(--glide) both down }
+    [data-go=cook]::view-transition-old(root), [data-go=cooked]::view-transition-new(root) { animation: none }
+    [data-go=cook]::view-transition-new(root), [data-go=cooked]::view-transition-old(root) { display: none }
+    @keyframes up { from { translate: 0 100% } }
+    @keyframes down { to { translate: 0 100% } }
+
+    /* Something left the shopping list: the rest closes the gap. */
+    [data-go=stay]::view-transition-old(root), [data-go=stay]::view-transition-new(root) { animation-duration: .2s; animation-timing-function: linear }
+    [data-go=stay]::view-transition-group(*) { animation-duration: .3s; animation-timing-function: var(--glide) }
+
+    /* Logging in. The still life settles, the card comes up with its lines one by one, and a drop leaves the button. */
+    .signin .go:active { transform: none } .go:active .drop circle:first-child { transform: translateX(10px) } .go:active svg:last-child { transform: translateX(2px) }
+    @media (hover: hover) and (pointer: fine) { .go:hover .drop circle:first-child { transform: translateX(-4px) } .go:hover svg:last-child { transform: translateX(3px) } }
+    :is([data-go=start], [data-go=tab]) body:has(.door) .scene { animation: appear .5s ease backwards; > * { animation: settle .9s var(--out) backwards } .peach { --from: -2rem 4rem } .stone { --from: 3rem 3rem } .dish { --from: 3rem -2rem } .sprig { --from: -3rem 1rem } }
+    :is([data-go=start], [data-go=tab]) .door {
+      .pane { animation: lift .5s var(--glide) backwards, appear .2s ease backwards }
+      :is(.pane header, .pane h1, .field, .signin > div:last-child) { animation: rise .4s var(--out) backwards var(--wait, 0s) } .pane h1 { --wait: 40ms } .field { --wait: 80ms } .field + .field { --wait: 115ms } .signin > div:last-child { --wait: 145ms }
+      .go .drop circle:first-child { animation: leave .5s var(--out) backwards .42s }
+    }
+    @keyframes settle { from { opacity: 0; translate: var(--from, 0 0); scale: .94 } }
+    @keyframes leave { from { transform: translateX(36px) } }
+    /* The right password: the cookbook opens out of the button, and its parts arrive while it does. */
+    [data-go=enter]::view-transition-old(root) { animation: none; mix-blend-mode: normal }
+    [data-go=enter]::view-transition-new(root) { animation: .7s var(--glide) both open; mix-blend-mode: normal }
+    @keyframes open { from { clip-path: circle(0 at var(--x) var(--y)) } to { clip-path: circle(var(--reach) at var(--x) var(--y)) } }
+    [data-go=enter]::view-transition-new(menu):only-child { animation: .5s var(--out) .3s both emerge }
+    [data-go=enter] .cards:not(.fresh) { --later: .2s }
+    [data-go=enter] .home :is(header, .slider, .dishes) { animation: rise .5s var(--out) backwards .1s } [data-go=enter] .home .slider { animation-delay: .15s } [data-go=enter] .home .dishes { animation-delay: .28s }
+
+    .fresh > svg path { stroke-dasharray: 24; animation: draw .35s var(--out) backwards .05s }
+    @keyframes draw { from { stroke-dashoffset: 24 } }
+    .add[aria-busy=true] .status::after { content: ""; display: block; height: .25rem; margin-top: .75rem; border-radius: 1rem; background: linear-gradient(90deg, transparent 30%, var(--clay) 50%, transparent 70%) 0 / 300% var(--chosen); animation: busy 1.1s linear infinite }
+    @keyframes busy { from { background-position-x: 100% } }
+  }
+</style>
+<main id="main"></main>
+<nav aria-label="Main">
+  <a href="#/" aria-label="Home"><svg viewBox="68 68 888 888" aria-hidden="true"><path opacity=".65" d="M226.93 515.65v278.71c0 30.84 25 55.83 55.83 55.83h459.36c30.84 0 55.83-25 55.83-55.83V515.65z"/><path d="M885.27 462.29L556.25 182.6c-25.25-21.47-62.34-21.47-87.6 0L139.64 462.29c-21.47 18.25-8.56 53.36 19.61 53.36h706.41c28.18 0 41.08-35.11 19.61-53.36z"/><path d="M437 850.19V680a75 75 0 0 1 150 0v170.19z"/></svg></a>
+  <a href="#/shopping" aria-label="Shopping list"><svg viewBox="-1.4 -1.4 34.8 34.8" aria-hidden="true"><path opacity=".65" d="M29.78,15.37A1,1,0,0,0,29,15H3a1,1,0,0,0-1,1.21L4.68,28.63A3,3,0,0,0,7.62,31H24.38a3,3,0,0,0,2.94-2.37L30,16.21A1,1,0,0,0,29.78,15.37Z"/><rect height="8" rx="1" ry="1" width="30" x="1" y="9"/><path opacity=".65" d="M8,13a1,1,0,0,1-.86-.49l-6-10a1,1,0,1,1,1.72-1l6,10a1,1,0,0,1-.35,1.37A1,1,0,0,1,8,13Z"/><path d="M10,26.5a1,1,0,0,1-1-1v-5a1,1,0,0,1,2,0v5A1,1,0,0,1,10,26.5Z"/><path d="M16,26.5a1,1,0,0,1-1-1v-5a1,1,0,0,1,2,0v5A1,1,0,0,1,16,26.5Z"/><path d="M22,26.5a1,1,0,0,1-1-1v-5a1,1,0,0,1,2,0v5A1,1,0,0,1,22,26.5Z"/><path opacity=".65" d="M24,13a1,1,0,0,1-.51-.14,1,1,0,0,1-.35-1.37l6-10a1,1,0,1,1,1.72,1l-6,10A1,1,0,0,1,24,13Z"/></svg></a>
+  <a href="#/add" class="plus" aria-label="Add new recipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+  <a href="#/recipes" aria-label="All recipes"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".4" d="M12 5.30019V21.3302C12.17 21.3302 12.35 21.3002 12.49 21.2202L12.53 21.2002C14.45 20.1502 17.8 19.0502 19.97 18.7602L20.26 18.7202C21.22 18.6002 22 17.7002 22 16.7402V4.66018C22 3.47018 21.03 2.57019 19.84 2.67019C17.74 2.84019 14.56 3.90022 12.78 5.01022L12.53 5.16018C12.38 5.25018 12.19 5.30019 12 5.30019Z"/><path d="M2 4.67002V16.74C2 17.7 2.77999 18.6 3.73999 18.72L4.07001 18.76C6.25001 19.05 9.61003 20.16 11.53 21.22C11.66 21.3 11.82 21.3301 12 21.3301V5.30002C11.81 5.30002 11.62 5.25001 11.47 5.16001L11.3 5.05002C9.51999 3.93002 6.32998 2.86003 4.22998 2.68003H4.16998C2.97998 2.58003 2 3.47002 2 4.67002Z"/><path d="M19 2.78027V7.07025C19 7.47025 18.56 7.71023 18.22 7.49023L17 6.68024L15.78 7.49023C15.45 7.71023 15 7.47025 15 7.07025V3.92023C16.31 3.40023 17.77 2.98027 19 2.78027Z"/></svg></a>
+  <a href="#/community" aria-label="Community"><svg viewBox="0 0 24 24" aria-hidden="true"><path opacity=".5" d="M4.9 7.1a2.5 2.5 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM19.100 7.100a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM.8 17.900c0-2.700 1.700-4.500 4.200-4.500.7 0 1.300.1 1.900.4-1.900 1.300-3 3.200-3.100 5.300H2c-.7 0-1.200-.5-1.200-1.200zM23.200 17.900c0-2.700-1.700-4.500-4.200-4.500-.7 0-1.300.1-1.900.4 1.900 1.300 3 3.200 3.100 5.300H22c.7 0 1.200-.5 1.200-1.200z"/><circle cx="12" cy="7.900" r="3.700"/><path d="M5.400 19.300c0-3.500 2.900-6 6.600-6s6.600 2.500 6.600 6c0 .9-.6 1.500-1.500 1.500H6.900c-.9 0-1.500-.6-1.500-1.500z"/></svg></a>
+  <a href="#/account" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="1.2" fill-rule="evenodd" d="M10.00 4.77L10.27 1.95L13.73 1.95L14.00 4.77L15.70 5.47L17.89 3.67L20.33 6.11L18.53 8.30L19.23 10.00L22.05 10.27L22.05 13.73L19.23 14.00L18.53 15.70L20.33 17.89L17.89 20.33L15.70 18.53L14.00 19.23L13.73 22.05L10.27 22.05L10.00 19.23L8.30 18.53L6.11 20.33L3.67 17.89L5.47 15.70L4.77 14.00L1.95 13.73L1.95 10.27L4.77 10.00L5.47 8.30L3.67 6.11L6.11 3.67L8.30 5.47zM12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4z"/><circle opacity=".4" cx="12" cy="12" r="3.6"/></svg></a>
+</nav>
+<script type="module">
+await import('./page.js')
+const main = document.getElementById('main')
+const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Dessert'] // same lists as in importer.js
+const DISHES = ['Pasta', 'Soup', 'Meat', 'Fish', 'Salad', 'Rice', 'Sandwiches', 'Bread', 'Cake', 'Sauce', 'Other']
+const EMPTY = { title: '', category: '', dish: '', servings: '', time: '', ingredients: [], steps: [], notes: '', sourceUrl: '', image: '' }
+let draft = null // an imported recipe that has not been saved yet
+
+// Text always goes in as text, never as HTML, because captions come from strangers.
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props)
+  node.append(...children.flat().filter(c => c != null && c !== ''))
+  return node
+}
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+let me = null
+async function api(method, path, body) {
+  const res = await fetch('/api/' + path, { method, ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) })
+    .catch(() => { throw new Error(me?.phone ? 'The cookbook stopped. Close the app and open it again.' : 'Cannot reach the recipe app. Is the Mac on and the app running?') })
+  const data = await res.json().catch(() => ({}))
+  if (res.status === 401 && me) location.reload() // logged out somewhere else
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { recipe: data.recipe })
+  return data
+}
+
+// Some messages are about a recipe that is already here, and then lead to it.
+const explain = (error, e) => error.replaceChildren(e.message, ...e.recipe ? [' ', el('a', { href: `#/recipe/${e.recipe.id}`, textContent: 'Open it' })] : [])
+
+const ICONS = {
+  back: '<path d="m15 5-7 7 7 7"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', next: '<path d="m9 5 7 7-7 7"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>',
+  cutlery: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2 0-3 3-3 6s1 5 3 5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', pause: '<path d="M9 6v12M15 6v12"/>', play: '<path d="M8 5.500v13l10.500-6.500z"/>',
+  heart: '<path d="M12 20.500C7 16.500 3 13 3 8.800 3 6 5.200 4 7.700 4c1.700 0 3.300.9 4.300 2.500C13 4.900 14.600 4 16.300 4 18.800 4 21 6 21 8.800c0 4.200-4 7.700-9 11.700z"/>',
+  tag: '<path d="M4 4h8l8.500 8.500-8 8L4 12z"/><circle cx="8.500" cy="8.500" r="1"/>',
+  key: '<circle cx="8.500" cy="15.500" r="4.500"/><path d="m11.800 12.200 7.700-7.700M16 8l3 3M13.500 10.500l1.800 1.800"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c.5-4 3.500-6 7.500-6s7 2 7.500 6"/>',
+  minus: '<path d="M5 12h14"/>',
+  shuffle: '<path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l2.5-2.5M14.500 9.500 17 7h4M18 4l3 3-3 3"/>',
+}
+function icon(name) {
+  const t = el('template', { innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>` })
+  return t.content.firstChild
+}
+const MISSING = /\s*\(amount not given\)\s*$/
+// Headings are light, with the last word in the bold serif.
+function twoTone(text) {
+  const words = text.trim().split(/\s+/)
+  const last = el('b', { textContent: words.pop() })
+  return words.length ? [words.join(' ') + ' ', last] : [last]
+}
+// In a long name, or one ending in "with parmesan", the last word is a side detail.
+const recipeName = text => text.trim().split(/\s+/).length > 5 || /\s(with|and|in|on|for|from|met|en|van|uit)\s+\S+$/i.test(text.trim()) ? [text] : twoTone(text)
+const back = href => el('a', { className: 'back', href, ariaLabel: 'Back' }, icon('back'))
+const bar = (title, href) => el('div', { className: 'bar' }, back(href), el('h1', {}, twoTone(title)))
+// The size makes the address change with the picture, so the browser never shows an old one.
+const imageUrl = r => r.image ? `data:image/jpeg;base64,${r.image}` : r.who ? `/api/community/image?from=${r.who}&recipe=${r.uid}&v=${r.imageSize}` : `/api/recipes/${r.id}/image?v=${r.imageSize}`
+const picture = r => r.imageSize || r.image ? el('img', { className: 'plate', src: imageUrl(r), alt: '' }) : el('div', { className: 'plate' }, icon('cutlery'))
+// Picks a color from the dish, like a pipette. Nearly all food is orange-brown, so that counts far less than lettuce, berries or cheese.
+const dishColors = new Map()
+function dishColor(img) {
+  const n = 48, sums = Array.from({ length: 24 }, () => [0, 0, 0, 0]), side = Math.min(img.naturalWidth, img.naturalHeight)
+  const paper = el('canvas', { width: n, height: n }).getContext('2d', { willReadFrequently: true })
+  paper.drawImage(img, (img.naturalWidth - side) * .5, (img.naturalHeight - side) * .35, side, side, 0, 0, n, n) // the part .plate shows
+  const { data } = paper.getImageData(0, 0, n, n)
+  for (let i = 0; i < n * n; i++) {
+    if (Math.hypot(i % n - n / 2 + .5, Math.floor(i / n) - n / 2 + .5) > n * .45) continue
+    const [red, green, blue] = [0, 1, 2].map(c => data[i * 4 + c] / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+    // OKLab: lightness, green to red, blue to yellow
+    const x = Math.cbrt(.4122 * red + .5363 * green + .0815 * blue), y = Math.cbrt(.2119 * red + .6807 * green + .1074 * blue), z = Math.cbrt(.0883 * red + .2817 * green + .63 * blue)
+    const l = .2105 * x + .7936 * y - .0041 * z, a = 1.978 * x - 2.4286 * y + .4506 * z, b = .0259 * x + .7828 * y - .8087 * z
+    const color = Math.hypot(a, b), hue = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360
+    if (color < .03 || l < .25) continue // plates, shadows and black clothes
+    const weight = color ** 2 * (hue > 35 && hue < 80 ? .05 : 1)
+    for (const [k, v] of [1, l, a, b].entries()) sums[Math.floor(hue / 15) % 24][k] += v * weight
+  }
+  const [weight, l, a, b] = sums.reduce((most, sum) => sum[0] > most[0] ? sum : most)
+  return weight ? { '--l': l / weight, '--c': Math.hypot(a, b) / weight, '--h': (Math.atan2(b, a) * 180 / Math.PI + 360) % 360 } : null
+}
+// The color is worked out once for each photo, when it has loaded.
+function matchDish(card, r) {
+  const key = imageUrl(r), img = card.querySelector('img') ?? (dishColors.has(key) ? null : picture(r))
+  const paint = color => { if (color) { for (const [name, value] of Object.entries(color)) card.style.setProperty(name, value); card.classList.add('hued') } }
+  if (dishColors.has(key)) paint(dishColors.get(key))
+  else if (img.src) img.addEventListener('load', () => { dishColors.set(key, dishColor(img)); paint(dishColors.get(key)) }, { once: true })
+  return card
+}
+const facts = r => el('div', { className: 'facts' }, [['clock', shortTime(r)], ['cutlery', servings(r)], ['person', r.by]].map(([symbol, textContent]) => textContent ? el('span', {}, icon(symbol), el('bdi', { textContent })) : null))
+
+// A row of buttons of which one is chosen. With `off`, tapping the chosen one again clears it. `count` gives the number behind a name.
+function choices(className, label, options, chosen, choose, off, count) {
+  const row = el('div', { className, role: 'group', ariaLabel: label })
+  row.append(...options.map(c => el('button', { type: 'button', textContent: (c || 'All') + (count ? ` (${count(c)})` : ''), ariaPressed: String(c === chosen), onclick() {
+    const next = off && this.ariaPressed === 'true' ? '' : c
+    for (const b of row.children) b.ariaPressed = String(b === this && (next === c))
+    choose(next)
+  } })))
+  return row
+}
+// Puts the buttons of a row in this order and lets each slide from its old place to its new one.
+function reorder(row, names) {
+  const buttons = [...row.children], from = buttons.map(b => b.getBoundingClientRect().left), focused = document.activeElement
+  row.append(...names.map(n => buttons.find(b => b.textContent === n)))
+  row.scrollLeft = 0
+  if (buttons.includes(focused)) focused.focus({ preventScroll: true }) // moving a button drops its focus
+  if (!calm()) buttons.forEach((b, i) => b.animate([{ translate: `${from[i] - b.getBoundingClientRect().left}px` }, { translate: 0 }], { duration: 280, easing: 'cubic-bezier(.23, 1, .32, 1)' }))
+}
+// Only meals that have recipes get a button. Favorites is always there, and says how to fill it.
+function chips(recipes, chosen, choose, community) {
+  const used = [...CATEGORIES, 'Condiments'].filter(c => recipes.some(r => inTab(r, c)))
+  return recipes.length ? choices('chips', 'Meal', ['', ...community ? [] : ['Favorites'], ...used], chosen, choose, false, c => c ? recipes.filter(r => inTab(r, c)).length : recipes.length) : null
+}
+
+const lines = v => v.split('\n').map(s => s.trim()).filter(Boolean)
+const servings = r => r.servings.replace(/\s*servings?$/i, '') // the label already says it
+
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(`Could not read ${file.name}. Use a photo or screenshot.`) })
+  const scale = Math.min(1, 1568 / Math.max(bitmap.width, bitmap.height))
+  const canvas = el('canvas', { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) })
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
+}
+
+function importBox() {
+  const input = el('textarea', { id: 'source', rows: 1, placeholder: me.web ? '' : 'https://' })
+  const files = el('input', { type: 'file', id: 'files', accept: 'image/*', multiple: true })
+  const go = el('button', { className: 'main onward' }, 'Get recipe', icon('next'))
+  const status = el('p', { className: 'status', role: 'status' })
+  const error = el('p', { className: 'error', role: 'alert' })
+
+  const again = el('div', { className: 'row' })
+  async function load(makeBody) {
+    error.textContent = ''
+    again.replaceChildren()
+    status.textContent = 'Reading the recipe. A video can take a minute or two, so keep this page open.'
+    go.disabled = files.disabled = form.ariaBusy = true
+    try {
+      draft = { ...EMPTY, ...await api('POST', 'import', await makeBody()) }
+      if (form.isConnected) location.hash = '#/new'
+    } catch (e) {
+      explain(error, e)
+      if (e.recipe?.more) {
+        const { url } = await makeBody()
+        again.replaceChildren(el('button', { type: 'button', textContent: 'Get another version from this page', onclick: () => load(() => ({ url, more: true })) }))
+      }
+    }
+    status.textContent = ''
+    go.disabled = files.disabled = form.ariaBusy = false
+    files.value = ''
+  }
+  files.onchange = () => files.files.length && load(async () => ({ images: await Promise.all([...files.files].map(shrink)) }))
+
+  const form = el('form', { className: 'add narrow', onsubmit(e) {
+    e.preventDefault()
+    const value = input.value.trim()
+    if (!value) { error.textContent = 'Paste a link or some recipe text first.'; return input.focus() }
+    // Phones often share "some words + link", so a short text with a link counts as a link.
+    const url = value.length < 400 && value.match(/https?:\/\/\S+/)?.[0]
+    load(() => url ? { url } : { text: value })
+  } },
+    el('label', { htmlFor: 'source' }, me.web ? 'Recipe text' : 'Link or recipe text', el('p', { className: 'hint', textContent: me.web ? 'Paste the text of a recipe, or use screenshots. Links only work in the app on Android or a Mac.' : 'Paste a link to a recipe website, TikTok, Instagram or YouTube, or the recipe text.' })),
+    input, el('div', { className: 'row' }, go, files, el('label', { htmlFor: 'files', className: 'button', textContent: 'Use screenshots' })), status, error, again)
+  return form
+}
+
+// Touch and trackpads slide the row by themselves. This adds dragging with a mouse.
+function dragToSlide(row) {
+  let from = null, start, moved = false, timer
+  row.ondragstart = e => e.preventDefault() // otherwise the browser drags the link itself
+  row.onpointerdown = e => {
+    moved = false
+    if (e.pointerType !== 'mouse' || e.button) return
+    clearTimeout(timer)
+    from = e.clientX
+    start = row.scrollLeft
+  }
+  row.onpointermove = e => {
+    if (from === null || (!moved && Math.abs(e.clientX - from) < 6)) return
+    if (!moved) row.setPointerCapture(e.pointerId)
+    moved = true
+    row.style.scrollSnapType = 'none'
+    row.scrollLeft = start + from - e.clientX
+  }
+  row.onpointerup = row.onpointercancel = e => {
+    if (from === null) return
+    const way = Math.sign(from - e.clientX)
+    from = null
+    if (!moved) return
+    // Go on to the next card in the direction of the drag.
+    const edge = row.getBoundingClientRect().left + parseFloat(getComputedStyle(row).paddingLeft)
+    const gaps = [...row.children].map(c => c.getBoundingClientRect().left - edge)
+    const gap = way > 0 ? gaps.find(g => g > -1) ?? gaps.at(-1) : gaps.findLast(g => g < 1) ?? gaps[0]
+    row.scrollBy({ left: gap, behavior: calm() ? 'auto' : 'smooth' })
+    timer = setTimeout(() => { row.style.scrollSnapType = '' }, 600)
+  }
+  row.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation() } }, true) // a drag must not count as a tap
+  return row
+}
+
+// A small bar that shows how far a row has been slid. It hides when everything fits.
+function scrollTrack(row) {
+  const thumb = el('i')
+  const track = el('div', { className: 'track', ariaHidden: 'true' }, thumb)
+  const update = () => {
+    const { clientWidth, scrollWidth, scrollLeft } = row
+    track.hidden = scrollWidth <= clientWidth + 1
+    thumb.style.width = `${clientWidth / scrollWidth * 100}%`
+    thumb.style.translate = `${scrollLeft / clientWidth * 100}%`
+  }
+  row.addEventListener('scroll', update, { passive: true })
+  new ResizeObserver(update).observe(row)
+  return track
+}
+
+// Lets the bold text slide from one choice to the next, by moving a window over a bold copy of the row.
+function slidingBold(row) {
+  for (const b of row.children) b.dataset.text = b.textContent
+  const bold = row.cloneNode(true)
+  bold.classList.add('bold')
+  bold.inert = true
+  const place = slide => {
+    const { offsetTop, offsetHeight } = row.querySelector('[aria-pressed=true]'), top = offsetTop - row.offsetTop
+    bold.classList.toggle('slides', slide)
+    for (const [name, px] of Object.entries({ top, bottom: row.offsetHeight - top - offsetHeight })) bold.style.setProperty(`--${name}`, `${px}px`)
+  }
+  row.addEventListener('click', () => place(true))
+  new ResizeObserver(() => place(false)).observe(row)
+  return el('div', { className: 'slider' }, row, bold)
+}
+
+// Where you are in the recipe you are cooking: { me, id, step, ticks }. It stays on this device for a week.
+// A cookie, because the Android app has no localStorage. shortcut: one recipe at a time, make it a list to cook several at once.
+const progress = {
+  get() { try { const p = JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )cooking=([^;]+)/)[1])); return p.me === me.name ? p : null } catch { return null } },
+  set(p) { document.cookie = `cooking=${encodeURIComponent(JSON.stringify({ me: me.name, ...p }))}; path=/; SameSite=Lax; max-age=${p ? 604800 : 0}` },
+}
+function resumeTile(recipes) {
+  const p = progress.get(), r = recipes.find(r => r.id === p?.id)
+  if (!r?.steps.length) return null
+  const step = Math.min(p.step, r.steps.length - 1) + 1
+  const bar = el('i', { ariaHidden: 'true' })
+  bar.style.setProperty('--done', `${step / r.steps.length * 100}%`)
+  return el('div', { className: 'resume' }, el('a', { href: `#/recipe/${r.id}/cook` }, picture(r), el('span', { textContent: `Continue · Step ${step} of ${r.steps.length}` }), el('strong', { textContent: r.title })),
+    el('button', { ariaLabel: `Stop cooking ${r.title}`, onclick() { progress.set(null); render() } }, icon('close')), bar)
+}
+
+let homeMeal = '', homeDish = ''
+const inDish = (r, dish) => dish === 'Favorites' ? r.favorite : r.dish === dish
+async function showHome() {
+  document.title = 'Your Cookbook'
+  listMeal = ''
+  const recipes = await api('GET', 'recipes')
+  const cards = dragToSlide(el('div', { className: 'cards' }))
+  function draw(fresh = false) {
+    cards.classList.toggle('fresh', fresh)
+    const found = recipes.filter(r => (!homeMeal || r.category === homeMeal) && (!homeDish || inDish(r, homeDish)))
+    cards.replaceChildren(...found.map(r => matchDish(el('a', { className: `card tint${r.id % 2}`, href: `#/recipe/${r.id}` }, el('div', { className: 'spot' }, picture(r)), el('div', { className: 'label' }, el('strong', {}, recipeName(r.title)), facts(r))), r)))
+    const look = !recipes.length && me.share?.on
+    if (!found.length) cards.append(el('a', { className: 'card tint0', href: look ? '#/community' : '#/add' }, el('div', { className: 'label' }, el('strong', {}, recipes.length ? 'Nothing here yet' : 'No recipes yet'), el('div', { className: 'facts', textContent: look ? 'See what others cook' : 'Add a recipe' }))))
+    cards.scrollLeft = 0
+  }
+  // Only dish types that the chosen meal has, so no button leads to an empty page.
+  const dishes = el('div', { className: 'dishes' })
+  function drawDishes() {
+    const used = ['Favorites', ...DISHES].filter(d => recipes.some(r => inDish(r, d) && (!homeMeal || r.category === homeMeal)))
+    if (!used.includes(homeDish)) homeDish = ''
+    dishes.hidden = !used.length
+    const inOrder = () => [...used].sort((a, b) => (b === homeDish) - (a === homeDish)) // the chosen dish goes first
+    const row = dragToSlide(choices('chips', 'Dish', inOrder(), homeDish, c => { homeDish = c; reorder(row, inOrder()); draw(true) }, true))
+    dishes.replaceChildren(el('a', { href: '#/recipes', ariaLabel: 'Search all recipes' }, icon('search')), row, scrollTrack(row))
+  }
+  drawDishes()
+  draw()
+  return [el('div', { className: 'home' },
+    el('header', {}, el('h1', {}, twoTone('Your Cookbook')), recipes.length ? el('a', { className: 'button', href: '#/surprise' }, icon('shuffle'), 'Surprise me') : null), resumeTile(recipes),
+    el('div', { className: 'browse' }, slidingBold(choices('meals', 'Meal', ['', ...CATEGORIES.toReversed()], homeMeal, c => { homeMeal = c; drawDishes(); draw(true) })), cards),
+    dishes)]
+}
+
+function showAdd() {
+  document.title = 'Add new recipe'
+  draft = null
+  return [bar('Add new recipe', '#/'), importBox(), el('p', { className: 'narrow' }, 'Nothing to import? ', el('a', { href: '#/new', textContent: 'Write it by hand' })),
+    el('section', { className: 'panel tips narrow' }, el('h2', { textContent: 'Tips' }), el('ol', { className: 'steps' }, (me.web ? [
+      'On a cooking website, select the ingredients and instructions, copy them and paste them here.',
+      'Recipe in a video? Take screenshots of the ingredients and instructions, or paste the caption.',
+    ] : [
+      'Recipes from cooking websites give the best results.',
+      'Videos with the ingredients and instructions in the caption work better than videos without.',
+    ]).map(tip => el('li', {}, el('span', { textContent: tip })))))]
+}
+
+let listMeal = ''
+// What is chosen on the Surprise me page: a list of names, or null for all. Leaving the page clears it, see render.
+let mood = {}
+const surprisePool = all => all.filter(r => r.dish !== 'Sauce' && Object.entries(mood).every(([kind, names]) => !names || names.includes(r[kind]))) // a sauce is not a meal
+async function surprise(pick) {
+  document.title = 'Surprise me'
+  const all = (await api('GET', 'recipes')).map(r => ({ ...r, speed: speedOf(r) }))
+  if (pick) return surprisePool(all).length ? showDeck(surprisePool(all)) : location.replace('#/surprise')
+  const count = el('p', { className: 'soft', role: 'status' }), go = el('button', { className: 'main onward', onclick() { deck = null; location.hash = '#/surprise/pick' } }, 'Surprise me', icon('next'))
+  // With everything on, the first tap chooses only that one. More taps add or remove, and an empty choice means everything again.
+  const group = (className, label, kind, names) => el('div', { className, role: 'group', ariaLabel: label }, names.map(name => el('button', { textContent: name, disabled: !all.some(r => r[kind] === name && r.dish !== 'Sauce'), onclick() {
+    const now = mood[kind] ?? [], next = now.includes(name) ? now.filter(n => n !== name) : [...now, name]
+    mood[kind] = next.length ? next : null
+    show()
+  } })))
+  const groups = { category: group('moods', 'Meal', 'category', CATEGORIES), speed: group('moods', 'Cooking time', 'speed', SPEEDS.map(([name]) => name)), dish: group('kinds', 'Kind of dish', 'dish', DISHES.filter(d => d !== 'Sauce' && all.some(r => r.dish === d))) }
+  function show() {
+    for (const [kind, row] of Object.entries(groups)) for (const b of row.children) b.ariaPressed = String(!b.disabled && (!mood[kind] || mood[kind].includes(b.textContent)))
+    const n = surprisePool(all).length
+    count.textContent = n ? `${n} recipe${n > 1 ? 's' : ''} to pick from` : 'No recipes fit this choice'
+    go.disabled = !n
+  }
+  show()
+  return [bar('Surprise me', '#/'), el('p', { className: 'soft', textContent: 'Everything is on. Tap what you feel like to narrow it down.' }), groups.category, el('h2', { textContent: 'Cooking time' }), groups.speed, el('h2', { textContent: 'Kind of dish' }), groups.dish, count, el('div', { className: 'float' }, go)]
+}
+
+// One recipe at a time: swipe left for another one, right to open it. The order is kept, so coming back from a recipe shows the same card.
+let deck = null
+function showDeck(pool) {
+  deck ??= pool.map(r => [Math.random(), r.id]).sort(([a], [b]) => a - b).map(([, id]) => id)
+  const stage = el('div', { className: 'deck' })
+  const no = el('button', { onclick: () => decide(-1) }, icon('close'), 'Not this'), yes = el('button', { className: 'main', onclick: () => decide(1) }, icon('check'), 'Looks good')
+  const move = x => `translate(${x}px) rotate(${x / 24}deg)`
+  let deciding = false
+  async function decide(way, from = 0) {
+    const card = stage.lastChild
+    if (deciding || !deck.length) return
+    deciding = true
+    if (!calm()) await card.animate([{ transform: move(from) }, { transform: move(way * innerWidth), opacity: .4 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).finished
+    deciding = false
+    if (way > 0) location.hash = `#/recipe/${deck[0]}/surprise`
+    else { deck.shift(); draw() }
+  }
+  function drag(card) {
+    let start = null, x = 0, moved = false
+    card.ondragstart = e => e.preventDefault()
+    card.onpointerdown = e => { if (!e.button && !deciding) { start = e; x = 0; moved = false } }
+    card.onpointermove = e => {
+      if (!start || (!moved && Math.abs(e.clientX - start.clientX) < 8)) return
+      if (!moved) card.setPointerCapture(e.pointerId)
+      moved = true
+      x = e.clientX - start.clientX
+      card.style.transform = move(x)
+      card.querySelector('.no').style.opacity = Math.min(1, -x / 90)
+      card.querySelector('.yes').style.opacity = Math.min(1, x / 90)
+    }
+    card.onpointerup = card.onpointercancel = e => {
+      if (!start) return
+      const quick = Math.abs(x) > 30 && Math.abs(x) / (e.timeStamp - start.timeStamp) > .5
+      start = null
+      if (e.type === 'pointerup' && (Math.abs(x) > 90 || quick)) return decide(Math.sign(x), x)
+      card.style.transform = ''
+      for (const word of card.querySelectorAll('em')) word.style.opacity = 0
+      if (moved && !calm()) card.animate([{ transform: move(x) }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.23, 1, .32, 1)' })
+    }
+    card.addEventListener('click', e => { if (moved) e.preventDefault() }) // a swipe must not count as a tap
+    return card
+  }
+  function draw() {
+    deck = deck.filter(id => pool.some(r => r.id === id)) // deleted in the meantime
+    no.disabled = yes.disabled = !deck.length
+    const cards = deck.slice(0, 2).map(id => pool.find(r => r.id === id)).map((r, i) => matchDish(drag(el('a', { className: `card pick tint${r.id % 2}`, href: `#/recipe/${r.id}/surprise`, inert: i > 0 }, el('em', { className: 'no', ariaHidden: 'true', textContent: 'Not this' }), el('em', { className: 'yes', ariaHidden: 'true', textContent: 'Looks good' }),
+      el('div', { className: 'spot' }, picture(r)), el('div', { className: 'label' }, el('strong', {}, recipeName(r.title)), facts(r)))), r))
+    stage.replaceChildren(...cards.reverse())
+    if (!cards.length) stage.append(el('div', { className: 'empty' }, el('p', { role: 'status', textContent: 'That was everything!' }), el('button', { className: 'main', textContent: 'Go again', onclick() { deck = null; render() } })))
+  }
+  draw()
+  return [bar('Surprise me', '#/surprise'), stage, el('div', { className: 'verdict' }, no, yes)]
+}
+
+// Condiments is a tab for sauces of any meal, not a meal itself.
+const inTab = (r, tab) => tab === 'Favorites' ? r.favorite : tab === 'Condiments' ? r.dish === 'Sauce' : r.category === tab
+// All of someone's own recipes, or with `community` those of everyone else that are not in this cookbook yet.
+async function showList(community = false) {
+  document.title = community ? 'Community' : 'Recipes'
+  let recipes = community ? (await api('GET', 'community?now')).recipes : await api('GET', 'recipes'), busy = community
+  const grid = el('ul', { className: 'list' }), tabs = el('div')
+  const none = el('p', { role: 'status' }), error = el('p', { className: 'error', role: 'alert' })
+  const search = el('input', { type: 'search', id: 'search', placeholder: 'Name or ingredient', oninput: () => draw() })
+  const finder = el('div', { className: 'search' }, icon('search'), el('label', { className: 'hidden', htmlFor: 'search', textContent: 'Search by name or ingredient' }), search)
+  function draw(fresh = false) {
+    grid.classList.toggle('fresh', fresh)
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
+    const found = recipes.filter(r => { if (listMeal && !inTab(r, listMeal)) return false; const all = [r.title, r.by, ...r.ingredients].join(' ').toLowerCase(); return words.every(w => all.includes(w)) })
+    grid.replaceChildren(...found.map(r => el('li', {}, el('a', { href: community ? `#/shared/${r.who}/${r.uid}` : `#/recipe/${r.id}` },
+      picture(r), el('div', {}, el('strong', { textContent: r.title }), facts(community ? { ...r, servings: '' } : r)),
+      icon('next')))))
+    none.textContent = found.length ? '' : listMeal === 'Favorites' && !words.length ? 'No favorites yet. Open a recipe and tap the heart.' : recipes.length ? 'No recipes match that search.'
+      : busy ? 'Getting everyone’s recipes…' : community ? 'Nothing new right now. Recipes that others add, and you don’t have yet, show up here.' : 'No recipes yet.'
+  }
+  function start(fresh) {
+    if ((community || listMeal !== 'Favorites') && !recipes.some(r => inTab(r, listMeal))) listMeal = ''
+    finder.hidden = !recipes.length
+    tabs.replaceChildren(...[chips(recipes, listMeal, c => { listMeal = c; draw(true) }, community)].filter(Boolean))
+    draw(fresh)
+  }
+  start()
+  if (community) api('GET', 'community').then(now => {
+    const same = JSON.stringify(now.recipes) === JSON.stringify(recipes)
+    busy = false
+    recipes = now.recipes
+    error.textContent = now.error
+    if (!same || !recipes.length) start(!same)
+  }, e => { busy = false; draw(); error.textContent = e.message })
+  return [bar(community ? 'Community' : 'All recipes', '#/'),
+    finder, tabs, grid, none, error, recipes.length || community ? null : el('a', { className: 'button main', href: '#/add', textContent: 'Add new recipe' })]
+}
+
+async function showShopping() {
+  document.title = 'Shopping list'
+  const items = await api('GET', 'shopping')
+  const left = el('p', { className: 'soft', role: 'status' })
+  const error = el('p', { className: 'error', role: 'alert' })
+  const attempt = async work => { error.textContent = ''; try { await work() } catch (e) { error.textContent = e.message } }
+  const clear = el('button', { textContent: 'Remove ticked items', onclick: () => attempt(async () => { await api('DELETE', 'shopping/done'); await render() }) })
+  function count() {
+    const open = items.filter(i => !i.done).length
+    left.textContent = !items.length ? '' : open ? `${open} of ${items.length} left to buy` : 'All done!'
+    clear.hidden = open === items.length
+  }
+  count()
+  const tick = item => {
+    const box = el('input', { type: 'checkbox', checked: item.done, onchange: () => attempt(async () => {
+      item.done = box.checked
+      count()
+      try { await api('PUT', `shopping/${item.id}`, { done: item.done }) } catch (e) { item.done = box.checked = !item.done; count(); throw e }
+    }) })
+    return el('li', { id: `item${item.id}` }, el('label', {}, box, el('span', { textContent: item.item })))
+  }
+  return [el('div', { className: 'shopping narrow' }, el('header', {}, el('h1', {}, twoTone('Shopping list')), left),
+    Object.values(Object.groupBy(items, i => i.recipeId)).map(group => el('section', { id: `group${group[0].recipeId}` },
+      el('div', { className: 'top' }, el('h2', {}, el('a', { href: `#/recipe/${group[0].recipeId}`, textContent: group[0].title })),
+        el('button', { textContent: 'Remove', ariaLabel: `Remove ${group[0].title}`, onclick: () => attempt(async () => { await api('DELETE', `shopping/recipe/${group[0].recipeId}`); await render() }) })),
+      el('ul', { className: 'checks' }, group.map(tick)))),
+    items.length ? null : el('div', { className: 'empty' }, el('p', { textContent: 'No recipes in basket' }), el('a', { className: 'button main', href: '#/recipes', textContent: 'Add Recipe' })),
+    error, el('div', { className: 'row' }, clear))]
+}
+
+// <steps> app.test.js runs this part on its own.
+// "Toast the buns: medium heat, 2 minutes" is a title with details. Older steps have no title.
+const stepParts = step => { const [, title = '', rest = step] = step.match(/^([^:]{2,60}): +(\S.*)$/s) ?? []; return [title, title ? rest[0].toUpperCase() + rest.slice(1) : rest] }
+const AMOUNT = '(?:\\d+/\\d+|\\d+(?:[.,]\\d+)?(?:\\s+\\d+/\\d+|\\s*[½¼¾])?|[½¼¾])', SECONDS = { h: 3600, u: 3600, m: 60, s: 1 }
+const TIME = new RegExp(`(?<![\\d.,/])(${AMOUNT})(?:\\s*(?:-|–|to|or|tot|of)\\s*${AMOUNT})?[\\s-]*(?:(?:more|additional|extra)\\s+)?(hours?|hrs?|uur|min(?:ute|uut|uten)?s?|sec(?:ond|onde|onden)?s?)\\b(?:\\s*(?:and|en)?\\s*(\\d+)\\s*(min(?:ute|uut|uten)?s?|sec(?:ond|onde|onden)?s?)\\b)?`, 'gi')
+const toCount = text => (text.replace(',', '.').match(/\d+\/\d+|\d+(?:\.\d+)?|[½¼¾]/g) ?? []).reduce((sum, part) => { const [a, b] = part.split('/'); return sum + ({ '½': .5, '¼': .25, '¾': .75 }[part] ?? (b ? a / b : +a)) }, 0)
+// Cuts a text into plain pieces and { text, seconds } for every time in it. Of "4-5 minutes" it takes the 4, so you look in time.
+function timesIn(text) {
+  const pieces = []
+  let from = 0
+  for (const m of text.matchAll(TIME)) {
+    const seconds = Math.round(toCount(m[1]) * SECONDS[m[2][0].toLowerCase()] + (m[3] ? m[3] * SECONDS[m[4][0].toLowerCase()] : 0))
+    if (!seconds) continue
+    pieces.push(text.slice(from, m.index), { text: m[0], seconds })
+    from = m.index + m[0].length
+  }
+  return [...pieces, text.slice(from)].filter(Boolean)
+}
+// How long a recipe takes, in minutes. A night counts as eight hours.
+const minutesIn = text => timesIn(text).reduce((sum, piece) => sum + (piece.seconds ?? 0) / 60, 0)
+const NIGHT = /overnight|\bnight|\bnacht/i, WAITING = /chill|refrigerat|fridge|freez|cool|marinat|overnight|store|\brest\b|\brise\b|proof|brine|koelkast|marineer|rusten|rijzen/i
+const inTime = minutes => { const m = Math.round(minutes / 5) * 5 || 5, h = Math.floor(m / 60); return [h && `${h} hr`, m % 60 && `${m % 60} min`].filter(Boolean).join(' ') }
+// Without a time from the recipe it is estimated: what the steps say, plus a minute and a half of work for each one. Waiting is not counted, like recipes do.
+// shortcut: checked against 26 recipes that do give a time, usually within a quarter of it. Let the AI estimate it if that is too rough.
+function timeOf({ time, steps }) {
+  const said = minutesIn(time) + (NIGHT.test(time) ? 480 : 0)
+  if (said) return { minutes: said, text: time }
+  if (!steps.length) return { minutes: 0, text: time }
+  const minutes = steps.filter(s => !WAITING.test(s)).reduce((sum, s) => sum + minutesIn(s), 0) + steps.length * 1.5 + 5
+  return { minutes, text: time || `About ${inTime(minutes)}${steps.some(s => WAITING.test(s) && (minutesIn(s) >= 20 || NIGHT.test(s))) ? ', plus waiting' : ''}` }
+}
+const shortTime = r => { const { minutes, text } = timeOf(r); return NIGHT.test(r.time) ? 'Overnight' : minutes ? inTime(minutes).replace(/^(\d+) hr (\d+) min$/, '$1h $2m') : text }
+const SPEEDS = [['Up to 30 min', 30], ['30 min to 1 hour', 60], ['1 to 2 hours', 120], ['Over 2 hours', Infinity]]
+const speedOf = r => { const { minutes } = timeOf(r); return minutes ? SPEEDS.find(([, most]) => minutes <= most)[0] : '' }
+// </steps>
+
+async function find(id, all) {
+  const recipe = (all ?? await api('GET', 'recipes')).find(r => r.id === id)
+  if (!recipe) throw new Error('That recipe no longer exists.')
+  return recipe
+}
+
+const stat = (symbol, label, value) => value ? el('div', {}, icon(symbol), el('span', { className: 'hidden', textContent: label }), el('strong', { textContent: value })) : null
+const hero = (r, from, heart) => matchDish(el('div', { className: `hero tint${(r.id ?? 0) % 2}` }, back(from), heart, el('h1', {}, recipeName(r.title)), picture(r),
+  el('div', { className: 'stats' }, stat('clock', 'Time', timeOf(r).text), stat('cutlery', 'Servings', servings(r).replace(/^[\d\s–-]+$/, 'Serves $&')), stat('tag', 'Meal', [r.category, r.dish].filter(Boolean).join(', ')), stat('person', 'From', r.by))), r)
+const recipeText = r => [r.ingredients.length ? [el('h2', { textContent: `Ingredients (${r.ingredients.length})` }),
+        el('ul', { className: 'ingredients' }, r.ingredients.map(i => el('li', {}, el('span', { textContent: i.replace(MISSING, '') }), MISSING.test(i) ? el('span', { className: 'gap', textContent: 'amount not given' }) : null)))] : null,
+      r.steps.length ? [el('h2', { textContent: 'Method' }), el('ol', { className: 'steps' }, r.steps.map(s => { const [title, rest] = stepParts(s); return el('li', {}, el('span', {}, title ? el('b', { textContent: title }) : null, rest)) }))] : null,
+      r.notes ? [el('h2', { textContent: 'Notes' }), el('p', { className: 'notes', textContent: r.notes })] : null,
+      r.sourceUrl ? el('p', { className: 'row' }, el('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open the original' })) : null].flat()
+
+async function showRecipe(id, picked) {
+  // A problem with the shopping list must not hide the recipe.
+  const [all, shopping] = await Promise.all([api('GET', 'recipes'), api('GET', 'shopping').catch(() => [])])
+  const r = await find(id, all)
+  document.title = r.title
+  const error = el('p', { className: 'error', role: 'alert' })
+  // Not confirm(): browsers block that inside a frame, and then the button does nothing.
+  const sure = el('dialog', { ariaLabel: 'Delete recipe' }, el('p', { textContent: `Delete “${r.title}”? ${me.share?.on ? 'It disappears from all your devices.' : 'This cannot be undone.'}` }),
+    el('div', { className: 'row' }, el('button', { textContent: 'Keep it', onclick: () => sure.close() }),
+      el('button', { className: 'danger', textContent: 'Delete', async onclick() {
+        this.disabled = true
+        try { await api('DELETE', `recipes/${id}`); location.replace('#/recipes') } catch (e) { error.textContent = e.message; this.disabled = false; sure.close() }
+      } })))
+  const heart = el('button', { className: 'heart', ariaLabel: 'Favorite', ariaPressed: String(r.favorite), async onclick() {
+    heart.disabled = true
+    error.textContent = ''
+    try { await api('PUT', `recipes/${id}/favorite`, { favorite: !r.favorite }); r.favorite = !r.favorite; heart.ariaPressed = String(r.favorite) } catch (e) { error.textContent = e.message }
+    heart.disabled = false
+  } }, icon('heart'))
+  const shareNote = el('p', { className: 'status soft', role: 'status' })
+  const share = el('button', { ariaPressed: String(!!r.shared), async onclick() {
+    share.disabled = true
+    try {
+      await api('PUT', `recipes/${id}/shared`, { shared: !r.shared })
+      r.shared = !r.shared
+      share.ariaPressed = String(r.shared)
+      share.classList.add('fresh')
+      share.replaceChildren(...shareLabel())
+      shareNote.textContent = r.shared ? 'Everyone with an account can now see this recipe.' : 'Only you can see this recipe now.'
+    } catch (e) { error.textContent = e.message }
+    share.disabled = false
+  } })
+  const link = el('input', { readOnly: true, ariaLabel: 'Link to this recipe', onfocus() { this.select() } }), sent = el('dialog', { ariaLabel: 'Share recipe' }, el('h2', { textContent: 'Share this recipe' }), el('p', { className: 'soft', textContent: 'Send this link. It opens the recipe in their app, and they get their own copy.' }), link,
+    el('div', { className: 'row' }, el('button', { textContent: 'Close', onclick: () => sent.close() }), el('button', { className: 'main', textContent: 'Copy link', onclick() { link.focus(); link.select(); document.execCommand('copy'); this.textContent = 'Copied' } })))
+  const send = el('button', { textContent: 'Share', async onclick() {
+    send.disabled = true
+    error.textContent = ''
+    try {
+      const { url } = await api('GET', `recipes/${id}/link`)
+      if (window.Phone?.share) Phone.share(`${r.title}\n${url}`)
+      else { link.value = url; sent.showModal() }
+    } catch (e) { error.textContent = e.message }
+    send.disabled = false
+  } })
+  const shareLabel = () => r.shared ? [icon('check'), 'Shared'] : ['Share']
+  share.append(...shareLabel())
+  const remove = el('button', { className: 'quiet', textContent: 'Delete', onclick: () => sure.showModal() })
+  const actions = el('div', { className: 'actions' })
+  const actionError = el('p', { className: 'error', role: 'alert' })
+  const listed = () => el('a', { className: 'button', href: '#/shopping' }, icon('check'), 'On shopping list')
+  if (r.steps.length) actions.append(el('a', { className: 'button main', href: `#/recipe/${id}/cook`, textContent: progress.get()?.id === id ? 'Continue Cooking' : 'Start Cooking' }))
+  if (r.ingredients.length) actions.append(shopping.some(i => i.recipeId === id) ? listed() : el('button', { textContent: 'Add to shopping list', async onclick() {
+    this.disabled = true
+    try { await api('POST', 'shopping', { recipeId: id }); const link = listed(); link.classList.add('fresh'); this.replaceWith(link); link.focus() } catch (e) { actionError.textContent = e.message; this.disabled = false }
+  } }))
+  actions.prepend(actionError)
+  return [el('article', { className: 'recipe' },
+    hero(r, picked ? '#/surprise/pick' : cameFrom, heart),
+    el('div', { className: 'sheet' }, recipeText(r),
+      r.by ? null : [el('div', { className: 'row' }, el('a', { className: 'button', href: `#/recipe/${id}/edit`, textContent: 'Edit' }), me.phone ? send : share, remove), shareNote], error, sure, sent)), actions]
+}
+
+// <match> app.test.js runs this part on its own.
+// Amounts, units and descriptions say nothing about which ingredient a step means.
+const VAGUE = new Set(`gram grams kilo cup tbsp tsp tablespoon teaspoon pinch handful clove slice piece can tin pack large small medium big fresh freshly dried ground whole
+  unsalted salted melted chopped sliced diced grated minced cooked raw cold warm hot boiling extra virgin the and for with some into from about optional
+  eetlepel theelepel snuf snufje teen teentje plak stuk stuks blik pak grote kleine verse gedroogde gemalen hele ongezouten gezouten gesmolten gehakte warme koude een het met voor van`.split(/\s+/))
+const nameWords = text => text.toLowerCase().split(/[^\p{L}]+/u).map(w => w.length < 4 ? w : w.replace(/ies$/, 'y').replace(/(o|ch|sh)es$/, '$1').replace(/([^s])s$/, '$1')).filter(w => w.length > 2 && !VAGUE.has(w))
+// Finds which ingredients each step uses for the first time.
+// shortcut: it compares words, so a step that says "dry ingredients" matches nothing. Let the AI link them on import if that matters.
+function perStep(ingredients, steps) {
+  const known = ingredients.map(text => ({ text, words: [...new Set(nameWords(text.split(/,(?!\d)|\(/)[0]))], amount: text.match(/^\d+(?:[.,]\d+)?/)?.[0] }))
+  const used = new Set()
+  return steps.map(step => {
+    const words = new Set(nameWords(step)), amounts = new Set(step.match(/\d+(?:[.,]\d+)?/g))
+    const claimed = new Set()
+    const found = known.map(k => ({ k, hits: k.words.filter(w => words.has(w)) })).filter(f => f.hits.length)
+    // The best match gets the word: "icing sugar" beats "sugar", and "10 g butter" the right one of two butters.
+    const score = f => f.hits.length + (amounts.has(f.k.amount) ? .5 : 0) + (used.has(f.k) ? .25 : 0)
+    const now = []
+    for (const { k, hits } of found.sort((a, b) => score(b) - score(a))) {
+      if (hits.every(w => claimed.has(w))) continue
+      hits.forEach(w => claimed.add(w))
+      if (!used.has(k)) now.push(k)
+    }
+    now.forEach(k => used.add(k))
+    return known.filter(k => now.includes(k)).map(k => k.text)
+  })
+}
+// </match>
+
+// Kitchen timers. They run on by the clock when you leave the page or close the app, and are kept in a cookie like `progress`.
+// shortcut: a phone only lets this page ring while the app is open. For ringing in the background the Android app needs a real alarm.
+const clock = el('section', { className: 'timers', ariaLabel: 'Timers' })
+let timers = [], ticking, audio, lastRing = 0
+try { timers = JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )timers=([^;]+)/)[1])) } catch {}
+const timeLeft = t => t.end ? t.end - Date.now() : t.left
+const asClock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), two = n => String(n).padStart(2, '0'); return (s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)) + ':' + two(s % 60) }
+// Sound is only allowed after a tap, so every tap wakes it up while there are timers.
+addEventListener('pointerdown', () => { if (timers.length) { audio ??= new AudioContext(); audio.resume() } }, true)
+function ring() {
+  if (!audio) return
+  for (const wait of [0, .25, .5]) {
+    const tone = audio.createOscillator(), volume = audio.createGain(), at = audio.currentTime + wait
+    tone.frequency.value = 880
+    volume.gain.setValueAtTime(.5, at)
+    volume.gain.exponentialRampToValueAtTime(.001, at + .2)
+    tone.connect(volume).connect(audio.destination)
+    tone.start(at)
+    tone.stop(at + .2)
+  }
+}
+function tick() {
+  timers.forEach((t, i) => {
+    const row = clock.children[i], ms = timeLeft(t)
+    if (ms <= 0 && !row.classList.contains('done')) return drawTimers()
+    row.firstChild.textContent = asClock(ms)
+    if (ms <= 0 && ms > -180_000 && Date.now() - lastRing > 2000) { lastRing = Date.now(); ring() } // stops by itself after three minutes
+  })
+}
+function drawTimers() {
+  document.cookie = `timers=${encodeURIComponent(JSON.stringify(timers))}; path=/; SameSite=Lax; max-age=${timers.length ? 86400 : 0}`
+  clock.replaceChildren(...timers.map(t => {
+    const done = timeLeft(t) <= 0, change = work => () => { work(); drawTimers() }
+    return el('div', { className: `timer${done ? ' done' : t.end ? '' : ' still'}`, role: done ? 'alert' : 'group', ariaLabel: `Timer: ${t.label}` }, el('strong', { textContent: asClock(timeLeft(t)) }), el('span', { textContent: done ? `${t.label} is done` : t.label }),
+      done ? el('button', { textContent: '+1 min', onclick: change(() => { t.end = Date.now() + 60_000 }) })
+        : t.end ? el('button', { ariaLabel: `Pause ${t.label}`, onclick: change(() => { t.left = timeLeft(t); delete t.end }) }, icon('pause')) : el('button', { ariaLabel: `Resume ${t.label}`, onclick: change(() => { t.end = Date.now() + t.left; delete t.left }) }, icon('play')),
+      el('button', { ariaLabel: `${done ? 'Stop' : 'Remove'} ${t.label}`, onclick: change(() => { timers = timers.filter(x => x !== t) }) }, icon('close')))
+  }))
+  clearInterval(ticking)
+  if (timers.some(t => t.end)) { ticking = setInterval(tick, 250); tick() }
+}
+function startTimer(label, seconds) {
+  audio ??= new AudioContext()
+  audio.resume()
+  // A second tap on the same time must not start it twice.
+  const same = timers.find(t => t.label === label && t.total === seconds && timeLeft(t) > 0)
+  if (!same) timers = [...timers, { label, total: seconds, end: Date.now() + seconds * 1000 }].slice(-10) // more do not fit in a cookie
+  drawTimers()
+  const row = clock.children[same ? timers.indexOf(same) : timers.length - 1]
+  row.scrollIntoView({ block: 'nearest' })
+  if (!calm()) row.animate([{ scale: .94 }, { scale: 1 }], { duration: 250, easing: 'cubic-bezier(.23, 1, .32, 1)' })
+}
+// Tap a usual time, or change it with + and − or by typing. The start button says what you get.
+function timerDialog() {
+  const fields = [['Hours', 99, 1], ['Minutes', 999, 1], ['Seconds', 59, 5]].map(([name, max, by]) => {
+    const input = el('input', { type: 'number', id: `timer${name}`, inputMode: 'numeric', min: 0, max, onfocus() { this.select() }, oninput: show })
+    const step = by => { const v = Math.max(0, +input.value + by); if (v <= max) input.value = v; show() }
+    return { input, view: el('div', {}, el('label', { htmlFor: input.id, textContent: name }), el('button', { type: 'button', ariaLabel: `More ${name.toLowerCase()}`, onclick: () => step(by) }, icon('plus')), input,
+      el('button', { type: 'button', ariaLabel: `Fewer ${name.toLowerCase()}`, onclick: () => step(-by) }, icon('minus'))) }
+  })
+  const total = () => { const [h, m, s] = fields.map(f => +f.input.value); return h * 3600 + m * 60 + s }
+  const set = seconds => { [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].forEach((v, i) => { fields[i].input.value = v }); show() }
+  const quick = [1, 3, 5, 10, 15, 20, 30, 60].map(m => ({ seconds: m * 60, button: el('button', { type: 'button', textContent: m === 60 ? '1 hour' : `${m} min`, onclick: () => set(m * 60) }) }))
+  const start = el('button', { className: 'main' })
+  function show() {
+    const seconds = total()
+    for (const q of quick) q.button.ariaPressed = String(q.seconds === seconds)
+    start.disabled = !seconds
+    start.textContent = seconds ? `Start ${[[Math.floor(seconds / 3600), 'h'], [Math.floor(seconds / 60) % 60, 'min'], [seconds % 60, 'sec']].filter(([n]) => n).map(p => p.join(' ')).join(' ')}` : 'Start'
+  }
+  const box = el('dialog', { className: 'timing', ariaLabel: 'New timer' }, el('form', { onsubmit(e) {
+    e.preventDefault()
+    let n = 1
+    while (timers.some(t => t.label === `Timer ${n}`)) n++
+    startTimer(`Timer ${n}`, total())
+    box.close()
+  } }, el('h2', { textContent: 'How long?' }), el('div', { className: 'quick', role: 'group', ariaLabel: 'Usual times' }, quick.map(q => q.button)), el('div', { className: 'clock' }, fields.map(f => f.view)),
+    el('div', { className: 'row' }, el('button', { type: 'button', textContent: 'Cancel', onclick: () => box.close() }), start)))
+  return Object.assign(box, { ask() { set(600); box.showModal(); start.focus() } }) // not a field: that would open the keyboard on a phone
+}
+
+// The steps with the current one highlighted. Scrolling, tapping a step and the buttons all move it. Ingredients and timers stay on top, or beside the steps on a wide screen.
+async function showCook(id) {
+  const r = await find(id)
+  const leave = () => location.replace(recipeHash === `#/recipe/${id}/surprise` ? recipeHash : `#/recipe/${id}`)
+  if (!r.steps.length) return leave()
+  document.title = `Cooking ${r.title}`
+  let at, moving
+  const ingredients = r.ingredients.map(i => i.replace(MISSING, ''))
+  const needed = perStep(ingredients, r.steps)
+  // Go on where this recipe was left.
+  const before = progress.get()?.id === id ? progress.get() : { step: 0, ticks: [] }
+  const ticked = new Set(before.ticks)
+  // An ingredient can be in the list on top and under its step, so both boxes follow each other.
+  const boxes = ingredients.map(() => [])
+  const checks = (names, label, step) => el('ul', { className: 'checks', ariaLabel: label }, names.map(name => {
+    const n = ingredients.indexOf(name), box = el('input', { type: 'checkbox', checked: ticked.has(n), onchange() {
+      ticked[box.checked ? 'add' : 'delete'](n)
+      for (const b of boxes[n]) b.checked = box.checked
+      if (step === undefined || step === at) relabel(); else go(step)
+    } })
+    boxes[n].push(box)
+    return el('li', {}, el('label', {}, box, el('span', { textContent: name })))
+  }))
+  const steps = r.steps.map((s, i) => {
+    const [title, rest] = stepParts(s)
+    return el('li', {}, el('div', { className: 'step', onclick: () => go(i) }, title ? el('strong', { textContent: title }) : null,
+      el('p', {}, timesIn(rest).map(p => p.seconds ? el('button', { type: 'button', ariaLabel: `Start a timer for ${p.text}`, onclick(e) { e.stopPropagation(); startTimer(title || `Step ${i + 1}`, p.seconds) } }, icon('clock'), p.text) : p))),
+      needed[i].length > 1 ? checks(needed[i], 'Ingredients for this step', i) : null)
+  })
+  const all = checks(ingredients, 'All ingredients')
+  const tally = el('h2'), side = el('div', { className: 'side', hidden: true }, tally, all)
+  const open = el('button', { className: 'toggle', ariaExpanded: 'false', onclick() { side.hidden = !side.hidden; open.ariaExpanded = String(!side.hidden); go(at, true) } })
+  const newTimer = timerDialog()
+  const relabel = () => {
+    progress.set({ id, step: at, ticks: [...ticked] })
+    open.textContent = tally.textContent = `Ingredients (${ticked.size} of ${ingredients.length})`
+    const missing = steps[at].querySelectorAll('input:not(:checked)').length
+    next.textContent = (at === steps.length - 1 ? 'Done' : missing ? 'Next' : 'Next step') + (missing ? ` (${missing} to add)` : '')
+  }
+  const list = el('ol', { onscroll() {
+    if (moving) return
+    const middle = list.scrollTop + list.clientHeight / 2
+    mark(Math.max(0, steps.findLastIndex(li => li.offsetTop <= middle)))
+  } }, steps)
+  const count = el('p', { role: 'status' }), done = el('i') // the text beside it says the same to screen readers
+  const previous = el('button', { textContent: 'Previous', onclick: () => go(at - 1) })
+  const next = el('button', { className: 'dark', onclick() { if (at < steps.length - 1) return go(at + 1); progress.set(null); leave() } })
+  function mark(i) {
+    if (i === at) return
+    at = i
+    steps.forEach((li, n) => { li.ariaCurrent = n === i ? 'step' : null })
+    count.textContent = `Step ${i + 1} of ${steps.length}`
+    done.style.setProperty('--done', `${(i + 1) / steps.length * 100}%`)
+    previous.disabled = i === 0
+    relabel()
+  }
+  function go(i, now) {
+    mark(i)
+    clearTimeout(moving)
+    moving = setTimeout(() => { moving = 0 }, 800) // the sliding itself must not change the step
+    const li = steps[i]
+    list.scrollTo({ top: Math.min(li.offsetTop - (list.clientHeight - li.offsetHeight) / 2, li.offsetTop - 32), behavior: now || calm() ? 'auto' : 'smooth' })
+  }
+  mark(Math.min(before.step, steps.length - 1))
+  keepAwake()
+  return [matchDish(el('div', { className: `cook tint${id % 2}`, arrive() { this.querySelector('.pins').append(clock); if (at) go(at, true) } }, // it can only scroll once it is on the page
+    el('header', {}, el('button', { className: 'back', ariaLabel: 'Stop cooking', onclick: leave }, icon('close')), el('div', {}, el('h1', { textContent: r.title }), count)),
+    el('div', { className: 'done', ariaHidden: 'true' }, done),
+    el('div', { className: 'pins' }, el('div', { className: 'row' }, ingredients.length ? open : null, el('button', { className: 'new', onclick: () => newTimer.ask() }, icon('plus'), 'Timer')), ingredients.length ? side : null),
+    list, el('footer', {}, previous, next), newTimer), r)]
+}
+
+// Browsers only allow this on localhost or https, so on a phone over Wi-Fi the screen can still switch off.
+let awake
+const cooking = () => location.hash.endsWith('/cook')
+async function keepAwake() {
+  if (!cooking() || document.hidden) return
+  awake = await navigator.wakeLock?.request('screen').catch(() => null)
+  if (!cooking()) awake?.release()
+}
+document.addEventListener('visibilitychange', keepAwake)
+
+function photoPicker(r, id) {
+  const src = data => 'data:image/jpeg;base64,' + data
+  const chosen = el('img', { className: 'chosen', alt: 'Chosen photo', hidden: !r.image && !r.imageSize, src: r.image ? src(r.image) : r.imageSize ? imageUrl(r) : '' })
+  const strip = el('div', { className: 'strip', role: 'group', ariaLabel: 'Photos to choose from', hidden: true })
+  const status = el('p', { className: 'status', role: 'status' })
+  function fill(photos) {
+    strip.hidden = !photos.length
+    strip.replaceChildren(...photos.map((data, i) => el('button', { type: 'button', ariaPressed: String(data === r.image), onclick() {
+      r.image = data
+      chosen.src = src(data)
+      chosen.animate({ opacity: [.3, 1] }, { duration: 200, easing: 'ease' })
+      chosen.hidden = false
+      for (const b of strip.children) b.ariaPressed = String(b === this)
+    } }, el('img', { src: src(data), alt: `Photo ${i + 1}` }))))
+  }
+  if (r.photos?.length) {
+    fill(r.photos)
+    status.textContent = 'Tap another photo to use that one.'
+    return [chosen, strip, status]
+  }
+  const change = el('button', { type: 'button', textContent: 'Change photo', async onclick() {
+    change.disabled = true
+    status.textContent = 'Getting photos…'
+    try { fill((await api('POST', 'photos', { url: r.sourceUrl })).photos); change.remove(); status.textContent = 'Tap a photo to use it.' }
+    catch (e) { status.textContent = e.message; change.disabled = false }
+  } })
+  return [chosen, strip, status, r.sourceUrl && !me.web ? el('div', { className: 'row' }, change) : null]
+}
+
+// A page can hold several versions of a dish. Each is read once, so going back to one is free.
+function versionPicker(r) {
+  if (!(r.versions?.length > 1)) return null
+  r.version ??= r.versions[0]
+  r.read ??= { [r.version]: r }
+  const status = el('p', { className: 'status', role: 'status' })
+  const error = el('p', { className: 'error', role: 'alert' })
+  const row = choices('chips', 'Version', r.versions, r.version, async version => {
+    if (version === r.version) return
+    error.textContent = ''
+    status.textContent = `Reading ${version}…`
+    for (const b of row.children) b.disabled = true
+    try {
+      const next = r.read[version] ??= { ...EMPTY, ...await api('POST', 'import', { url: r.sourceUrl, version }), versions: r.versions, version, read: r.read }
+      if (draft === r && row.isConnected) { draft = next; await render() }
+    } catch (e) {
+      error.textContent = e.message
+      status.textContent = ''
+      for (const b of row.children) { b.disabled = false; b.ariaPressed = String(b.textContent === r.version) }
+    }
+  })
+  return el('div', { className: 'narrow' }, el('h2', { textContent: `This page has ${r.versions.length} versions. Which one do you want?` }), row, status, error)
+}
+
+function showForm(r, id) {
+  document.title = id ? `Edit ${r.title}` : 'New recipe'
+  const field = (name, label, value, { hint, tag = 'input', ...props } = {}) =>
+    el('div', {}, el('label', { htmlFor: name }, label, hint ? el('p', { className: 'hint', textContent: hint }) : null), el(tag, { id: name, name, value, ...props }))
+  const select = (name, label, options) => el('div', {}, el('label', { htmlFor: name, textContent: label }), el('div', { className: 'select' },
+    el('select', { id: name, name }, ['', ...options].map(c => el('option', { value: c, textContent: c || 'None', selected: c === (r[name] ?? '') }))), icon('next')))
+  const error = el('p', { className: 'error', role: 'alert' })
+  const save = el('button', { className: 'main onward' }, 'Save recipe', icon('next'))
+  return [bar(id ? 'Edit recipe' : r === draft ? 'Check the recipe' : 'New recipe', id ? `#/recipe/${id}` : '#/add'),
+    r === draft ? el('p', { className: 'narrow soft', textContent: 'Compare this with the original before you save it. Amounts the source left out are marked.' }) : null, r === draft ? versionPicker(r) : null,
+    el('form', { className: 'edit narrow', async onsubmit(e) {
+      e.preventDefault()
+      const f = Object.fromEntries(new FormData(e.target))
+      save.disabled = true
+      try {
+        const body = { ...f, ingredients: lines(f.ingredients), steps: lines(f.steps), sourceUrl: r.sourceUrl, image: r.image ?? '', more: r.versions?.length > 1 }
+        const saved = await api(id ? 'PUT' : 'POST', id ? `recipes/${id}` : 'recipes', body)
+        draft = null
+        location.replace(`#/recipe/${saved.id}`)
+      } catch (err) { explain(error, err); save.disabled = false }
+    } },
+      el('div', {}, photoPicker(r, id)),
+      field('title', 'Title', r.title, { required: true, maxLength: 300 }),
+      el('div', { className: 'pair' }, field('time', 'Time', r.time, { maxLength: 200, placeholder: r.title ? timeOf(r).text : '' }), field('servings', 'Servings', r.servings, { maxLength: 200 })),
+      el('div', { className: 'pair' }, select('category', 'Meal', CATEGORIES), select('dish', 'Dish', DISHES)),
+      field('ingredients', 'Ingredients', r.ingredients.join('\n'), { tag: 'textarea', hint: 'One per line', rows: 8 }),
+      field('steps', 'Method', r.steps.join('\n'), { tag: 'textarea', hint: 'One step per line. In “Toast the buns: medium heat, 2 minutes” the first part is shown large.', rows: 8 }),
+      field('notes', 'Notes', r.notes, { tag: 'textarea', rows: 3 }),
+      error, el('div', { className: 'float' }, save))]
+}
+
+// A form with name and password fields that sends itself to the server.
+function accountForm(fields, button, send) {
+  const error = el('p', { className: 'error', role: 'alert' })
+  const go = el('button', { className: 'main', textContent: button })
+  return el('form', { async onsubmit(e) {
+    e.preventDefault()
+    go.disabled = true
+    error.textContent = ''
+    try { await send(Object.fromEntries(new FormData(e.target)), e.target) } catch (err) { error.textContent = err.message }
+    go.disabled = false
+  } }, fields.flatMap(([name, label, props, hint]) => [el('label', { htmlFor: name }, label, hint ? el('p', { className: 'hint', textContent: hint }) : null), el('input', { id: name, name, required: true, ...props })]), error, go)
+}
+const NAME = ['name', 'Name', { autocomplete: 'username', maxLength: 40, autocapitalize: 'words' }]
+const NEW_PASSWORD = ['password', 'Password', { type: 'password', autocomplete: 'new-password', minLength: 8, maxLength: 200 }, 'At least 8 characters']
+
+function showLogin(mode) {
+  document.title = 'Your Cookbook'
+  const enter = path => async values => { await api('POST', path, values); location.reload() }
+  const other = (textContent, next) => el('button', { type: 'button', className: 'link', textContent, onclick: () => { main.replaceChildren(...showLogin(next)); main.querySelector('input').focus() } })
+  const view = {
+    first: () => ['Create your account', 'You are the first, so you can invite others later.', accountForm([NAME, NEW_PASSWORD], 'Create account', enter('signup')), null],
+    join: () => ['Create your account', 'You need an invitation code from the person who runs this cookbook.', accountForm([['code', 'Invitation code', { autocomplete: 'off', autocapitalize: 'characters', maxLength: 20 }], NAME, NEW_PASSWORD], 'Create account', enter('signup')), other('I already have an account', 'login')],
+    login: () => ['Your Cookbook', '', accountForm([NAME, ['password', 'Password', { type: 'password', autocomplete: 'current-password', maxLength: 200 }]], 'Log in', enter('login')), other('I have an invitation code', 'join')],
+  }[mode]()
+  return [el('div', { className: 'login' }, el('h1', {}, twoTone(view[0])), view[1] ? el('p', { className: 'soft', textContent: view[1] }) : null, view[2], view[3])]
+}
+
+function showAccount() {
+  document.title = 'Settings'
+  const error = el('p', { className: 'error', role: 'alert' })
+  const code = el('div', { role: 'status' })
+  const invite = el('button', { textContent: 'Make an invitation code', async onclick() {
+    invite.disabled = true
+    error.textContent = ''
+    try { code.replaceChildren(el('p', { className: 'code', textContent: (await api('POST', 'invites', {})).code }), el('p', { className: 'soft', textContent: 'Works once, for a week. They open the app, tap “I have an invitation code” and fill it in. It is shown only now.' })) } catch (e) { error.textContent = e.message }
+    invite.disabled = false
+  } })
+  const changed = el('p', { className: 'status', role: 'status' })
+  const change = accountForm([['current', 'Current password', { type: 'password', autocomplete: 'current-password', maxLength: 200 }], ['password', 'New password', ...NEW_PASSWORD.slice(2)]], 'Change password',
+    async (values, form) => { changed.textContent = ''; await api('PUT', 'password', values); form.reset(); changed.textContent = 'Password changed. Your other devices have to log in again.' })
+  const restored = el('p', { className: 'status', role: 'status' }), restoreError = el('p', { className: 'error', role: 'alert' })
+  const file = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, async onchange() {
+    if (!file.files[0]) return
+    restored.textContent = restoreError.textContent = ''
+    try {
+      const backup = await file.files[0].text().then(JSON.parse).catch(() => { throw new Error('That file is not a cookbook backup.') })
+      const { added, skipped } = await api('POST', 'restore', backup)
+      restored.textContent = `${added} recipe${added === 1 ? '' : 's'} added.` + (skipped ? ` ${skipped} ${skipped === 1 ? 'was' : 'were'} already here.` : '')
+    } catch (e) { restoreError.textContent = e.message }
+    file.value = ''
+  } })
+  // Recipes from before the steps had titles.
+  const short = el('div', { className: 'line', hidden: true }), wordy = r => !r.by && r.steps.filter(s => s.length > 60 && !stepParts(s)[0]).length > r.steps.length / 3
+  api('GET', 'recipes').then(all => {
+    const todo = all.filter(wordy), status = el('p', { className: 'status', role: 'status' }), error = el('p', { className: 'error', role: 'alert' })
+    short.hidden = !todo.length
+    short.append(el('div', {}, el('h3', { textContent: 'Shorter instructions' }), el('p', { textContent: `Rewrites the steps of ${todo.length} recipe${todo.length > 1 ? 's' : ''} into short ones that are easy to read while cooking. It uses a little AI credit and replaces the old text, so save a backup first if you want to keep that.` })),
+      el('button', { textContent: 'Shorten', async onclick() {
+        this.disabled = true
+        error.textContent = ''
+        let done = 0, failed = 0, inRow = 0
+        for (const r of todo) {
+          status.textContent = `${done + failed + 1} of ${todo.length}: ${r.title}`
+          try { await api('POST', `recipes/${r.id}/shorten`, {}); done++; inRow = 0 } catch (e) { error.textContent = e.message; failed++; if (++inRow === 2) break }
+        }
+        status.textContent = `${done} recipe${done === 1 ? '' : 's'} done.` + (done < todo.length ? ` ${todo.length - done} kept the old text. Open this page again to retry.` : '')
+      } }), status, error)
+  }).catch(() => {})
+  const look = el('div', { className: 'segment', role: 'group', ariaLabel: 'Appearance' }, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([choice, textContent]) =>
+    el('button', { textContent, ariaPressed: String(lookChoice() === choice), onclick() {
+      document.cookie = `look=${choice}; path=/; SameSite=Lax; max-age=${choice === 'auto' ? 0 : 34560000}` // 400 days, the longest a browser allows
+      applyLook()
+      for (const b of this.parentNode.children) b.ariaPressed = String(b === this)
+    } })))
+  const group = (title, ...rows) => rows.some(Boolean) ? el('section', { className: 'group' }, el('h2', { textContent: title }), el('div', {}, rows)) : null
+  // One setting: what it is on the left, what you can do on the right, and anything to report below.
+  const line = (title, about, control, ...below) => el('div', { className: 'line' }, el('div', {}, el('h3', { textContent: title }), typeof about === 'string' ? el('p', { textContent: about }) : about), control, below)
+  const fold = (title, about, ...inside) => el('details', { className: 'line' }, el('summary', {}, el('div', {}, el('h3', { textContent: title }), el('p', { textContent: about })), icon('next')), inside)
+  const page = (name, ...groups) => [el('div', { className: 'narrow settings' }, el('header', {}, el('h1', { textContent: 'Settings' })), name, groups)]
+  const profile = name => el('section', { className: 'profile', ariaLabel: 'Profile' }, el('strong', { textContent: name }))
+  const backup = line('Backup', 'All your recipes and photos in one file.', el('div', { className: 'pairs' }, el('a', { className: 'button', href: '/api/backup', download: '', textContent: 'Save' }), el('button', { textContent: 'Put back', onclick: () => file.click() })), file, restored, restoreError)
+  const appearance = line('Appearance', 'Auto follows your device.', look)
+  if (me.phone) {
+    const here = me.mac ? 'this Mac' : 'this phone'
+    const sharing = el('p', { role: 'status' }), shareError = el('p', { className: 'error', role: 'alert' })
+    const again = el('button', { textContent: 'Sync', onclick: () => share() })
+    async function share() {
+      again.hidden = !me.share.on
+      sharing.textContent = me.share.on ? 'Saving…' : `Only on ${here}. Log in to keep them online too.`
+      if (!me.share.on) return
+      again.disabled = true
+      shareError.textContent = ''
+      try { await syncNow() } catch (e) { me.share.error = e.message }
+      again.disabled = false
+      sharing.textContent = me.share.error ? 'Not up to date.' : `Up to date since ${new Date(me.share.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+      shareError.textContent = me.share.error
+    }
+    share()
+    const renewed = el('p', { className: 'status', role: 'status' }), renewError = el('p', { className: 'error', role: 'alert' })
+    const renew = el('button', { textContent: 'Check', ariaLabel: 'Check for updates', async onclick() {
+      renew.disabled = true
+      renewError.textContent = ''
+      renewed.textContent = 'Checking…'
+      try {
+        const { version } = await api('POST', 'update', {})
+        if (version) {
+          renewed.textContent = 'Installing the new version…'
+          for (let tries = 0; ; tries++) {
+            await new Promise(done => setTimeout(done, 300))
+            if ((await api('GET', 'me').catch(() => null))?.user?.version === version) return location.reload()
+            if (tries > 50) throw new Error('This takes too long. Close the app completely and open it again.')
+          }
+        }
+        renewed.textContent = 'You have the newest version.'
+      } catch (e) { renewed.textContent = ''; renewError.textContent = e.message }
+      renew.disabled = false
+    } })
+    const about = el('p', { textContent: me.key ? me.profile ? 'Comes with your account.' : `Saved on ${here}.` : 'Needed to add recipes from links, text and pictures.' })
+    const key = accountForm([['key', 'Your own key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'sk-ant-…' }]], 'Save key',
+      async (values, form) => { await api('PUT', 'key', values); me.key = true; form.reset(); about.textContent = `Your own key is saved on ${here}.` })
+    const keyFold = fold('AI key', '', key)
+    keyFold.querySelector('p').replaceWith(about)
+    return page(me.profile ? profile(me.name) : el('section', { className: 'profile' }, el('strong', { textContent: 'Log in' }), loginForm()),
+      group('App', appearance, me.version ? line('Updates', 'They also arrive by themselves.', renew, renewed, renewError) : null),
+      group('Recipes', line('Online copy', sharing, again, shareError), backup, short),
+      group('More', keyFold, me.profile ? null : fold('Sharing key', 'Only for whoever runs this cookbook.', accountForm([['share', 'Sharing key', { type: 'password', autocomplete: 'off', maxLength: 300, placeholder: 'github_pat_…' }]], 'Save sharing key',
+        async (values, form) => { await api('PUT', 'share-key', { key: values.share }); me.share.on = true; form.reset(); share() }))),
+      me.profile ? group('Account', line('Log out', 'Your recipes are back when you log in again.', el('button', { textContent: 'Log out', async onclick() {
+        this.disabled = true
+        this.textContent = 'Logging out…'
+        try { await api('POST', 'logout', {}); me = draft = null; homeMeal = homeDish = ''; location.hash = '#/'; await render() } catch (e) { error.textContent = e.message; this.disabled = false; this.textContent = 'Log out' }
+      } }), error)) : null,
+      me.version ? el('p', { className: 'version', textContent: `Version ${me.version.replace(/(....)(..)(..)(..)(..).*/, '$1-$2-$3, $4:$5')} UTC` }) : null)
+  }
+  return page(profile(me.name), group('App', appearance), group('Recipes', backup, short),
+    group('Account', me.owner ? line('Invite someone', 'They get their own cookbook. Recipes they add use your AI credit.', invite, code) : null, fold('Change password', 'Your other devices have to log in again.', change, changed),
+      line('Log out', 'Your recipes stay here.', el('button', { textContent: 'Log out', async onclick() { this.disabled = true; try { await api('POST', 'logout', {}); await document.body.animate({ opacity: 0 }, { duration: 200, easing: 'ease', fill: 'forwards' }).finished; location.hash = '#/'; location.reload() } catch (e) { error.textContent = e.message; this.disabled = false } } }), error)))
+}
+
+const OUT = 'cubic-bezier(.23, 1, .32, 1)'
+// Puts a new text in place, and lets it fade in.
+function say(e, text) {
+  if (e.textContent === text) return
+  e.textContent = text
+  e.animate({ opacity: [0, 1], ...calm() ? {} : { translate: ['0 .375rem', '0 0'] } }, { duration: 240, easing: OUT })
+}
+// The next page opens as a circle from this point.
+const openFrom = (x, y) => { door = [x, y, Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))] }
+// The password is the personal code, and alone decides who logs in. The username is only there because people expect one.
+function loginForm() {
+  const shape = (className, viewBox, inside) => { const box = el('span', { innerHTML: `<svg class="${className}" viewBox="${viewBox}" aria-hidden="true">${inside}</svg>` }); return box.firstChild }
+  const name = el('input', { name: 'username', placeholder: 'Username', ariaLabel: 'Username', autocomplete: 'username', autocapitalize: 'none', spellcheck: false, maxLength: 40 })
+  const code = el('input', { name: 'code', type: 'password', placeholder: 'Password', ariaLabel: 'Password', required: true, autocomplete: 'current-password', inputMode: 'numeric', oninput: tidy })
+  const ring = shape('ring', '0 0 44 44', '<circle cx="22" cy="22" r="20.500" pathLength="1"/>')
+  function tidy() {
+    // Visible digits are in groups of three, but not while something in the middle is being corrected.
+    if (code.type === 'text' && code.selectionStart === code.value.length) code.value = code.value.replace(/\D/g, '').slice(0, 15).replace(/(...)(?=.)/g, '$1 ')
+    const typed = Math.min(code.value.replace(/\D/g, '').length / 15, 1) // the ring around the key is full at fifteen digits
+    ring.style.strokeDashoffset = 1 - typed
+    ring.style.opacity = typed && 1
+  }
+  const show = el('button', { type: 'button', textContent: 'Show', ariaLabel: 'Show password', onclick() {
+    const seen = code.type === 'password'
+    code.type = seen ? 'text' : 'password'
+    if (seen) { code.setSelectionRange(code.value.length, code.value.length); tidy() } else code.value = code.value.replaceAll(' ', '')
+    say(show, seen ? 'Hide' : 'Show')
+    code.animate({ opacity: [0, 1], filter: ['blur(.25rem)', 'none'] }, { duration: 260, easing: OUT })
+    show.ariaLabel = `${show.textContent} password`
+  } })
+  const error = el('p', { className: 'error', role: 'alert' }), hint = el('p', { role: 'status', textContent: 'Your password is the 15 digits you were given.' })
+  // Two circles that melt together where they touch.
+  const go = el('button', { className: 'go', ariaLabel: 'Log in' }, shape('drop', '0 0 84 56', '<filter id="melt" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.500"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -9"/></filter><g filter="url(#melt)"><circle cx="19" cy="28" r="14"/><circle cx="56" cy="28" r="27"/></g>'), icon('next'))
+  // The small one goes in and out of the big one while waiting, and moves on from where it is when that ends.
+  const small = go.querySelector('circle')
+  let waiting
+  const move = (x, options) => { const from = getComputedStyle(small).transform; waiting?.cancel(); waiting = small.animate({ transform: [from, `translateX(${x}px)`] }, { fill: 'forwards', ...options }) }
+  return el('form', { className: 'signin', async onsubmit(e) {
+    e.preventDefault()
+    go.disabled = true
+    error.textContent = ''
+    if (!calm()) move(36, { duration: 700, easing: 'cubic-bezier(.77, 0, .175, 1)', iterations: Infinity, direction: 'alternate' })
+    try {
+      await api('POST', 'profile', { code: code.value })
+      document.activeElement?.blur() // closes the keyboard of a phone before the page changes
+      say(hint, 'Getting your recipes…')
+      await api('POST', 'sync', {}).catch(() => {}) // so the cookbook does not open empty
+      me = null
+      const pane = this.closest('.pane')
+      if (pane && !calm()) {
+        move(36, { duration: 260, easing: OUT })
+        const lines = [...pane.querySelectorAll('header, h1, .field'), hint]
+        await Promise.all(lines.map((line, i) => line.animate({ opacity: 0, translate: '0 -.75rem' }, { duration: 220, delay: i * 25, easing: OUT, fill: 'forwards' }).finished))
+      }
+      const { right, top, height } = go.getBoundingClientRect()
+      openFrom(right - 28, top + height / 2)
+      await render()
+    } catch (err) {
+      say(error, err.message)
+      go.disabled = false
+      if (waiting) move(0, { duration: 300, easing: OUT, fill: 'none' })
+      if (!calm()) code.parentNode.animate([0, -8, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 280, easing: 'ease-out' })
+    }
+  } }, el('div', { className: 'field' }, el('span', {}, icon('person')), name), el('div', { className: 'field' }, el('span', {}, icon('key'), ring), code, show),
+    el('div', {}, el('div', {}, error, hint), go))
+}
+// The still life behind every page.
+const leaves = Array.from({ length: 15 }, (_, i) => { const y = 370 - i * 24, l = 52 - i * 2.4, x = 90 + i * 1.6; return `M${x} ${y}q-${l * .5}-8-${l}-${l * .8}M${x} ${y - 10}q${l * .5}-8 ${l}-${l * .8}` }).join('')
+const scene = el('div', { className: 'scene', ariaHidden: 'true', innerHTML: `<i class="wall"></i><i class="dish"></i><svg class="sprig" viewBox="0 0 180 390"><path d="M88 390Q92 200 114 12${leaves}"/></svg><i class="peach"></i><i class="stone"></i>` })
+main.before(scene)
+function showWelcome() {
+  document.title = 'Log in'
+  const pane = el('div', { className: 'pane' }, el('header', {}, 'My Cookbook', el('img', { src: 'icon.png', alt: '' })), el('h1', { textContent: 'Log in' }), loginForm())
+  const page = el('div', { className: 'door' }, pane)
+  // The keyboard of a phone makes the page a lot lower at once. The card then glides to its new place.
+  let was
+  new ResizeObserver(() => {
+    const now = pane.offsetTop, by = was - now
+    if (Math.abs(by) > 40 && !calm()) pane.animate({ translate: [`0 ${by}px`, '0 0'] }, { duration: 350, easing: 'cubic-bezier(.32, .72, 0, 1)' })
+    was = now
+  }).observe(page)
+  return [page]
+}
+// On an iPhone the app on the home screen keeps its own recipes and login, so it has to be put there first.
+let inSafari = false
+function showInstall() {
+  document.title = 'My Cookbook'
+  return [el('div', { className: 'door' }, el('div', { className: 'pane' }, el('header', {}, 'My Cookbook', el('img', { src: 'icon.png', alt: '' })), el('h1', { textContent: 'Install' }),
+    el('ol', { className: 'install' }, ['Tap the Share button of Safari: the square with an arrow. It can be behind the three dots.', 'Choose Add to Home Screen, and then Add.', 'Open Cookbook from your home screen and log in there.'].map(textContent => el('li', { textContent }))),
+    el('button', { type: 'button', className: 'link', textContent: 'Use it in Safari instead', onclick() { inSafari = true; render() } })))]
+}
+// Someone else's recipe: from the Community page, or a link they sent. It is only copied after a tap.
+async function showShared(from, uid) {
+  const path = `shared?from=${encodeURIComponent(from)}&recipe=${encodeURIComponent(uid)}`, r = await api('GET', path)
+  document.title = r.title
+  const error = el('p', { className: 'error', role: 'alert' })
+  return [el('article', { className: 'recipe' }, hero(r, '#/community'), el('div', { className: 'sheet' }, recipeText(r))),
+    el('div', { className: 'actions' }, error, el('button', { className: 'main', textContent: 'Add to my recipes', async onclick() {
+      this.disabled = true
+      try { location.replace(`#/recipe/${(await api('POST', path, {})).id}`) } catch (e) { error.textContent = e.message; this.disabled = false }
+    } }))]
+}
+
+// How the next page should arrive, from the page on screen and the one asked for.
+const depth = ([, page, , action]) => action === 'cook' ? 3 : action === 'edit' ? 2 : page === 'recipe' || page === 'shared' ? 1 : page === 'new' ? .5 : 0
+function wayTo(next) {
+  if (shown === null) return 'start'
+  if (shown === next) return 'stay'
+  const from = shown.split('/'), to = next.split('/'), step = depth(to) - depth(from)
+  if (depth(to) === 3) return 'cook'
+  if (depth(from) === 3) return 'cooked'
+  if (from[1] === 'recipe' && to[1] === 'recipe' && !step) return 'roll'
+  return step < 0 ? 'back' : !step ? 'tab' : to[1] === 'recipe' && !to[3]?.startsWith('edit') ? 'dish' : 'open'
+}
+// Changes the page, with the browser's own view transition where it has one.
+async function swap(view, go, path) {
+  const id = [path, shown ?? ''].map(p => p.match(/^#\/recipe\/(\d+)/)?.[1]).find(Boolean)
+  // The one photo that is on both pages, so it can travel between them.
+  const plate = () => ['dish', 'back', 'roll'].includes(go) && main.querySelector(`.hero .plate, a[href="#/recipe/${id}"] .plate`)
+  const name = () => { if (go === 'stay' && !calm()) for (const e of main.querySelectorAll('.shopping [id]')) e.style.viewTransitionName = e.id }
+  const change = () => {
+    const flying = !!main.querySelector('.flies')
+    document.documentElement.dataset.go = go
+    document.querySelector('nav').hidden = !me || me.needsCode || /^#\/(new|recipe\/|shared\/)/.test(path) // these pages have their own buttons there
+    document.querySelector('nav a[href="#/community"]').hidden = !me?.share?.on // without the storage there is nobody else
+    ;[...document.querySelectorAll('nav a:not([hidden])')].forEach((a, i, { length }) => {
+      a.parentNode.style.setProperty('--middle', (length - 1) / 2)
+      a.ariaCurrent = a.hash === `#/${path.split('/')[1] ?? ''}` ? 'page' : null
+      if (a.ariaCurrent) a.parentNode.style.setProperty('--at', i)
+    })
+    main.replaceChildren(...view)
+    view[0].arrive?.()
+    if (!clock.isConnected) main.before(clock) // on other pages the timers stay at the top
+    if (go !== 'stay') scrollTo(0, 0)
+    if (go === 'back') main.querySelector(`a[href="#/recipe/${id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'start' }) // back to where you were
+    const next = plate()
+    if (next) next.classList.add(flying || go === 'back' ? 'flies' : 'lands')
+    name()
+  }
+  shown = path
+  if (go === 'start' || swiped || !document.startViewTransition) { swiped = false; return change() }
+  for (const e of main.querySelectorAll('.flies')) e.classList.remove('flies')
+  plate()?.classList?.add('flies')
+  name()
+  scene.style.viewTransitionName = go === 'enter' ? 'none' : '' // it belongs to the circle that opens
+  const transition = document.startViewTransition(change)
+  transition.ready.catch(() => {}) // a quick second tap skips the first animation
+  transition.finished.finally(() => { for (const e of main.querySelectorAll('.shopping [id]')) e.style.viewTransitionName = '' })
+  await transition.updateCallbackDone
+}
+// Swiping back on a phone already shows its own animation.
+let shown = null, swiped = false
+let door = null // where the login button was, just after logging in
+addEventListener('popstate', e => { swiped = !!e.hasUAVisualTransition })
+
+let turn = 0, cameFrom = '#/recipes', recipeHash = ''
+async function render() {
+  const mine = ++turn
+  const [, page, id, action] = location.hash.split('/')
+  if (['', undefined, 'recipes', 'shopping'].includes(page)) cameFrom = location.hash || '#/'
+  if (page === 'recipe' && action !== 'cook') recipeHash = location.hash
+  if (!['surprise', 'recipe'].includes(page)) mood = {}, deck = null
+  if (action !== 'cook') awake?.release()
+  let view
+  try {
+    let first
+    if (!me) ({ user: me, first } = await api('GET', 'me').catch(e => { throw e.message === 'Not found.' ? new Error('The app was updated. Restart it in the Terminal: press Ctrl+C, then run npm start.') : e }))
+    if (!me) view = showLogin(first ? 'first' : 'login')
+    else if (me.needsCode) view = me.web && navigator.standalone === false && !inSafari ? showInstall() : showWelcome()
+    else if (page === 'shared') view = await showShared(id, action)
+    else if (page === 'account') view = showAccount()
+    else if (page === 'new') view = showForm(draft ?? { ...EMPTY })
+    else if (page === 'recipe') view = action === 'cook' ? await showCook(+id) : action === 'edit' ? showForm(await find(+id), +id) : await showRecipe(+id, action === 'surprise')
+    else if (page === 'recipes') view = await showList()
+    else if (page === 'community') view = await showList(true)
+    else if (page === 'shopping') view = await showShopping()
+    else if (page === 'add') view = showAdd()
+    else if (page === 'surprise') view = await surprise(id)
+    else view = await showHome()
+  } catch (e) { view = [bar('Recipes', '#/'), el('p', { className: 'error', role: 'alert', textContent: e.message })] }
+  if (mine !== turn || !view) return
+  view = view.filter(Boolean)
+  const path = location.hash || '#/', go = door ? 'enter' : wayTo(path)
+  if (door) { const [x, y, reach] = door; for (const [name, v] of [['--x', x], ['--y', y], ['--reach', reach]]) document.documentElement.style.setProperty(name, `${v}px`); door = null }
+  // Wait a moment for the photo, so it does not blink in halfway.
+  const photo = go === 'dish' || go === 'roll' ? view[0].querySelector?.('.hero img') : null
+  if (photo) await Promise.race([photo.decode().catch(() => {}), new Promise(done => setTimeout(done, 200))])
+  if (go === 'enter') await Promise.race([Promise.all([...view[0].querySelectorAll('.card img')].slice(0, 4).map(img => img.decode().catch(() => {}))), new Promise(done => setTimeout(done, 400))])
+  if (mine === turn) await swap(view, go, path)
+}
+// Fetches what others added, and shows it if a page with recipes is open and nobody is searching in it.
+async function syncNow() {
+  const { changed, ...share } = await api('POST', 'sync', {})
+  me.share = share
+  if (changed && ['', undefined, 'recipes'].includes(location.hash.split('/')[1]) && !main.querySelector('input')?.value) render()
+}
+const syncQuietly = () => { if (me?.share?.on && !document.hidden) syncNow().catch(() => {}) }
+document.addEventListener('visibilitychange', syncQuietly)
+setInterval(syncQuietly, 10 * 60_000)
+addEventListener('hashchange', render)
+drawTimers()
+render().then(syncQuietly)
+</script>
+</html>

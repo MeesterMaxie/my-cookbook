@@ -27,6 +27,10 @@
     open.href = /Android/.test(navigator.userAgent) ? `intent://${path}#Intent;scheme=mycookbook;package=home.cookbook.phone;end` : `mycookbook://${path}`
     open.hidden = false
     document.getElementById('note').textContent = 'This needs the My Cookbook app on an Android phone or a Mac.'
+    if (/iPhone|iPad/.test(navigator.userAgent)) {
+      open.hidden = true // a link cannot open an app from the home screen there
+      document.getElementById('note').textContent = 'On an iPhone, open Cookbook from your home screen. You find this recipe under Community.'
+    }
   }
 </script>
 </html>

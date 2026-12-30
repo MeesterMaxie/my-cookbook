@@ -1,0 +1,9 @@
+{
+  "name": "cookbook-web",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
+    "esbuild": "0.28.2"
+  }
+}

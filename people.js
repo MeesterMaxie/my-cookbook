@@ -3,7 +3,7 @@
 // On the Mac: npm run person -- Name    makes a code, or shows it again
 //             npm run person            locks the present keys and names in every box again, after changing a key
 import { execFileSync } from 'node:child_process'
-import { createCipheriv, createDecipheriv, randomBytes, randomInt, scrypt } from 'node:crypto'
+import { createCipheriv, randomBytes, randomInt, scrypt } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -23,11 +23,10 @@ export async function lock(person, code, salt) {
 // The person this code belongs to, or null.
 export async function unlock({ salt, boxes }, code) {
   if (![10, 15].includes(clean(code).length)) return null // ten: the first codes, with letters
-  const key = await stretch(code, salt)
+  const key = await crypto.subtle.importKey('raw', await stretch(code, salt), 'AES-GCM', false, ['decrypt']) // this way also works in a browser
   for (const box of boxes) {
-    const data = Buffer.from(box, 'base64'), open = createDecipheriv('aes-256-gcm', key, data.subarray(0, 12))
-    open.setAuthTag(data.subarray(-16))
-    try { return JSON.parse(Buffer.concat([open.update(data.subarray(12, -16)), open.final()])) } catch {}
+    const data = Buffer.from(box, 'base64')
+    try { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.subarray(0, 12) }, key, data.subarray(12)))) } catch {}
   }
   return null
 }

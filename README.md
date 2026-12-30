@@ -14,6 +14,8 @@ For family on the same Wi-Fi, set `PASSCODE` in `.env` and restart. The app prin
 
 `My Cookbook.apk` is the whole cookbook inside an Android app (Android 8.1 or newer, 64-bit). It needs no Mac: recipes stay on that phone, and the AI key is filled in under Settings. `phone/build.sh` builds it from the same files as the Mac version. `phone/parts` holds node, python and `yt-dlp` for Android from https://packages.termux.dev. If video links stop working, it needs a newer `yt-dlp` there and a new build. It does not listen to speech in videos.
 
+`web/` makes the iPhone version: the same `server.js` and `index.html`, running inside the browser, at https://meestermaxie.github.io/my-cookbook/app/. Open that in Safari, tap Share > Add to Home Screen, and log in there. It cannot read links or videos. `phone/publish.sh` renews it together with the other apps.
+
 ### Updates
 
 `phone/publish.sh "What changed"` tests the cookbook, signs it with `android/update.key` and sends it to GitHub as `phone/update.json`. The app looks there when it starts and every hour, checks the signature, tries the new version out next to the running one, and uses it the next time it is opened after being away for five minutes. Changes to `phone/src`, `phone/res`, `phone/parts` or the packages need a new APK.

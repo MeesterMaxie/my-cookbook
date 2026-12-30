@@ -1,7 +1,7 @@
 // Personal codes. A code unlocks one locked box in phone/people.json, which is public: the name, the key to the recipe storage and the AI key.
 // Codes have fifteen digits and are slow to try, so a box cannot be opened by guessing. Do not make them shorter: the boxes are public.
 // On the Mac: npm run person -- Name    makes a code, or shows it again
-//             npm run person            locks the present keys in every box again, after changing a key
+//             npm run person            locks the present keys and names in every box again, after changing a key
 import { execFileSync } from 'node:child_process'
 import { createCipheriv, createDecipheriv, randomBytes, randomInt, scrypt } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -52,7 +52,8 @@ async function manage(name) {
   mkdirSync(join(here, 'data'), { recursive: true })
   writeFileSync(listFile, JSON.stringify(list, null, 1), { mode: 0o600 })
   writeFileSync(join(here, 'data/Codes.txt'), 'My Cookbook passwords. Only give one to the person it is for. Any username works.\n\n' + list.people.map(p => `${p.name.padEnd(12)} ${p.code}\n`).join(''), { mode: 0o600 })
-  const boxes = await Promise.all(list.people.flatMap(({ id, name, code, old }) => [code, old].filter(Boolean).map(c => lock({ id, name, key, ai, owner: list.people[0].name }, c, list.salt)))) // old: a code still in use on a device
+  const names = Object.fromEntries(list.people.map(p => [p.id, p.name])) // for the Community page
+  const boxes = await Promise.all(list.people.flatMap(({ id, name, code, old }) => [code, old].filter(Boolean).map(c => lock({ id, name, key, ai, owner: list.people[0].name, names }, c, list.salt)))) // old: a code still in use on a device
   writeFileSync(join(here, 'phone/people.json'), JSON.stringify({ salt: list.salt, boxes }, null, 1))
   const git = (...args) => execFileSync('git', args, { cwd: here, stdio: ['ignore', 'ignore', 'inherit'] })
   git('add', 'phone/people.json')

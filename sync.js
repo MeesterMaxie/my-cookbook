@@ -72,31 +72,51 @@ export function createSync({ db, userId, check, key, person = () => 'recipes', s
     return res.ok ? (await res.json()).content.sha : null // null: someone else was first
   }
 
-  // The recipes in someone's folder, as uid and version.
-  async function look(who) {
+  // Every file in the storage: { path, sha }.
+  async function tree() {
     const { tree } = await (await github('/git/trees/main?recursive=1')).json()
     if (!Array.isArray(tree)) throw new Problem('The recipe storage on GitHub is empty or damaged.')
+    return tree
+  }
+  // The recipes in someone's folder, as uid and version.
+  async function look(who) {
     const folder = folderOf(who) + '/'
-    return new Map(tree.filter(f => f.path.startsWith(folder) && /^[\w-]+\.json$/.test(f.path.slice(folder.length))).map(f => [f.path.slice(folder.length, -5), f.sha]))
+    return new Map((await tree()).filter(f => f.path.startsWith(folder) && /^[\w-]+\.json$/.test(f.path.slice(folder.length))).map(f => [f.path.slice(folder.length, -5), f.sha]))
   }
   const open = async sha => (await github(`/git/blobs/${sha}`, { headers: { accept: 'application/vnd.github.raw+json' } })).text()
-  // Recipes from someone else's folder, to copy. All of them, or only the one with this uid.
-  async function borrow(who, uid) {
-    const found = [...await look(who)].filter(([u]) => !uid || u === uid), recipes = []
-    for (let i = 0; i < found.length; i += 4) for (const text of await Promise.all(found.slice(i, i + 4).map(([, sha]) => open(sha)))) {
-      try { const file = JSON.parse(text); if (file.deleted !== true) recipes.push({ ...check(file), image: typeof file.image === 'string' ? file.image : '' }) } catch (e) { console.error('A recipe that cannot be copied is skipped:', e.message) }
-    }
-    return recipes
+  // A recipe from someone else, or null when it is deleted or not valid.
+  function foreign(text) {
+    try { const file = JSON.parse(text); return file.deleted === true ? null : { ...check(file), image: typeof file.image === 'string' ? file.image : '' } } catch (e) { console.error('A recipe that cannot be read is skipped:', e.message); return null }
   }
-  // Puts copies in this cookbook, all or none. What is already here stays as it is. Returns their ids.
-  function keep(recipes) {
-    const same = db.prepare(`SELECT id FROM recipes WHERE userId = :user AND ${SAME}`)
-    db.exec('BEGIN')
-    try {
-      const ids = recipes.map(r => { const { image, ...rest } = r; return same.get({ user: userId, data: JSON.stringify(rest) })?.id ?? write(0, r) })
-      db.exec('COMMIT')
-      return ids
-    } catch (e) { db.exec('ROLLBACK'); throw e }
+
+  // The community: a copy of what everyone else has, so only what is new has to be fetched. data is empty for a deleted recipe.
+  db.exec('CREATE TABLE IF NOT EXISTS community (who TEXT, uid TEXT, sha TEXT NOT NULL, data TEXT, image BLOB, PRIMARY KEY (who, uid))')
+  async function gather() {
+    if (!key()) return
+    const there = (await tree()).flatMap(({ path, sha }) => { const [, first, who = first, uid] = path.match(/^(?:(recipes)|people\/([a-z0-9]+))\/([\w-]+)\.json$/) ?? []; return uid && who !== person() ? [{ who, uid, sha }] : [] })
+    const now = new Set(there.map(f => `${f.who}/${f.uid}`)), had = new Map()
+    for (const { who, uid, sha } of db.prepare('SELECT who, uid, sha FROM community').all())
+      if (now.has(`${who}/${uid}`)) had.set(`${who}/${uid}`, sha); else db.prepare('DELETE FROM community WHERE who = ? AND uid = ?').run(who, uid)
+    const news = there.filter(f => had.get(`${f.who}/${f.uid}`) !== f.sha)
+    for (let i = 0; i < news.length; i += 6) await Promise.all(news.slice(i, i + 6).map(async ({ who, uid, sha }) => {
+      const { image, ...recipe } = foreign(await open(sha)) ?? {}
+      db.prepare('INSERT OR REPLACE INTO community (who, uid, sha, data, image) VALUES (?, ?, ?, ?, ?)').run(who, uid, sha, recipe.title ? JSON.stringify(recipe) : null, image ? Buffer.from(image, 'base64') : null)
+    }))
+  }
+  const others = () => db.prepare("SELECT who, uid, data, coalesce(length(image), 0) AS imageSize FROM community WHERE data IS NOT NULL AND who != ? ORDER BY who != 'recipes', who, uid").all(person())
+    .map(({ data, ...r }) => ({ ...JSON.parse(data), ...r }))
+  const photo = (who, uid) => db.prepare('SELECT image FROM community WHERE who = ? AND uid = ?').get(who, uid)?.image
+  // One recipe of someone else, to look at or to copy.
+  async function borrow(who, uid) {
+    const here = db.prepare('SELECT data, image FROM community WHERE who = ? AND uid = ? AND data IS NOT NULL').get(who, uid)
+    if (here) return { ...JSON.parse(here.data), image: here.image ? Buffer.from(here.image).toString('base64') : '' }
+    const sha = (await look(who)).get(uid)
+    return sha ? foreign(await open(sha)) : null
+  }
+  // Puts a copy in this cookbook. What is already here stays as it is. Returns its id.
+  function keep(recipe) {
+    const { image, ...rest } = recipe
+    return db.prepare(`SELECT id FROM recipes WHERE userId = :user AND ${SAME}`).get({ user: userId, data: JSON.stringify(rest) })?.id ?? write(0, recipe)
   }
   const uidOf = id => db.prepare('SELECT uid FROM synced WHERE recipeId = ?').get(id)?.uid
 
@@ -149,5 +169,5 @@ export function createSync({ db, userId, check, key, person = () => 'recipes', s
   const run = () => next ??= running = running.then(() => { next = null; return go() })
   // Does something while no round is busy, because a round belongs to one person.
   const alone = change => { const done = running.then(change); running = done.catch(() => {}); return done }
-  return { run, alone, look, borrow, keep, uidOf, used: () => !!db.prepare('SELECT 1 FROM synced').get(), state: () => ({ on: !!key(), ...state }) }
+  return { run, alone, look, gather, others, photo, borrow, keep, uidOf, used: () => !!db.prepare('SELECT 1 FROM synced').get(), state: () => ({ on: !!key(), ...state }) }
 }

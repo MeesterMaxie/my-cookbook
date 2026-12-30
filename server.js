@@ -114,7 +114,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
     if (existsSync(keyFile)) process.env.ANTHROPIC_API_KEY = readFileSync(keyFile, 'utf8')
   }
   const shareFile = join(dirname(dbPath), 'share-key')
-  // Who uses this device: { code, id, name, key, ai, owner, fresh }. fresh: still has to choose how to start. { out: true } after logging out.
+  // Who uses this device: { code, id, name, key, ai, owner, names }. names: everyone's name by id. { out: true } after logging out.
   const profileFile = join(dirname(dbPath), 'profile.json')
   let profile = phone && existsSync(profileFile) ? JSON.parse(readFileSync(profileFile, 'utf8')) : null, out = !!profile?.out
   if (out) profile = null
@@ -152,6 +152,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
   // The order matters: wherever this stops halfway, the next start finishes it or puts everything back.
   function logOut() {
     const { id } = profile
+    db.exec('DELETE FROM community') // it can be fetched again
     rmSync(shelf(id) + '.new', { force: true })
     db.prepare('VACUUM INTO ?').run(shelf(id) + '.new')
     renameSync(shelf(id) + '.new', shelf(id))
@@ -164,8 +165,8 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
   }
   if (profile) {
     useProfile(profile)
-    // Keys that were replaced on the Mac arrive by themselves.
-    openCode(profile.code).then(p => { if (p && p.id === profile?.id && (p.key !== profile.key || p.ai !== profile.ai || p.name !== profile.name)) { useProfile({ ...profile, ...p }); sync.run() } }).catch(() => {})
+    // Keys that were replaced on the Mac, and new people, arrive by themselves.
+    openCode(profile.code).then(p => { if (p && p.id === profile?.id && (p.key !== profile.key || p.ai !== profile.ai || p.name !== profile.name || JSON.stringify(p.names) !== JSON.stringify(profile.names))) { useProfile({ ...profile, ...p }); sync.run() } }).catch(() => {})
   }
   const sync = phone ? createSync({ db, userId: db.prepare('SELECT min(id) AS id FROM users').get().id, check: checkRecipe, key: () => shareKey, person: () => profile?.id ?? 'recipes', store }) : null
   if (out) empty()
@@ -217,7 +218,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
 
     const user = userOf(req)
     // Whatever is added, changed or deleted goes to the other apps straight away.
-    if (sync && req.method !== 'GET' && /^\/api\/(recipes|restore|shared|start)/.test(pathname)) res.on('finish', () => sync.run())
+    if (sync && req.method !== 'GET' && /^\/api\/(recipes|restore|shared)/.test(pathname)) res.on('finish', () => sync.run())
 
     switch (route) {
       case 'GET /':
@@ -226,7 +227,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
           'content-security-policy': "default-src 'self' 'unsafe-inline'; img-src 'self' data: blob:",
         }).end(readFileSync(join(import.meta.dirname, 'index.html')))
       case 'GET /api/me':
-        return json({ user: user ? { name: profile?.name ?? user.name, owner: !!user.owner, ...phone && { phone, profile: !!profile, needsCode: needsCode(), copyFrom: profile?.fresh ? profile.owner : '', mac: process.env.MAC === '1', share: sync.state(), key: !!process.env.ANTHROPIC_API_KEY, version: process.env.VERSION ?? '' } } : null, first: !userCount() })
+        return json({ user: user ? { name: profile?.name ?? user.name, owner: !!user.owner, ...phone && { phone, profile: !!profile, needsCode: needsCode(), mac: process.env.MAC === '1', share: sync.state(), key: !!process.env.ANTHROPIC_API_KEY, version: process.env.VERSION ?? '' } } : null, first: !userCount() })
       case 'POST /api/signup': {
         const body = await readBody(req)
         const name = isText(body?.name, 40) ? body.name.trim() : ''
@@ -298,19 +299,26 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
           if (profile ? profile.id !== found.id : found.id !== 'recipes' && sync.used()) throw new UserError(`${profile?.name ?? found.owner} is still using this device. Log in as ${profile?.name ?? found.owner} first, and then log out under Settings.`)
           const before = shareKey
           shareKey = found.key
-          const known = existsSync(shelf(found.id))
-          const fresh = await sync.look(found.id).then(there => !known && !there.size && !db.prepare('SELECT 1 FROM recipes').get(), e => { shareKey = before; throw e })
-          useProfile({ ...found, code, fresh })
+          await sync.look(found.id).catch(e => { shareKey = before; throw e }) // the key has to work
+          useProfile({ ...found, code })
           takeBack(found.id)
         })
         return json({})
       }
-      case 'POST /api/start': {
-        const { copy } = await readBody(req) ?? {}
-        if (!profile?.fresh) return json({})
-        if (copy) sync.keep(await sync.borrow('recipes'))
-        useProfile({ ...profile, fresh: false })
-        return json({})
+      // What everyone else has and this person does not. With ?now it answers with what was fetched before.
+      case 'GET /api/community': {
+        if (!phone) return json({ error: 'Not found.' }, 404)
+        let error = ''
+        if (!searchParams.has('now')) try { await sync.alone(sync.gather) } catch (e) { if (!(e instanceof UserError)) throw e; error = e.message }
+        // The same recipe is often in more than one cookbook, so it is shown once.
+        const marks = r => [r.sourceUrl && `${importer.linkKey(r.sourceUrl)} ${r.title.toLowerCase()}`, r.ingredients.length && JSON.stringify([r.sourceUrl, r.ingredients])].filter(Boolean)
+        const seen = new Set(db.prepare('SELECT data FROM recipes WHERE userId = ?').all(user.id).flatMap(r => marks(JSON.parse(r.data))))
+        const recipes = sync.others().filter(r => { const mine = marks(r), is = mine.some(m => seen.has(m)); mine.forEach(m => seen.add(m)); return !is })
+        return json({ recipes: recipes.map(r => ({ ...r, by: profile?.names?.[r.who] ?? '' })), error })
+      }
+      case 'GET /api/community/image': {
+        const image = phone && sync.photo(searchParams.get('from') ?? '', searchParams.get('recipe') ?? '')
+        return image ? res.writeHead(200, { 'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' }).end(image) : missing()
       }
       // A recipe someone sent a link to: GET shows it, POST copies it.
       case 'GET /api/shared': case 'POST /api/shared': {
@@ -319,9 +327,9 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         if (!/^[a-z0-9]{1,40}$/.test(from) || !/^[\w-]{1,60}$/.test(uid)) throw new UserError('That link is not complete. Ask for a new one.')
         if (req.method === 'POST') await readBody(req)
         if (!shareKey) throw new UserError('Log in first, under Settings.')
-        const [recipe] = await sync.borrow(from, uid)
+        const recipe = await sync.borrow(from, uid)
         if (!recipe) throw new UserError('This recipe is no longer there.')
-        return json(req.method === 'POST' ? { id: known(recipe.sourceUrl, recipe.title)?.id ?? sync.keep([recipe])[0] } : recipe)
+        return json(req.method === 'POST' ? { id: known(recipe.sourceUrl, recipe.title)?.id ?? sync.keep(recipe) } : { ...recipe, by: profile?.names?.[from] ?? '' })
       }
       case 'GET /api/recipes/:id/link': {
         if (!phone) return json({ error: 'Not found.' }, 404)

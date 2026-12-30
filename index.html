@@ -88,8 +88,8 @@ applyLook()
   .resume button { flex: none; width: 3rem; height: 3rem; min-height: 0; padding: 0; margin: 0 .375rem; border-radius: 1rem; background: none } .resume button svg { width: 1.25rem; height: 1.25rem }
   .resume i { position: absolute; inset: auto 0 0; height: .25rem; background: var(--chosen) } .resume i::before { content: ""; display: block; height: 100%; width: var(--done); background: var(--clay) }
   .resume ~ * { --taken: 26.5rem }
-  .moods { display: grid; grid-template-columns: repeat(6, 1fr); gap: .625rem; max-width: 40rem }
-  .moods button { grid-column: span 3; min-height: 4.5rem; padding: .5rem; border-radius: 1.75rem; font-size: 1.0625rem; letter-spacing: -.02em } .moods button:nth-child(-n+3) { grid-column: span 2 }
+  .moods { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; max-width: 40rem }
+  .moods button { min-height: 4.5rem; padding: .5rem; border-radius: 1.75rem; font-size: 1.0625rem; letter-spacing: -.02em }
   .kinds { display: flex; flex-wrap: wrap; gap: .625rem; max-width: 40rem } .kinds button { min-height: 2.875rem; padding: .5rem 1.25rem; border-radius: 1.4375rem }
   :is(.moods, .kinds) button { font-weight: 400; color: var(--soft) } :is(.moods, .kinds) [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
   .browse { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.25rem }
@@ -233,6 +233,7 @@ applyLook()
   .line button, .line .button { min-height: 2.75rem; padding: .5rem 1.125rem; border-radius: 1.375rem; font-size: .9375rem } .line form button { width: 100%; margin-top: 1rem } .line label { margin-top: 1rem }
   .line summary { cursor: pointer; list-style: none } .line summary::-webkit-details-marker { display: none } .line summary svg { width: 1.25rem; height: 1.25rem; color: var(--soft); transition: rotate .2s var(--out) } .line[open] summary svg { rotate: 90deg }
   .pairs { display: flex; gap: .5rem }
+  .segment.book { margin-bottom: 1.25rem; max-width: 24rem } .segment.book a { flex: 1; min-height: 2.75rem; display: grid; place-items: center; border-radius: 1.375rem; color: var(--on-ink); text-decoration: none } .segment.book [aria-current] { background: var(--peach); color: var(--on-peach); font-weight: 500 }
   .segment { display: flex; padding: .25rem; border-radius: 1.625rem; background: var(--ink) } .segment button, .segment button:hover { min-height: 2.75rem; padding: .25rem .875rem; background: none; color: var(--on-ink); font-weight: 400 } .segment [aria-pressed=true], .segment [aria-pressed=true]:hover { background: var(--peach); color: var(--on-peach); font-weight: 500 }
   @media (max-width: 26rem) { .line:has(.segment, .pairs) { grid-template-columns: 1fr; row-gap: .875rem } .segment button, .pairs > * { flex: 1 } }
   .version { margin: 0 0 1rem; text-align: center; font-size: .875rem; color: var(--soft) }
@@ -262,8 +263,6 @@ applyLook()
   .stone { left: calc(50% + 6rem); top: calc(50% + 17rem); width: 15rem; height: 11rem; transform: rotate(-14deg); background: radial-gradient(circle at 40% 22%, #f6f1ee, #e8dfda 45%, #d0c2ba) }
   .scene .sprig { left: calc(50% - 15.500rem); top: calc(50% - 9rem); width: 11rem; height: 24rem; border-radius: 0; stroke: #a3a595; stroke-width: 5; filter: blur(.25rem); overflow: visible }
   [data-dark] .scene > * { opacity: .5 } [data-dark] .scene .wall { opacity: .12 } [data-dark] .scene .dish { opacity: .22 } [data-dark] .scene :is(.peach, .stone) { opacity: 1; filter: blur(.75rem) brightness(.42) }
-  .option { width: 100%; justify-content: space-between; text-align: left; margin-top: .75rem; padding: 1.25rem 1.5rem; border-radius: 2rem; background: var(--sheet); box-shadow: var(--rim); font-weight: 400; color: var(--soft) } .option strong { display: block; color: var(--ink); font-size: 1.125rem; font-weight: 600 } .option:first-of-type { background: var(--blush) }
-  .gift { display: grid; justify-items: center; gap: .75rem; padding: 1.75rem 1.25rem; text-align: center } .gift .plate { width: min(15rem, 70vw) } .gift h2 { font-size: 1.75rem; overflow-wrap: anywhere } .gift .facts { justify-content: center; margin: 0 } .gift p { margin: 0 } .gift .main { width: 100%; margin-top: .75rem }
   .panel summary { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; cursor: pointer }
   .tips { margin-top: 2rem } .tips .steps { gap: .75rem; margin-top: .75rem } .tips li { font-size: 1rem }
   .code { font: 700 2.25rem/1.2 var(--serif); letter-spacing: .06em; user-select: all }
@@ -454,8 +453,8 @@ const recipeName = text => text.trim().split(/\s+/).length > 5 || /\s(with|and|i
 const back = href => el('a', { className: 'back', href, ariaLabel: 'Back' }, icon('back'))
 const bar = (title, href) => el('div', { className: 'bar' }, back(href), el('h1', {}, twoTone(title)))
 // The size makes the address change with the picture, so the browser never shows an old one.
-const imageUrl = r => `/api/recipes/${r.id}/image?v=${r.imageSize}`
-const picture = r => r.imageSize ? el('img', { className: 'plate', src: imageUrl(r), alt: '' }) : el('div', { className: 'plate' }, icon('cutlery'))
+const imageUrl = r => r.image ? `data:image/jpeg;base64,${r.image}` : r.who ? `/api/community/image?from=${r.who}&recipe=${r.uid}&v=${r.imageSize}` : `/api/recipes/${r.id}/image?v=${r.imageSize}`
+const picture = r => r.imageSize || r.image ? el('img', { className: 'plate', src: imageUrl(r), alt: '' }) : el('div', { className: 'plate' }, icon('cutlery'))
 // Picks a color from the dish, like a pipette. Nearly all food is orange-brown, so that counts far less than lettuce, berries or cheese.
 const dishColors = new Map()
 function dishColor(img) {
@@ -482,10 +481,10 @@ function matchDish(card, r) {
   const key = imageUrl(r), img = card.querySelector('img') ?? (dishColors.has(key) ? null : picture(r))
   const paint = color => { if (color) { for (const [name, value] of Object.entries(color)) card.style.setProperty(name, value); card.classList.add('hued') } }
   if (dishColors.has(key)) paint(dishColors.get(key))
-  else if (r.imageSize) img.addEventListener('load', () => { dishColors.set(key, dishColor(img)); paint(dishColors.get(key)) }, { once: true })
+  else if (img.src) img.addEventListener('load', () => { dishColors.set(key, dishColor(img)); paint(dishColors.get(key)) }, { once: true })
   return card
 }
-const facts = r => el('div', { className: 'facts' }, [['clock', r.time], ['cutlery', servings(r)], ['person', r.by]].map(([symbol, textContent]) => textContent ? el('span', {}, icon(symbol), el('bdi', { textContent })) : null))
+const facts = r => el('div', { className: 'facts' }, [['clock', shortTime(r)], ['cutlery', servings(r)], ['person', r.by]].map(([symbol, textContent]) => textContent ? el('span', {}, icon(symbol), el('bdi', { textContent })) : null))
 
 // A row of buttons of which one is chosen. With `off`, tapping the chosen one again clears it. `count` gives the number behind a name.
 function choices(className, label, options, chosen, choose, off, count) {
@@ -506,9 +505,9 @@ function reorder(row, names) {
   if (!calm()) buttons.forEach((b, i) => b.animate([{ translate: `${from[i] - b.getBoundingClientRect().left}px` }, { translate: 0 }], { duration: 280, easing: 'cubic-bezier(.23, 1, .32, 1)' }))
 }
 // Only meals that have recipes get a button. Favorites is always there, and says how to fill it.
-function chips(recipes, chosen, choose) {
+function chips(recipes, chosen, choose, community) {
   const used = [...CATEGORIES, 'Condiments'].filter(c => recipes.some(r => inTab(r, c)))
-  return recipes.length ? choices('chips', 'Meal', ['', 'Favorites', ...used], chosen, choose, false, c => c ? recipes.filter(r => inTab(r, c)).length : recipes.length) : null
+  return recipes.length ? choices('chips', 'Meal', ['', ...community ? [] : ['Favorites'], ...used], chosen, choose, false, c => c ? recipes.filter(r => inTab(r, c)).length : recipes.length) : null
 }
 
 const lines = v => v.split('\n').map(s => s.trim()).filter(Boolean)
@@ -656,7 +655,8 @@ async function showHome() {
     cards.classList.toggle('fresh', fresh)
     const found = recipes.filter(r => (!homeMeal || r.category === homeMeal) && (!homeDish || inDish(r, homeDish)))
     cards.replaceChildren(...found.map(r => matchDish(el('a', { className: `card tint${r.id % 2}`, href: `#/recipe/${r.id}` }, el('div', { className: 'spot' }, picture(r)), el('div', { className: 'label' }, el('strong', {}, recipeName(r.title)), facts(r))), r)))
-    if (!found.length) cards.append(el('a', { className: 'card tint0', href: '#/add' }, el('div', { className: 'label' }, el('strong', {}, recipes.length ? 'Nothing here yet' : 'No recipes yet'), el('div', { className: 'facts', textContent: 'Add a recipe' }))))
+    const look = !recipes.length && me.share?.on
+    if (!found.length) cards.append(el('a', { className: 'card tint0', href: look ? '#/community' : '#/add' }, el('div', { className: 'label' }, el('strong', {}, recipes.length ? 'Nothing here yet' : 'No recipes yet'), el('div', { className: 'facts', textContent: look ? 'See what others cook' : 'Add a recipe' }))))
     cards.scrollLeft = 0
   }
   // Only dish types that the chosen meal has, so no button leads to an empty page.
@@ -689,11 +689,11 @@ function showAdd() {
 
 let listMeal = ''
 // What is chosen on the Surprise me page: a list of names, or null for all. Leaving the page clears it, see render.
-let mood = { category: null, dish: null }
+let mood = {}
 const surprisePool = all => all.filter(r => r.dish !== 'Sauce' && Object.entries(mood).every(([kind, names]) => !names || names.includes(r[kind]))) // a sauce is not a meal
 async function surprise(pick) {
   document.title = 'Surprise me'
-  const all = await api('GET', 'recipes')
+  const all = (await api('GET', 'recipes')).map(r => ({ ...r, speed: speedOf(r) }))
   if (pick) return surprisePool(all).length ? showDeck(surprisePool(all)) : location.replace('#/surprise')
   const count = el('p', { className: 'soft', role: 'status' }), go = el('button', { className: 'main onward', onclick() { deck = null; location.hash = '#/surprise/pick' } }, 'Surprise me', icon('next'))
   // With everything on, the first tap chooses only that one. More taps add or remove, and an empty choice means everything again.
@@ -702,7 +702,7 @@ async function surprise(pick) {
     mood[kind] = next.length ? next : null
     show()
   } })))
-  const groups = { category: group('moods', 'Meal', 'category', CATEGORIES), dish: group('kinds', 'Kind of dish', 'dish', DISHES.filter(d => d !== 'Sauce' && all.some(r => r.dish === d))) }
+  const groups = { category: group('moods', 'Meal', 'category', CATEGORIES), speed: group('moods', 'Cooking time', 'speed', SPEEDS.map(([name]) => name)), dish: group('kinds', 'Kind of dish', 'dish', DISHES.filter(d => d !== 'Sauce' && all.some(r => r.dish === d))) }
   function show() {
     for (const [kind, row] of Object.entries(groups)) for (const b of row.children) b.ariaPressed = String(!b.disabled && (!mood[kind] || mood[kind].includes(b.textContent)))
     const n = surprisePool(all).length
@@ -710,7 +710,7 @@ async function surprise(pick) {
     go.disabled = !n
   }
   show()
-  return [bar('Surprise me', '#/'), el('p', { className: 'soft', textContent: 'Everything is on. Tap what you feel like to narrow it down.' }), groups.category, el('h2', { textContent: 'Kind of dish' }), groups.dish, count, el('div', { className: 'float' }, go)]
+  return [bar('Surprise me', '#/'), el('p', { className: 'soft', textContent: 'Everything is on. Tap what you feel like to narrow it down.' }), groups.category, el('h2', { textContent: 'Cooking time' }), groups.speed, el('h2', { textContent: 'Kind of dish' }), groups.dish, count, el('div', { className: 'float' }, go)]
 }
 
 // One recipe at a time: swipe left for another one, right to open it. The order is kept, so coming back from a recipe shows the same card.
@@ -769,26 +769,41 @@ function showDeck(pool) {
 
 // Condiments is a tab for sauces of any meal, not a meal itself.
 const inTab = (r, tab) => tab === 'Favorites' ? r.favorite : tab === 'Condiments' ? r.dish === 'Sauce' : r.category === tab
-async function showList() {
-  document.title = 'Recipes'
-  const recipes = await api('GET', 'recipes')
-  const grid = el('ul', { className: 'list' })
-  const none = el('p', { role: 'status' })
+// All of someone's own recipes, or with `community` those of everyone else that are not in this cookbook yet.
+async function showList(community = false) {
+  document.title = community ? 'Community' : 'Recipes'
+  let recipes = community ? (await api('GET', 'community?now')).recipes : await api('GET', 'recipes'), busy = community
+  const grid = el('ul', { className: 'list' }), tabs = el('div')
+  const none = el('p', { role: 'status' }), error = el('p', { className: 'error', role: 'alert' })
   const search = el('input', { type: 'search', id: 'search', placeholder: 'Name or ingredient', oninput: () => draw() })
+  const finder = el('div', { className: 'search' }, icon('search'), el('label', { className: 'hidden', htmlFor: 'search', textContent: 'Search by name or ingredient' }), search)
   function draw(fresh = false) {
     grid.classList.toggle('fresh', fresh)
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
-    const found = recipes.filter(r => { if (listMeal && !inTab(r, listMeal)) return false; const all = [r.title, ...r.ingredients].join(' ').toLowerCase(); return words.every(w => all.includes(w)) })
-    grid.replaceChildren(...found.map(r => el('li', {}, el('a', { href: `#/recipe/${r.id}` },
-      picture(r), el('div', {}, el('strong', { textContent: r.title }), facts(r)),
+    const found = recipes.filter(r => { if (listMeal && !inTab(r, listMeal)) return false; const all = [r.title, r.by, ...r.ingredients].join(' ').toLowerCase(); return words.every(w => all.includes(w)) })
+    grid.replaceChildren(...found.map(r => el('li', {}, el('a', { href: community ? `#/shared/${r.who}/${r.uid}` : `#/recipe/${r.id}` },
+      picture(r), el('div', {}, el('strong', { textContent: r.title }), facts(community ? { ...r, servings: '' } : r)),
       icon('next')))))
-    none.textContent = found.length ? '' : listMeal === 'Favorites' && !words.length ? 'No favorites yet. Open a recipe and tap the heart.' : recipes.length ? 'No recipes match that search.' : 'No recipes yet.'
+    none.textContent = found.length ? '' : listMeal === 'Favorites' && !words.length ? 'No favorites yet. Open a recipe and tap the heart.' : recipes.length ? 'No recipes match that search.'
+      : busy ? 'Getting everyone’s recipes…' : community ? 'Nothing new right now. Recipes that others add, and you don’t have yet, show up here.' : 'No recipes yet.'
   }
-  if (listMeal !== 'Favorites' && !recipes.some(r => inTab(r, listMeal))) listMeal = ''
-  draw()
-  return [bar('All recipes', '#/'),
-    recipes.length ? el('div', { className: 'search' }, icon('search'), el('label', { className: 'hidden', htmlFor: 'search', textContent: 'Search by name or ingredient' }), search) : null, chips(recipes, listMeal, c => { listMeal = c; draw(true) }), grid, none,
-    recipes.length ? null : el('a', { className: 'button main', href: '#/add', textContent: 'Add new recipe' })]
+  function start(fresh) {
+    if ((community || listMeal !== 'Favorites') && !recipes.some(r => inTab(r, listMeal))) listMeal = ''
+    finder.hidden = !recipes.length
+    tabs.replaceChildren(...[chips(recipes, listMeal, c => { listMeal = c; draw(true) }, community)].filter(Boolean))
+    draw(fresh)
+  }
+  start()
+  if (community) api('GET', 'community').then(now => {
+    const same = JSON.stringify(now.recipes) === JSON.stringify(recipes)
+    busy = false
+    recipes = now.recipes
+    error.textContent = now.error
+    if (!same || !recipes.length) start(!same)
+  }, e => { busy = false; draw(); error.textContent = e.message })
+  const tab = (href, textContent, on) => el('a', { href, textContent, ariaCurrent: on ? 'page' : null })
+  return [bar(community ? 'Community' : 'All recipes', '#/'), me.share?.on ? el('div', { className: 'segment book' }, tab('#/recipes', 'My recipes', !community), tab('#/community', 'Community', community)) : null,
+    finder, tabs, grid, none, error, recipes.length || community ? null : el('a', { className: 'button main', href: '#/add', textContent: 'Add new recipe' })]
 }
 
 async function showShopping() {
@@ -839,6 +854,22 @@ function timesIn(text) {
   }
   return [...pieces, text.slice(from)].filter(Boolean)
 }
+// How long a recipe takes, in minutes. A night counts as eight hours.
+const minutesIn = text => timesIn(text).reduce((sum, piece) => sum + (piece.seconds ?? 0) / 60, 0)
+const NIGHT = /overnight|\bnight|\bnacht/i, WAITING = /chill|refrigerat|fridge|freez|cool|marinat|overnight|store|\brest\b|\brise\b|proof|brine|koelkast|marineer|rusten|rijzen/i
+const inTime = minutes => { const m = Math.round(minutes / 5) * 5 || 5, h = Math.floor(m / 60); return [h && `${h} hr`, m % 60 && `${m % 60} min`].filter(Boolean).join(' ') }
+// Without a time from the recipe it is estimated: what the steps say, plus a minute and a half of work for each one. Waiting is not counted, like recipes do.
+// shortcut: checked against 26 recipes that do give a time, usually within a quarter of it. Let the AI estimate it if that is too rough.
+function timeOf({ time, steps }) {
+  const said = minutesIn(time) + (NIGHT.test(time) ? 480 : 0)
+  if (said) return { minutes: said, text: time }
+  if (!steps.length) return { minutes: 0, text: time }
+  const minutes = steps.filter(s => !WAITING.test(s)).reduce((sum, s) => sum + minutesIn(s), 0) + steps.length * 1.5 + 5
+  return { minutes, text: time || `About ${inTime(minutes)}${steps.some(s => WAITING.test(s) && (minutesIn(s) >= 20 || NIGHT.test(s))) ? ', plus waiting' : ''}` }
+}
+const shortTime = r => { const { minutes, text } = timeOf(r); return NIGHT.test(r.time) ? 'Overnight' : minutes ? inTime(minutes).replace(/^(\d+) hr (\d+) min$/, '$1h $2m') : text }
+const SPEEDS = [['Up to 30 min', 30], ['30 min to 1 hour', 60], ['1 to 2 hours', 120], ['Over 2 hours', Infinity]]
+const speedOf = r => { const { minutes } = timeOf(r); return minutes ? SPEEDS.find(([, most]) => minutes <= most)[0] : '' }
 // </steps>
 
 async function find(id, all) {
@@ -846,6 +877,15 @@ async function find(id, all) {
   if (!recipe) throw new Error('That recipe no longer exists.')
   return recipe
 }
+
+const stat = (symbol, label, value) => value ? el('div', {}, icon(symbol), el('span', { className: 'hidden', textContent: label }), el('strong', { textContent: value })) : null
+const hero = (r, from, heart) => matchDish(el('div', { className: `hero tint${(r.id ?? 0) % 2}` }, back(from), heart, el('h1', {}, recipeName(r.title)), picture(r),
+  el('div', { className: 'stats' }, stat('clock', 'Time', timeOf(r).text), stat('cutlery', 'Servings', servings(r).replace(/^[\d\s–-]+$/, 'Serves $&')), stat('tag', 'Meal', [r.category, r.dish].filter(Boolean).join(', ')), stat('person', 'From', r.by))), r)
+const recipeText = r => [r.ingredients.length ? [el('h2', { textContent: `Ingredients (${r.ingredients.length})` }),
+        el('ul', { className: 'ingredients' }, r.ingredients.map(i => el('li', {}, el('span', { textContent: i.replace(MISSING, '') }), MISSING.test(i) ? el('span', { className: 'gap', textContent: 'amount not given' }) : null)))] : null,
+      r.steps.length ? [el('h2', { textContent: 'Method' }), el('ol', { className: 'steps' }, r.steps.map(s => { const [title, rest] = stepParts(s); return el('li', {}, el('span', {}, title ? el('b', { textContent: title }) : null, rest)) }))] : null,
+      r.notes ? [el('h2', { textContent: 'Notes' }), el('p', { className: 'notes', textContent: r.notes })] : null,
+      r.sourceUrl ? el('p', { className: 'row' }, el('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open the original' })) : null].flat()
 
 async function showRecipe(id, picked) {
   // A problem with the shopping list must not hide the recipe.
@@ -903,15 +943,9 @@ async function showRecipe(id, picked) {
     try { await api('POST', 'shopping', { recipeId: id }); const link = listed(); link.classList.add('fresh'); this.replaceWith(link); link.focus() } catch (e) { actionError.textContent = e.message; this.disabled = false }
   } }))
   actions.prepend(actionError)
-  const stat = (symbol, label, value) => value ? el('div', {}, icon(symbol), el('span', { className: 'hidden', textContent: label }), el('strong', { textContent: value })) : null
   return [el('article', { className: 'recipe' },
-    matchDish(el('div', { className: `hero tint${r.id % 2}` }, back(picked ? '#/surprise/pick' : cameFrom), heart, el('h1', {}, recipeName(r.title)), picture(r),
-      el('div', { className: 'stats' }, stat('clock', 'Time', r.time), stat('cutlery', 'Servings', servings(r).replace(/^[\d\s–-]+$/, 'Serves $&')), stat('tag', 'Meal', [r.category, r.dish].filter(Boolean).join(', ')), stat('person', 'Shared by', r.by))), r),
-    el('div', { className: 'sheet' }, r.ingredients.length ? [el('h2', { textContent: `Ingredients (${r.ingredients.length})` }),
-        el('ul', { className: 'ingredients' }, r.ingredients.map(i => el('li', {}, el('span', { textContent: i.replace(MISSING, '') }), MISSING.test(i) ? el('span', { className: 'gap', textContent: 'amount not given' }) : null)))] : null,
-      r.steps.length ? [el('h2', { textContent: 'Method' }), el('ol', { className: 'steps' }, r.steps.map(s => { const [title, rest] = stepParts(s); return el('li', {}, el('span', {}, title ? el('b', { textContent: title }) : null, rest)) }))] : null,
-      r.notes ? [el('h2', { textContent: 'Notes' }), el('p', { className: 'notes', textContent: r.notes })] : null,
-      r.sourceUrl ? el('p', { className: 'row' }, el('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open the original' })) : null,
+    hero(r, picked ? '#/surprise/pick' : cameFrom, heart),
+    el('div', { className: 'sheet' }, recipeText(r),
       r.by ? null : [el('div', { className: 'row' }, el('a', { className: 'button', href: `#/recipe/${id}/edit`, textContent: 'Edit' }), me.phone ? send : share, remove), shareNote], error, sure, sent)), actions]
 }
 
@@ -1183,7 +1217,7 @@ function showForm(r, id) {
     } },
       el('div', {}, photoPicker(r, id)),
       field('title', 'Title', r.title, { required: true, maxLength: 300 }),
-      el('div', { className: 'pair' }, field('time', 'Time', r.time, { maxLength: 200 }), field('servings', 'Servings', r.servings, { maxLength: 200 })),
+      el('div', { className: 'pair' }, field('time', 'Time', r.time, { maxLength: 200, placeholder: r.title ? timeOf(r).text : '' }), field('servings', 'Servings', r.servings, { maxLength: 200 })),
       el('div', { className: 'pair' }, select('category', 'Meal', CATEGORIES), select('dish', 'Dish', DISHES)),
       field('ingredients', 'Ingredients', r.ingredients.join('\n'), { tag: 'textarea', hint: 'One per line', rows: 8 }),
       field('steps', 'Method', r.steps.join('\n'), { tag: 'textarea', hint: 'One step per line. In “Toast the buns: medium heat, 2 minutes” the first part is shown large.', rows: 8 }),
@@ -1413,36 +1447,20 @@ function showWelcome() {
   }).observe(page)
   return [page]
 }
-function showStart() {
-  document.title = 'Welcome'
-  const error = el('p', { className: 'error', role: 'alert' }), status = el('p', { className: 'status soft', role: 'status' })
-  const choose = copy => async e => {
-    const { left, top, width, height } = e.currentTarget.getBoundingClientRect()
-    for (const b of choices) b.disabled = true
-    error.textContent = ''
-    status.textContent = copy ? 'Copying the recipes…' : ''
-    try { await api('POST', 'start', { copy }); me = null; openFrom(left + width / 2, top + height / 2); await render() } catch (e) { error.textContent = e.message; status.textContent = ''; for (const b of choices) b.disabled = false }
-  }
-  const option = (title, about, copy) => el('button', { className: 'option', onclick: choose(copy) }, el('span', {}, el('strong', { textContent: title }), about), icon('next'))
-  const choices = [option(`Start with ${me.copyFrom}’s recipes`, 'You get your own copy. What you change or delete stays yours.', true), option('Start empty', 'Collect your own recipes from scratch.', false)]
-  return [el('div', { className: 'login' }, el('h1', {}, 'Hello ', el('b', { textContent: me.name })), el('p', { className: 'soft', textContent: 'How do you want to start?' }), choices, status, error)]
-}
-// A recipe someone sent. It is only copied after a tap.
+// Someone else's recipe: from the Community page, or a link they sent. It is only copied after a tap.
 async function showShared(from, uid) {
-  document.title = 'Shared recipe'
   const path = `shared?from=${encodeURIComponent(from)}&recipe=${encodeURIComponent(uid)}`, r = await api('GET', path)
+  document.title = r.title
   const error = el('p', { className: 'error', role: 'alert' })
-  return [el('div', { className: 'narrow' }, bar('Shared recipe', '#/'),
-    el('div', { className: 'panel gift' }, r.image ? el('img', { className: 'plate', src: `data:image/jpeg;base64,${r.image}`, alt: '' }) : null, el('h2', {}, recipeName(r.title)), facts(r),
-      el('p', { className: 'soft', textContent: `${r.ingredients.length} ingredients, ${r.steps.length} steps` }),
-      el('button', { className: 'main', textContent: 'Add to my recipes', async onclick() {
-        this.disabled = true
-        try { location.replace(`#/recipe/${(await api('POST', path, {})).id}`) } catch (e) { error.textContent = e.message; this.disabled = false }
-      } }), error))]
+  return [el('article', { className: 'recipe' }, hero(r, '#/community'), el('div', { className: 'sheet' }, recipeText(r))),
+    el('div', { className: 'actions' }, error, el('button', { className: 'main', textContent: 'Add to my recipes', async onclick() {
+      this.disabled = true
+      try { location.replace(`#/recipe/${(await api('POST', path, {})).id}`) } catch (e) { error.textContent = e.message; this.disabled = false }
+    } }))]
 }
 
 // How the next page should arrive, from the page on screen and the one asked for.
-const depth = ([, page, , action]) => action === 'cook' ? 3 : action === 'edit' ? 2 : page === 'recipe' ? 1 : page === 'new' ? .5 : 0
+const depth = ([, page, , action]) => action === 'cook' ? 3 : action === 'edit' ? 2 : page === 'recipe' || page === 'shared' ? 1 : page === 'new' ? .5 : 0
 function wayTo(next) {
   if (shown === null) return 'start'
   if (shown === next) return 'stay'
@@ -1461,9 +1479,9 @@ async function swap(view, go, path) {
   const change = () => {
     const flying = !!main.querySelector('.flies')
     document.documentElement.dataset.go = go
-    document.querySelector('nav').hidden = !me || me.needsCode || !!me.copyFrom || path.startsWith('#/new') || path.startsWith('#/recipe/') // these pages have their own buttons there
+    document.querySelector('nav').hidden = !me || me.needsCode || /^#\/(new|recipe\/|shared\/)/.test(path) // these pages have their own buttons there
     ;[...document.querySelectorAll('nav a')].forEach((a, i) => {
-      a.ariaCurrent = a.hash === `#/${path.split('/')[1] ?? ''}` ? 'page' : null
+      a.ariaCurrent = a.hash === `#/${path.split('/')[1] ?? ''}`.replace('community', 'recipes') ? 'page' : null
       if (a.ariaCurrent) a.parentNode.style.setProperty('--at', i)
     })
     main.replaceChildren(...view)
@@ -1497,7 +1515,7 @@ async function render() {
   const [, page, id, action] = location.hash.split('/')
   if (['', undefined, 'recipes', 'shopping'].includes(page)) cameFrom = location.hash || '#/'
   if (page === 'recipe' && action !== 'cook') recipeHash = location.hash
-  if (!['surprise', 'recipe'].includes(page)) mood = { category: null, dish: null }, deck = null
+  if (!['surprise', 'recipe'].includes(page)) mood = {}, deck = null
   if (action !== 'cook') awake?.release()
   let view
   try {
@@ -1505,12 +1523,12 @@ async function render() {
     if (!me) ({ user: me, first } = await api('GET', 'me').catch(e => { throw e.message === 'Not found.' ? new Error('The app was updated. Restart it in the Terminal: press Ctrl+C, then run npm start.') : e }))
     if (!me) view = showLogin(first ? 'first' : 'login')
     else if (me.needsCode) view = showWelcome()
-    else if (me.copyFrom) view = showStart()
     else if (page === 'shared') view = await showShared(id, action)
     else if (page === 'account') view = showAccount()
     else if (page === 'new') view = showForm(draft ?? { ...EMPTY })
     else if (page === 'recipe') view = action === 'cook' ? await showCook(+id) : action === 'edit' ? showForm(await find(+id), +id) : await showRecipe(+id, action === 'surprise')
     else if (page === 'recipes') view = await showList()
+    else if (page === 'community') view = await showList(true)
     else if (page === 'shopping') view = await showShopping()
     else if (page === 'add') view = showAdd()
     else if (page === 'surprise') view = await surprise(id)

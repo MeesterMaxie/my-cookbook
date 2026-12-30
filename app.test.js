@@ -238,6 +238,17 @@ test('times in a step become timers, and a title is split off', () => {
   assert.deepEqual(timesIn('Fry 2 minutes, rest 1 hour.'), ['Fry ', { text: '2 minutes', seconds: 120 }, ', rest ', { text: '1 hour', seconds: 3600 }, '.'])
 })
 
+test('every recipe has a time, also when it does not give one', () => {
+  const [, code] = readFileSync(new URL('index.html', import.meta.url), 'utf8').match(/\/\/ <steps>.*\n([\s\S]*?)\/\/ <\/steps>/)
+  const [timeOf, shortTime, speedOf] = new Function(code + '; return [timeOf, shortTime, speedOf]')()
+  for (const [time, short, speed] of [['25 min', '25 min', 'Up to 30 min'], ['20 min prep, 25 min cook', '45 min', '30 min to 1 hour'], ['1 hr 15 min', '1h 15m', '1 to 2 hours'], ['1 hour', '1 hr', '30 min to 1 hour'], ['5 hr', '5 hr', 'Over 2 hours'], ['Overnight marinade, 25 min cook', 'Overnight', 'Over 2 hours']])
+    assert.deepEqual([shortTime({ time, steps: [] }), speedOf({ time, steps: [] })], [short, speed], time)
+  const steps = ['Marinate the wings: at least 1 hour', 'Fry the wings: 10 minutes', 'Serve']
+  assert.deepEqual(timeOf({ time: '', steps }), { minutes: 19.5, text: 'About 20 min, plus waiting' })
+  assert.deepEqual([shortTime({ time: '', steps: [] }), speedOf({ time: '', steps: [] })], ['', ''])
+  assert.equal(timeOf({ time: 'Quick', steps }).text, 'Quick')
+})
+
 test('a recipe gets shorter steps, and losing a figure is noticed', async t => {
   assert.deepEqual(lostFigures(['Bake 10-12 minutes at 180°C, 4" (10cm) apart'], ['Bake: 180°C, 10 minutes']), ['12'])
   const call = await start(t, { imp: { shorten: async r => [r.title + ': short'] } })
@@ -321,7 +332,7 @@ test('on the phone there is no login, but other apps are kept out', async t => {
   assert.equal((await call('PUT', '/api/key', { key: ' sk-ant-test_1 ' }, headers)).status, 200)
   assert.equal(readFileSync(join(dir, 'ai-key'), 'utf8'), 'sk-ant-test_1')
   const me = await (await call('GET', '/api/me', undefined, headers)).json()
-  assert.deepEqual(me.user, { name: 'You', owner: true, phone: true, profile: false, needsCode: false, copyFrom: '', mac: false, share: { on: false, busy: false, last: 0, error: '' }, key: true, version: '' })
+  assert.deepEqual(me.user, { name: 'You', owner: true, phone: true, profile: false, needsCode: false, mac: false, share: { on: false, busy: false, last: 0, error: '' }, key: true, version: '' })
 })
 
 test('the phone takes only newer, signed updates that start', async t => {
@@ -440,11 +451,11 @@ test('a code opens one box, and a wrong one opens none', async () => {
   assert.ok(!boxes.some(b => Buffer.from(b, 'base64').includes('Annabella')))
 })
 
-test('everyone has their own recipes, can start with a copy, and can send one', async t => {
+test('everyone has their own recipes, sees those of the others in the community, and can send one', async t => {
   const hub = await storage(t), dirs = [], before = process.env.ANTHROPIC_API_KEY
   t.after(() => { for (const d of dirs) rmSync(d, { recursive: true }); if (before === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = before })
   const codes = { max: newCode(), mum: newCode(), sis: newCode() }, salt = 'c2FsdA=='
-  const boxes = await Promise.all(Object.entries(codes).map(([who, code], i) => lock({ id: i ? who : 'recipes', name: who, key: 'k', ai: 'sk-ant-family', owner: 'max' }, code, salt)))
+  const boxes = await Promise.all(Object.entries(codes).map(([who, code], i) => lock({ id: i ? who : 'recipes', name: who, key: 'k', ai: 'sk-ant-family', owner: 'max', names: { recipes: 'max', mum: 'mum', sis: 'sis' } }, code, salt)))
   const list = createServer((req, res) => res.end(JSON.stringify({ salt, boxes }))).listen(0, '127.0.0.1')
   await once(list, 'listening')
   t.after(() => list.close())
@@ -460,12 +471,17 @@ test('everyone has their own recipes, can start with a copy, and can send one', 
   assert.equal((await max.me()).needsCode, true)
   assert.equal((await max.call('POST', '/api/profile', { code: newCode() })).status, 400)
   for (const [who, d] of Object.entries({ max, mum, sis })) await d.ok('POST', '/api/profile', { code: codes[who] })
-  // The first person has recipes already, the others are asked how to start.
+  // The first person has recipes already, the others start empty and find those in the community.
   await max.sync()
-  assert.deepEqual([(await max.me()).copyFrom, (await mum.me()).copyFrom, (await mum.me()).name, await max.titles()], ['', 'max', 'mum', ['Soup']])
-  await mum.ok('POST', '/api/start', { copy: true }); await sis.ok('POST', '/api/start', { copy: false })
-  await mum.sync(); await sis.sync()
-  assert.deepEqual([await mum.titles(), await sis.titles(), (await sis.me()).copyFrom], [['Soup'], [], ''])
+  await mum.sync()
+  assert.deepEqual([(await mum.me()).name, await max.titles(), await mum.titles()], ['mum', ['Soup'], []])
+  const community = async (d, now = '') => { const { recipes, error } = await d.ok('GET', `/api/community${now}`); assert.equal(error, ''); return recipes.map(r => `${r.title} by ${r.by}`) }
+  assert.deepEqual([await community(mum, '?now'), await community(mum), await community(mum, '?now'), await community(max)], [[], ['Soup by max'], ['Soup by max'], []])
+  assert.equal(await (await mum.call('GET', '/api/community/image?from=recipes&recipe=soup-1')).text(), 'jpg')
+  assert.equal((await mum.call('GET', '/api/community/image?from=recipes&recipe=gone-1')).status, 404)
+  // A copy of a recipe leaves the community, and is not shown twice to someone else.
+  await mum.ok('POST', '/api/shared?from=recipes&recipe=soup-1', {}); await mum.sync()
+  assert.deepEqual([await mum.titles(), await community(mum), await community(sis), await community(max)], [['Soup'], [], ['Soup by max'], []])
   // A copy is really someone's own: deleting it leaves the other one alone.
   await mum.ok('DELETE', `/api/recipes/${(await mum.ok('GET', '/api/recipes'))[0].id}`); await mum.sync(); await max.sync()
   assert.deepEqual([await mum.titles(), await max.titles()], [[], ['Soup']])
@@ -473,6 +489,7 @@ test('everyone has their own recipes, can start with a copy, and can send one', 
   const { id } = await mum.ok('POST', '/api/recipes', { ...recipe, title: 'Pie', ingredients: ['1 apple'] })
   const { url } = await mum.ok('GET', `/api/recipes/${id}/link`), [from, uid] = new URL(url).hash.slice(1).split('/'), path = `/api/shared?from=${from}&recipe=${uid}`
   assert.equal(from, 'mum')
+  assert.deepEqual([await community(max), await community(sis)], [['Pie by mum'], ['Soup by max', 'Pie by mum']])
   assert.equal((await sis.ok('GET', path)).title, 'Pie')
   assert.deepEqual(await sis.titles(), [])
   assert.deepEqual(await sis.ok('POST', path, {}), await sis.ok('POST', path, {}))
@@ -483,7 +500,7 @@ test('everyone has their own recipes, can start with a copy, and can send one', 
   await sis.sync()
   const again = await device()
   await again.ok('POST', '/api/profile', { code: codes.sis }); await again.sync()
-  assert.deepEqual([await again.titles(), (await again.me()).copyFrom], [['Pie'], ''])
+  assert.deepEqual(await again.titles(), ['Pie'])
   assert.equal((await again.call('POST', '/api/profile', { code: codes.mum })).status, 400)
   assert.equal((await (await device(again.dir)).me()).name, 'sis')
   // Logging out empties the device for the next person, also after a restart. Whoever comes back finds everything, also what is not online.

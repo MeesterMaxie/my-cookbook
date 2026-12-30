@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
-import { checkUrl, isVideo, lostFigures, publicLookup, readPage, squareAround } from './importer.js'
+import { checkUrl, isVideo, linkKey, lostFigures, publicLookup, readPage, squareAround } from './importer.js'
 import { toMetric } from './metric.js'
 import { update } from './phone/phone.js'
 import { checkRecipe, createApp, resetPassword } from './server.js'
@@ -189,6 +189,32 @@ test('import passes links, text and pictures on', async t => {
   assert.equal(await got({ text: 'Leek soup' }), 'Leek soup')
   assert.equal(await got({ images: ['a', 'b'] }), 2)
   assert.equal((await call('POST', '/api/import', {})).status, 400)
+})
+
+test('the same link is not added twice, except for another version on the page', async t => {
+  for (const [a, b] of [['https://www.a.com/cake/?utm_source=x#comments', 'http://a.com/cake'], ['https://youtu.be/abc?si=1', 'https://m.youtube.com/watch?v=abc&t=5'], ['https://www.instagram.com/reel/X1/?igsh=2', 'https://instagram.com/ann/p/X1'], ['https://www.tiktok.com/@a/video/12?_r=1', 'https://tiktok.com/@b/video/12']])
+    assert.equal(linkKey(a), linkKey(b))
+  assert.notEqual(linkKey('https://a.com/?p=1'), linkKey('https://a.com/?p=2'))
+  let read = 0, versions = []
+  const cake = 'https://a.com/cake'
+  const imp = { fromUrl: async (url, version, check) => { check(url === 'https://short.com/1' ? cake : url); read++; return { ...recipe, versions } } }
+  const call = await start(t, { imp })
+  const answer = async (path, body) => { const res = await call('POST', path, body); return [res.status, await res.json()] }
+  const [, { id }] = await answer('/api/recipes', { ...recipe, title: 'Cake', sourceUrl: cake })
+  for (const url of ['https://www.a.com/cake/#top', 'https://short.com/1']) {
+    const [status, body] = await answer('/api/import', { url })
+    assert.deepEqual([status, body], [400, { error: 'You already have this recipe: Cake.', recipe: { id, more: true } }])
+  }
+  assert.equal(read, 0) // refused before the AI reads anything
+  assert.equal((await answer('/api/import', { url: cake, more: true }))[0], 400)
+  versions = ['Thin', 'Thick']
+  assert.equal((await answer('/api/import', { url: cake, more: true }))[0], 200)
+  assert.equal((await answer('/api/import', { url: cake, version: 'Thick' }))[0], 200)
+  const save = body => answer('/api/recipes', { ...recipe, sourceUrl: cake, ...body }).then(([status]) => status)
+  assert.deepEqual([await save({ title: 'Other' }), await save({ title: 'cake', more: true }), await save({ title: 'Thick cake', more: true })], [400, 400, 201])
+  assert.deepEqual([await save({ sourceUrl: '' }), await save({ sourceUrl: '' })], [201, 201]) // written by hand
+  const other = await call.enter('/api/signup', { name: 'Bo', password: 'test-password-2', code: (await (await call('POST', '/api/invites', {})).json()).code })
+  assert.equal((await other('POST', '/api/recipes', { ...recipe, sourceUrl: cake })).status, 201) // someone else's cookbook
 })
 
 test('ingredients are matched to the step that first uses them', () => {

@@ -419,9 +419,12 @@ async function api(method, path, body) {
     .catch(() => { throw new Error(me?.phone ? 'The cookbook stopped. Close the app and open it again.' : 'Cannot reach the recipe app. Is the Mac on and the app running?') })
   const data = await res.json().catch(() => ({}))
   if (res.status === 401 && me) location.reload() // logged out somewhere else
-  if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.')
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { recipe: data.recipe })
   return data
 }
+
+// Some messages are about a recipe that is already here, and then lead to it.
+const explain = (error, e) => error.replaceChildren(e.message, ...e.recipe ? [' ', el('a', { href: `#/recipe/${e.recipe.id}`, textContent: 'Open it' })] : [])
 
 const ICONS = {
   back: '<path d="m15 5-7 7 7 7"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', next: '<path d="m9 5 7 7-7 7"/>',
@@ -526,14 +529,22 @@ function importBox() {
   const status = el('p', { className: 'status', role: 'status' })
   const error = el('p', { className: 'error', role: 'alert' })
 
+  const again = el('div', { className: 'row' })
   async function load(makeBody) {
     error.textContent = ''
+    again.replaceChildren()
     status.textContent = 'Reading the recipe. A video can take a minute or two, so keep this page open.'
     go.disabled = files.disabled = form.ariaBusy = true
     try {
       draft = { ...EMPTY, ...await api('POST', 'import', await makeBody()) }
       if (form.isConnected) location.hash = '#/new'
-    } catch (e) { error.textContent = e.message }
+    } catch (e) {
+      explain(error, e)
+      if (e.recipe?.more) {
+        const { url } = await makeBody()
+        again.replaceChildren(el('button', { type: 'button', textContent: 'Get another version from this page', onclick: () => load(() => ({ url, more: true })) }))
+      }
+    }
     status.textContent = ''
     go.disabled = files.disabled = form.ariaBusy = false
     files.value = ''
@@ -549,7 +560,7 @@ function importBox() {
     load(() => url ? { url } : { text: value })
   } },
     el('label', { htmlFor: 'source' }, 'Link or recipe text', el('p', { className: 'hint', textContent: 'Paste a link to a recipe website, TikTok, Instagram or YouTube, or the recipe text.' })),
-    input, el('div', { className: 'row' }, go, files, el('label', { htmlFor: 'files', className: 'button', textContent: 'Use screenshots' })), status, error)
+    input, el('div', { className: 'row' }, go, files, el('label', { htmlFor: 'files', className: 'button', textContent: 'Use screenshots' })), status, error, again)
   return form
 }
 
@@ -1164,11 +1175,11 @@ function showForm(r, id) {
       const f = Object.fromEntries(new FormData(e.target))
       save.disabled = true
       try {
-        const body = { ...f, ingredients: lines(f.ingredients), steps: lines(f.steps), sourceUrl: r.sourceUrl, image: r.image ?? '' }
+        const body = { ...f, ingredients: lines(f.ingredients), steps: lines(f.steps), sourceUrl: r.sourceUrl, image: r.image ?? '', more: r.versions?.length > 1 }
         const saved = await api(id ? 'PUT' : 'POST', id ? `recipes/${id}` : 'recipes', body)
         draft = null
         location.replace(`#/recipe/${saved.id}`)
-      } catch (err) { error.textContent = err.message; save.disabled = false }
+      } catch (err) { explain(error, err); save.disabled = false }
     } },
       el('div', {}, photoPicker(r, id)),
       field('title', 'Title', r.title, { required: true, maxLength: 300 }),

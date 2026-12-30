@@ -45,6 +45,20 @@ export function checkUrl(value) {
 
 export const isVideo = url => VIDEO_HOSTS.some(h => new URL(url).hostname === h || new URL(url).hostname.endsWith('.' + h))
 
+// The same page or video gives the same key, however the link was copied or shared.
+export function linkKey(link) {
+  if (!URL.canParse(link)) return link
+  const { hostname, pathname, searchParams } = new URL(link), host = hostname.replace(/^(www|m|mobile)\./, '')
+  const video = host === 'youtu.be' ? pathname.slice(1)
+    : host === 'youtube.com' ? searchParams.get('v') ?? pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1]
+    : host === 'instagram.com' ? pathname.match(/\/(?:reels?|p|tv)\/([^/]+)/)?.[1]
+    : host === 'tiktok.com' ? pathname.match(/\/(?:video|photo)\/(\d+)/)?.[1] : null
+  if (video) return `${host === 'youtu.be' ? 'youtube.com' : host} ${video}`
+  for (const name of [...searchParams.keys()]) if (/^(utm_.*|fbclid|gclid|igshid|igsh|mibextid|mc_[ce]id)$/.test(name)) searchParams.delete(name)
+  searchParams.sort()
+  return `${host}${pathname.replace(/\/+$/, '')}?${searchParams}`
+}
+
 const PRIVATE = new BlockList()
 for (const [net, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3]])
   PRIVATE.addSubnet(net, bits)
@@ -275,7 +289,7 @@ async function listen(video, dir) {
 
 async function lookUp(url) {
   const info = JSON.parse((await ytdlp(['-J'], url)).stdout)
-  return info.entries?.[0] ?? info
+  return info.entries?.[0] ? { ...info.entries[0], webpage_url: info.webpage_url } : info
 }
 
 async function withFolder(work) {
@@ -351,18 +365,21 @@ export async function photosFrom(value) {
   return withFolder(async dir => (await stills(await download(url, dir), dir, duration)).large)
 }
 
-export async function fromUrl(value, version) {
+// check gets the address a short link leads to, and can stop the import before the AI is paid to read it.
+export async function fromUrl(value, version, check = () => {}) {
   let url = checkUrl(value)
   if (!isVideo(url)) {
     const page = await openPage(url)
     if (page.content !== undefined) {
+      check(page.url)
       const recipe = finish(await ask([text(`${page.content}\n\n---\nThat was a web page. If it gives several versions of the dish, take everything, including the time and servings, only from ${version ? `the version called "${version}"` : 'the first version'}, leave the other versions out of the notes, and let the title name the version only where that says which dish it is, such as "Smash Burger".`)], 'low', PAGE_SCHEMA), { sourceUrl: url })
       for (const i of page.images.slice(0, 3)) if ((recipe.image = await cover(i))) { recipe.image = await tidy(i, recipe.image, recipe.title); break }
       return recipe
     }
     url = page.url // a short link that led to a video
   }
-  const info = await lookUp(url)
+  const info = await lookUp(url), source = info.webpage_url ?? url
+  check(source)
   const caption = `Title: ${info.title ?? ''}\nCaption: ${info.description ?? ''}`
   const watchable = info.duration > 0 && info.duration <= MAX_SECONDS
 
@@ -372,7 +389,7 @@ export async function fromUrl(value, version) {
     // Without stills, for example in a photo post, the cover is the only picture there is.
     const photo = frames.then(async f => ({ photos: f.large, image: f.large[await bestStill(f.small, caption)] }))
       .catch(async () => ({ photos: [], image: info.thumbnail ? await cover(info.thumbnail) : '' }))
-    const done = async recipe => finish(recipe, { sourceUrl: url, ...await photo })
+    const done = async recipe => finish(recipe, { sourceUrl: source, ...await photo })
     try {
       // Reading the caption costs a fraction of watching the video, so try it when it could hold a recipe.
       if ((info.description ?? '').length > 150) {

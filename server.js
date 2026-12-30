@@ -44,8 +44,14 @@ function readBody(req, limit = MAX_BODY) {
   })
 }
 
-async function importRecipe(body, imp) {
-  if (isText(body?.url, 2000) && body.url) return imp.fromUrl(body.url, isText(body.version, 200) ? body.version : '')
+async function importRecipe(body, imp, refuseKnown) {
+  if (isText(body?.url, 2000) && body.url) {
+    const version = isText(body.version, 200) ? body.version : '', check = link => { if (!version && !body.more) refuseKnown(link) }
+    check(body.url)
+    const recipe = await imp.fromUrl(body.url, version, check)
+    if (body.more && !version && !(recipe.versions?.length > 1)) refuseKnown(body.url) // looked for another version, but there is none
+    return recipe
+  }
   if (isText(body?.text, 50_000) && body.text.trim()) return imp.fromText(body.text)
   if (Array.isArray(body?.images) && body.images.length && body.images.length <= 10 && body.images.every(i => isText(i, MAX_BODY))) return imp.fromImages(body.images)
   throw new UserError('Add a link, some text or up to 10 pictures.')
@@ -256,6 +262,13 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
     if (!user || out && pathname !== '/api/profile') return json({ error: 'Log in first.' }, 401)
     // Other people's recipes can be seen when shared, but only the owner can change them.
     const visible = '(userId = ? OR shared = 1)'
+    // A page can hold several versions of a dish. With a title, only that version counts as the same recipe.
+    const known = (link, title) => link ? db.prepare("SELECT id, json_extract(data, '$.title') AS title, json_extract(data, '$.sourceUrl') AS link FROM recipes WHERE userId = ? AND link != ''").all(user.id)
+      .find(r => importer.linkKey(r.link) === importer.linkKey(link) && (title === undefined || r.title.toLowerCase() === title.toLowerCase())) : undefined
+    const refuseKnown = (link, title) => {
+      const r = known(link, title)
+      if (r) throw Object.assign(new UserError(`You already have this recipe: ${r.title}.`), { recipe: { id: r.id, more: !importer.isVideo(r.link) } })
+    }
 
     switch (route) {
       case 'PUT /api/key': {
@@ -308,7 +321,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
         if (!shareKey) throw new UserError('Log in first, under Settings.')
         const [recipe] = await sync.borrow(from, uid)
         if (!recipe) throw new UserError('This recipe is no longer there.')
-        return json(req.method === 'POST' ? { id: sync.keep([recipe])[0] } : recipe)
+        return json(req.method === 'POST' ? { id: known(recipe.sourceUrl, recipe.title)?.id ?? sync.keep([recipe])[0] } : recipe)
       }
       case 'GET /api/recipes/:id/link': {
         if (!phone) return json({ error: 'Not found.' }, 404)
@@ -379,8 +392,9 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
           .map(r => ({ ...JSON.parse(r.data), id: r.id, imageSize: r.imageSize ?? 0, shared: !!r.shared, favorite: !!r.favorite, by: r.userId === user.id ? '' : r.name })))
       case 'POST /api/recipes': {
         const body = await readBody(req)
-        const image = isText(body.image, MAX_BODY) && body.image ? Buffer.from(body.image, 'base64') : null
-        const { lastInsertRowid } = db.prepare('INSERT INTO recipes (data, image, userId) VALUES (?, ?, ?)').run(JSON.stringify(checkRecipe(body)), image, user.id)
+        const recipe = checkRecipe(body), image = isText(body.image, MAX_BODY) && body.image ? Buffer.from(body.image, 'base64') : null
+        refuseKnown(recipe.sourceUrl, body.more ? recipe.title : undefined)
+        const { lastInsertRowid } = db.prepare('INSERT INTO recipes (data, image, userId) VALUES (?, ?, ?)').run(JSON.stringify(recipe), image, user.id)
         return json({ id: Number(lastInsertRowid) }, 201)
       }
       case 'PUT /api/recipes/:id': {
@@ -437,7 +451,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
       case 'POST /api/photos':
         return json({ photos: await imp.photosFrom((await readBody(req))?.url) })
       case 'POST /api/import':
-        return json(await importRecipe(await readBody(req), imp))
+        return json(await importRecipe(await readBody(req), imp, refuseKnown))
       default:
         return json({ error: 'Not found.' }, 404)
     }
@@ -451,7 +465,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
       : e instanceof Anthropic.APIError ? `The AI service returned an error: ${e.message}`
       : 'Something went wrong. The Terminal window has the details.'
     if (!(e instanceof UserError)) console.error(e)
-    if (!res.headersSent) res.writeHead(e instanceof UserError ? 400 : 500, { 'content-type': 'application/json' }).end(JSON.stringify({ error: message }))
+    if (!res.headersSent) res.writeHead(e instanceof UserError ? 400 : 500, { 'content-type': 'application/json' }).end(JSON.stringify({ error: message, recipe: e.recipe }))
   }))
   // Lets go of the port and the recipes, so another version can take over.
   server.stop = async () => {

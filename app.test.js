@@ -88,6 +88,9 @@ test('a recipe goes on the shopping list once and can be ticked off', async t =>
   assert.equal((await list()).length, 3, 'deleting a recipe keeps its shopping')
   await call('DELETE', `/api/shopping/recipe/${other}`)
   assert.deepEqual((await list()).map(i => i.title), ['Soup'])
+  for (const items of [['2 leeks', 'salt'], ['4 leeks']]) await call('POST', '/api/shopping', { recipeId: other, items })
+  assert.deepEqual((await list()).filter(i => i.recipeId === other).map(i => i.item), ['4 leeks']) // recalculated amounts replace the old ones
+  assert.equal((await call('POST', '/api/shopping', { recipeId: other, items: [1] })).status, 400)
   for (const recipeId of [999, 'x', undefined]) assert.equal((await call('POST', '/api/shopping', { recipeId })).status, 404)
 })
 
@@ -226,6 +229,22 @@ test('ingredients are matched to the step that first uses them', () => {
     'Fold the flour through the egg mixture.', 'Mix the melted butter, sugar and chocolate.', 'Bake for 10 minutes.', 'Dust with icing sugar.']), [
     ['120 g unsalted butter', '180 g chocolate'], ['10 g butter, for greasing'], ['4 eggs (2 whole eggs and 2 egg yolks)', '40 g caster sugar'], ['3 tbsp flour'], [], [], ['Icing sugar, for dusting']])
   assert.deepEqual(perStep(['2,5 dl melk', '3 tomatoes', 'salt and pepper', '1 onion'], ['Add the tomato, onions, salt and melk.']), [['2,5 dl melk', '3 tomatoes', 'salt and pepper', '1 onion']])
+})
+
+test('a recipe is recalculated for other amounts', () => {
+  const page = readFileSync(new URL('index.html', import.meta.url), 'utf8'), part = name => page.match(new RegExp(`// <${name}>.*\\n([\\s\\S]*?)// </${name}>`))[1]
+  const [scaled, scaledStep, mainAmount, portionsOf] = new Function(part('match') + part('scale') + '; return [scaled, scaledStep, mainAmount, portionsOf]')()
+  for (const [text, times, result] of [
+    ['650g beef', 1000 / 650, '1000g beef'], ['1 Tbsp + 1 tsp (13g) kosher salt', 2, '2 Tbsp + 2 tsp (26g) kosher salt'], ['2 1/2 tsp (8 g) pepper', 2, '5 tsp (16 g) pepper'], ['1½ tbsp honey', 1.5, '2¼ tbsp honey'],
+    ['juice of ½ a lemon', 3, 'juice of 1½ lemon'], ['2,5 dl melk', 3, '7,5 dl melk'], ['1,000 g flour', 1.5, '1500 g flour'], ['1.5 kg pork', .5, '0.75 kg pork'], ['3-4 chicken wings', 2, '6-8 chicken wings'],
+    ['1 (283g) bottle mustard', 2, '2 (283g) bottle mustard'], ['2 x 400 g tins tomatoes', 2, '4 x 400 g tins tomatoes'], ['2 chicken breasts (200g each)', 2, '4 chicken breasts (200g each)'], ['681g ground beef (75-80% lean), divided into 4x 171g patties', 2, '1362g ground beef (75-80% lean), divided into 8x 171g patties'],
+    ['700g chuck (50/50 split, 80/20 meat to fat ratio)', 2, '1400g chuck (50/50 split, 80/20 meat to fat ratio)'], ['680 g brisket, cut into 2-3" (5-7.6 cm) chunks', .5, '340 g brisket, cut into 2-3" (5-7.6 cm) chunks'], ['250 g milk, warmed to 95°F (35°C)', 2, '500 g milk, warmed to 95°F (35°C)'],
+    ['1 onion, cut into 4 pieces', 2, '2 onion, cut into 4 pieces'], ['2.5cm (1in) piece ginger', 2, '5cm (2in) piece ginger'], ['30g cornflour, dissolved in 60ml water', 2, '60g cornflour, dissolved in 120ml water'], ['450 g beef, divided into 8 balls of 57g (454g total)', 2, '900 g beef, divided into 16 balls of 57g (908g total)'], ['4 eggs (2 whole eggs and 2 egg yolks)', 1.5, '6 eggs (3 whole eggs and 3 egg yolks)'], ['Salt, to taste', 3, 'Salt, to taste'], ['475ml water (32°C/90°F)', 2, '950ml water (32°C/90°F)'], ['1 tsp 5-spice', 2, '2 tsp 5-spice']])
+    assert.equal(scaled(text, times), result)
+  assert.equal(scaled('1 1/2 tsp  salt', 1), '1 1/2 tsp  salt')
+  assert.equal(scaledStep('Melt the butter: 75g in a 6.72 l heavy pot, add 20 g sugar, 5 minutes', ['75g butter', '100 g sugar'], 2), 'Melt the butter: 150g in a 6.72 l heavy pot, add 20 g (original amount) sugar, 5 minutes')
+  assert.deepEqual([mainAmount('1 Tbsp (15g) paste').low, mainAmount('3 eggs').low, mainAmount('salt')], [15, 3, undefined])
+  assert.deepEqual(['4', '4-6 people', '24 cookies', ''].map(s => Object.values(portionsOf(s))), [[4, 'portions'], [4, 'people'], [24, 'cookies'], [1, '× the recipe']])
 })
 
 test('times in a step become timers, and a title is split off', () => {

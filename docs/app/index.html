@@ -157,6 +157,10 @@ applyLook()
   .sheet > h2:first-child { margin-top: 0 }
   .ingredients li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .75rem; padding: .75rem 0; overflow-wrap: anywhere }
   .ingredients li + li { border-top: 1px solid var(--line) }
+  .portions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 0 0 1rem } .portions > p { flex-basis: 100%; margin: 0; font-size: 1rem } .portions > .quiet { margin: -.5rem 0 0; padding-left: 0 } .portions form > h2 { margin-top: .5rem }
+  .count { display: flex; align-items: center; background: var(--chip); border-radius: 1.75rem; padding: .25rem; max-width: 100% } .count > button { flex: none; width: 3rem; min-height: 3rem; padding: 0; justify-content: center; border-radius: 50% }
+  .count > div { display: flex; align-items: baseline; justify-content: center; gap: .375rem; min-width: 7rem; padding: 0 .25rem } .count input { width: 2.75rem; padding: .375rem 0; text-align: center; font-weight: 600; font-size: 1.25rem; background: none; box-shadow: none; border-radius: .75rem } .count span { overflow-wrap: anywhere; min-width: 0 }
+  .have { display: flex; gap: .5rem } .have select { flex: none; width: 5.5rem } .have [hidden] { display: none }
   .gap { background: var(--blush); color: var(--on-blush); border-radius: 1rem; padding: .125rem .75rem; font-size: .875rem; font-weight: 600 }
   .steps { display: grid; gap: 1.25rem; counter-reset: step }
   .steps li { counter-increment: step; display: grid; grid-template-columns: 1.75rem 1fr; gap: .75rem; font-size: 1.125rem }
@@ -948,9 +952,10 @@ async function find(id, all) {
 const stat = (symbol, label, value) => value ? el('div', {}, icon(symbol), el('span', { className: 'hidden', textContent: label }), el('strong', { textContent: value })) : null
 const hero = (r, from, heart) => matchDish(el('div', { className: `hero tint${(r.id ?? 0) % 2}` }, back(from), heart, el('h1', {}, recipeName(r.title)), picture(r),
   el('div', { className: 'stats' }, stat('clock', 'Time', timeOf(r).text), stat('cutlery', 'Servings', servings(r).replace(/^[\d\s–-]+$/, 'Serves $&')), stat('tag', 'Meal', [r.category, r.dish].filter(Boolean).join(', ')), stat('person', 'From', r.by))), r)
-const recipeText = r => [r.ingredients.length ? [el('h2', { textContent: `Ingredients (${r.ingredients.length})` }),
-        el('ul', { className: 'ingredients' }, r.ingredients.map(i => el('li', {}, el('span', { textContent: i.replace(MISSING, '') }), MISSING.test(i) ? el('span', { className: 'gap', textContent: 'amount not given' }) : null)))] : null,
-      r.steps.length ? [el('h2', { textContent: 'Method' }), el('ol', { className: 'steps' }, r.steps.map(s => { const [title, rest] = stepParts(s); return el('li', {}, el('span', {}, title ? el('b', { textContent: title }) : null, rest)) }))] : null,
+const ingredientList = r => el('ul', { className: 'ingredients' }, r.ingredients.map(i => el('li', {}, el('span', { textContent: i.replace(MISSING, '') }), MISSING.test(i) ? el('span', { className: 'gap', textContent: 'amount not given' }) : null)))
+const stepList = r => el('ol', { className: 'steps' }, r.steps.map(s => { const [title, rest] = stepParts(s); return el('li', {}, el('span', {}, title ? el('b', { textContent: title }) : null, rest)) }))
+const recipeText = (r, panel) => [r.ingredients.length ? [el('h2', { textContent: `Ingredients (${r.ingredients.length})` }), panel, ingredientList(r)] : null,
+      r.steps.length ? [el('h2', { textContent: 'Method' }), stepList(r)] : null,
       r.notes ? [el('h2', { textContent: 'Notes' }), el('p', { className: 'notes', textContent: r.notes })] : null,
       r.sourceUrl ? el('p', { className: 'row' }, el('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open the original' })) : null].flat()
 
@@ -1004,16 +1009,37 @@ async function showRecipe(id, picked) {
   const actions = el('div', { className: 'actions' })
   const actionError = el('p', { className: 'error', role: 'alert' })
   const listed = () => el('a', { className: 'button', href: '#/shopping' }, icon('check'), 'On shopping list')
-  if (r.steps.length) actions.append(el('a', { className: 'button main', href: `#/recipe/${id}/cook`, textContent: progress.get()?.id === id ? 'Continue Cooking' : 'Start Cooking' }))
-  if (r.ingredients.length) actions.append(shopping.some(i => i.recipeId === id) ? listed() : el('button', { textContent: 'Add to shopping list', async onclick() {
+  let now = inBatch(r, batches.get(id)), onList = shopping.filter(i => i.recipeId === id).map(i => i.item)
+  // The list can hold other amounts than the ones on this page.
+  const toBuy = () => now.ingredients.map(i => i.replace(MISSING, ''))
+  const listButton = () => onList.length && onList.every(i => toBuy().includes(i)) ? listed() : el('button', { textContent: onList.length ? 'Update shopping list' : 'Add to shopping list', async onclick() {
     this.disabled = true
-    try { await api('POST', 'shopping', { recipeId: id }); const link = listed(); link.classList.add('fresh'); this.replaceWith(link); link.focus() } catch (e) { actionError.textContent = e.message; this.disabled = false }
-  } }))
+    try { const items = toBuy(); await api('POST', 'shopping', { recipeId: id, items }); onList = items; list.replaceWith(list = listButton()); list.classList.add('fresh'); list.focus() } catch (e) { actionError.textContent = e.message; this.disabled = false }
+  } })
+  let list = listButton()
+  const serves = times => {
+    const stat = [...page.querySelectorAll('.stats div')].find(d => d.textContent.startsWith('Servings'))?.querySelector('strong'), { count, word } = portionsOf(r.servings)
+    if (!stat) return
+    said ??= stat.textContent
+    stat.textContent = times === 1 ? said : word === 'portions' ? `Serves ${tidy(count * times)}` : `${tidy(count * times)} ${word}`
+  }
+  let said // the original text
+  const panel = amountsPanel(r, times => {
+    now = inBatch(r, times)
+    serves(times)
+    page.querySelector('.ingredients').replaceWith(ingredientList(now))
+    page.querySelector('.steps')?.replaceWith(stepList(now))
+    list.replaceWith(list = listButton())
+  })
+  if (r.steps.length) actions.append(el('a', { className: 'button main', href: `#/recipe/${id}/cook`, textContent: progress.get()?.id === id ? 'Continue Cooking' : 'Start Cooking' }))
+  if (r.ingredients.length) actions.append(list)
   actions.prepend(actionError)
-  return [el('article', { className: 'recipe' },
+  const page = el('article', { className: 'recipe' },
     hero(r, picked ? '#/surprise/pick' : cameFrom, heart),
-    el('div', { className: 'sheet' }, recipeText(r),
-      r.by ? null : [el('div', { className: 'row' }, el('a', { className: 'button', href: `#/recipe/${id}/edit`, textContent: 'Edit' }), me.phone ? send : share, remove), shareNote], error, sure, sent)), actions]
+    el('div', { className: 'sheet' }, recipeText(now, panel),
+      r.by ? null : [el('div', { className: 'row' }, el('a', { className: 'button', href: `#/recipe/${id}/edit`, textContent: 'Edit' }), me.phone ? send : share, remove), shareNote], error, sure, sent))
+  serves(batches.get(id))
+  return [page, actions]
 }
 
 // <match> app.test.js runs this part on its own.
@@ -1044,6 +1070,113 @@ function perStep(ingredients, steps) {
   })
 }
 // </match>
+
+// <scale> app.test.js runs this part on its own, after <match>.
+// Recalculates a recipe. It only touches amounts that grow with it: not sizes, percentages, temperatures, or the weight of one piece or one can.
+const PARTS = { '⅛': 1 / 8, '¼': 1 / 4, '⅓': 1 / 3, '⅜': 3 / 8, '½': 1 / 2, '⅝': 5 / 8, '⅔': 2 / 3, '¾': 3 / 4, '⅞': 7 / 8 }
+const QTY = '(?:\\d{1,3}(?:,\\d{3})+|\\d+\\s+(?:and\\s+)?\\d+/\\d+|\\d+\\s*[⅛¼⅓⅜½⅝⅔¾⅞]|\\d+/\\d+|\\d+(?:[.,]\\d+)?|[⅛¼⅓⅜½⅝⅔¾⅞])'
+const FINE = 'g|gr|grams?|mg|ml|millilit(?:er|re)s?', BIG = 'kg|kilos?|kilograms?|l|lit(?:er|re)s?|dl|cl'
+const SPOON = 'tsps?|tbsps?|teaspoons?|tablespoons?|cups?|oz|ounces?|lbs?|pounds?|sticks?|pints?|quarts?|qts?|el|tl|eetlepels?|theelepels?'
+const AMOUNTS = new RegExp(`(?<![\\d.,/\\p{L}])(${QTY})(?:(\\s*(?:-|–|to|or|tot|of)\\s*)(${QTY}))?(\\s*)(?:(${FINE})|(${BIG})|(${SPOON})|([cm]m\\b|inch(?:es)?\\b|in\\b|["”″%]|[°º]\\s*[CF]?))?(?!\\d|[.,/]\\d|\\s*[°º]|(?!x\\b)\\p{L})`, 'giu')
+const CONTAINER = /^\)?,?\s*(?:cans?|tins?|jars?|bottles?|pack(?:et|age)?s?|bags?|tubs?|blik(?:ken|jes?)?|potten|potjes?|pak(?:ken|jes?)?|fles(?:sen)?|zak(?:ken|jes?)?)\b/i
+const toValue = text => /^\d{1,3}(,\d{3})+$/.test(text) ? +text.replaceAll(',', '') : (text.replace(',', '.').match(/\d+\/\d+|\d+(?:\.\d+)?|[^\d\s.a-z]/gi) ?? []).reduce((sum, part) => { const [a, b] = part.split('/'); return sum + (PARTS[part] ?? (b ? a / b : +a)) }, 0)
+function amountsIn(text) {
+  return [...text.matchAll(AMOUNTS)].flatMap(m => {
+    const [all, a, , b, , fine, big, spoon, size] = m, before = text.slice(0, m.index), after = text.slice(m.index + all.length)
+    let low = toValue(a), high = b ? toValue(b) : 0
+    if (high && high < low) { low += high; high = 0 } // "1-1/2" is one and a half
+    // Of a knob of ginger the size is the amount.
+    const knob = size && /^\W*(?:[\d.]+\s*(?:[cm]m|["”″])?\s*\()?$/.test(before) && /^\)?\s*(?:\([^)]*\)\s*)?(?:knob|piece|stuk)\b/i.test(after)
+    if ((size && !knob) || !low || /^-\p{L}/u.test(after)) return []
+    const unit = fine ?? big ?? spoon ?? size ?? ''
+    if (unit
+      ? /[x×]\s*$|\binto\s+(?:about\s+|~)?$|\d\s+\p{L}+\s+of\s+$/iu.test(before) || /^\)?\s*(?:each|apiece|per\b|elk)/i.test(after) || (CONTAINER.test(after) && /[\d⅛-⅞¼-¾]\s*(?:(?:small|large|big)\s+)?\(?\s*(?:about\s+|~)?$/i.test(before))
+      // A bare number is only an amount in front, or after words such as "plus" and "about". 80/20 beef is not.
+      : /\/(?:\d{2,})$/.test(a) || !(/^\W*(?:(?:about|around|approx\.?|ongeveer|circa|ca\.?)\s*)?$/i.test(before) || /^[^\d]*\b(?:juice|zest|sap|rasp)\b[^\d]*$/i.test(before) || (/(?:[+(~]|\bplus|\babout|\band|\bor|\ben|\bof|\buse)\s*$/i.test(before) && !/\binto\s+\S*\s*$/i.test(before)) || /^x\b/i.test(after) || (/\bdivided into\s*$/i.test(before) && /^\s*\p{L}+ of \d/u.test(after)))) return []
+    return [{ at: m.index, all, low, high, unit, kind: fine ? 'fine' : big || (knob && /m/i.test(size)) ? 'big' : 'loose', between: m[2] ?? '', gap: m[4], comma: /\d,\d{1,2}$/.test(a) }]
+  })
+}
+function showNumber(n, { kind, comma }) {
+  if (kind !== 'loose') { const text = String(kind === 'big' ? Math.max(.01, +n.toFixed(2)) : n < 10 ? Math.max(.5, Math.round(n * 2) / 2) : Math.round(n)); return comma ? text.replace('.', ',') : text }
+  if (n >= 10) return String(Math.round(n))
+  // A spoon or an egg goes in simple parts.
+  const whole = Math.floor(n), [sign, part] = [['', 0], ...Object.entries(PARTS).filter(([, p]) => ![3 / 8, 5 / 8, 7 / 8].includes(p) && (p > 1 / 8 || !whole)), ['', 1]].reduce((best, p) => Math.abs(p[1] - n + whole) < Math.abs(best[1] - n + whole) ? p : best)
+  return part === 1 ? String(whole + 1) : `${whole || ''}${sign}` || '⅛'
+}
+const writeAmount = (a, times) => showNumber(a.low * times, a) + (a.high ? a.between + showNumber(a.high * times, a) : '') + (a.unit ? a.gap + a.unit : a.gap)
+function replaceAmounts(text, write) {
+  let from = 0, out = ''
+  for (const a of amountsIn(text)) { out += text.slice(from, a.at) + write(a, text.slice(a.at + a.all.length)); from = a.at + a.all.length }
+  return out + text.slice(from)
+}
+const scaled = (text, times) => times === 1 ? text : replaceAmounts(text, a => writeAmount(a, times)).replace(/( of [\d⅛-⅞¼-¾]+) an? /, '$1 ') // "½ a lemon" becomes "1 lemon"
+// In a step only the whole amount of an ingredient it names is certain. Other amounts can be for one piece or for a part, so they stay and say so.
+function scaledStep(step, ingredients, times) {
+  if (times === 1) return step
+  const words = new Set(nameWords(step))
+  return replaceAmounts(step, (a, after) => !a.unit || /^\)?(?:\s+[\p{L}-]+){0,3}\s+(?:pot|pan|jar|glass|bowl|dish|ramekins?|scoop|skillet)\b/iu.test(after) ? a.all
+    : ingredients.some(i => nameWords(i.split(/,(?!\d)|\(/)[0]).some(w => words.has(w)) && amountsIn(i).some(b => b.low === a.low && b.high === a.high && b.unit.toLowerCase() === a.unit.toLowerCase())) ? writeAmount(a, times) : `${a.all.trimEnd()} (original amount)${a.all.match(/\s*$/)[0]}`)
+}
+// What someone can have more or less of: the weight or volume when there is one, otherwise the number of pieces.
+const mainAmount = text => { const all = amountsIn(text); return all.find(a => a.kind !== 'loose') ?? all[0] }
+// "4-6 people" counts as 4. Without a number it is one time the recipe.
+const portionsOf = servings => { const m = servings.match(/(\d+)(?:\s*(?:-|–|to|tot)\s*\d+)?/); return m && +m[1] ? { count: +m[1], word: servings.replace(m[0], '').replace(/^\s*(?:serves|makes|for|voor)\b|\s*servings?$/gi, '').trim() || 'portions' } : { count: 1, word: '× the recipe' } }
+// </scale>
+
+// How many times a recipe is made, for the last twenty that were changed: { me, ids: [[id, times]] }. In a cookie like `progress`.
+const batches = {
+  all() { try { const b = JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )batches=([^;]+)/)[1])); return b.me === me.name ? b.ids : [] } catch { return [] } },
+  get(id) { return this.all().find(([i]) => i === id)?.[1] ?? 1 },
+  set(id, times) { const ids = [...times === 1 ? [] : [[id, times]], ...this.all().filter(([i]) => i !== id)].slice(0, 20); document.cookie = `batches=${encodeURIComponent(JSON.stringify({ me: me.name, ids }))}; path=/; SameSite=Lax; max-age=2592000` },
+}
+const inBatch = (r, times) => ({ ...r, ingredients: r.ingredients.map(i => scaled(i, times)), steps: r.steps.map(s => scaledStep(s, r.ingredients, times)) })
+const tidy = n => String(+n.toFixed(1))
+// Two ways to change the amounts: the number of people, or an ingredient you want to use up.
+function amountsPanel(r, changed) {
+  const { count, word } = portionsOf(r.servings), choices = r.ingredients.map(i => i.replace(MISSING, '')).map(text => ({ text, main: mainAmount(text) })).filter(c => c.main)
+  if (!choices.length) return null
+  let times = batches.get(r.id)
+  const set = t => { times = Math.min(100, Math.max(.05, t)); if (Math.abs(times - 1) < 1e-6) times = 1; batches.set(r.id, times); show(); changed(times) }
+  const field = el('input', { inputMode: 'decimal', autocomplete: 'off', ariaLabel: `Number of ${word}`, onfocus() { this.select() }, onkeydown(e) { if (e.key === 'Enter') this.blur() }, onchange() { const n = parseFloat(this.value.replace(',', '.')); if (n > 0) set(n / count); else show() } })
+  const less = el('button', { ariaLabel: 'Less', onclick: () => set(Math.max(1, Math.ceil(+(times * count).toFixed(3)) - 1) / count) }, icon('minus'))
+  const more = el('button', { ariaLabel: 'More', onclick: () => set((Math.floor(+(times * count).toFixed(3)) + 1) / count) }, icon('plus'))
+  const note = el('p', { className: 'soft' }), undo = el('button', { className: 'quiet', textContent: 'Back to original', onclick() { set(1); field.focus({ preventScroll: true }); field.blur() } })
+  const which = el('select', { id: 'useWhich', onchange: pick }, choices.map((c, i) => el('option', { value: i, textContent: c.text })))
+  const have = el('input', { id: 'useAmount', inputMode: 'decimal', autocomplete: 'off', oninput: preview, onfocus() { this.select() } }), unit = el('select', { ariaLabel: 'Unit', onchange: preview })
+  const result = el('p', { className: 'soft', role: 'status' }), go = el('button', { className: 'main', textContent: 'Recalculate' })
+  // Everything in grams or millilitres, so 1 kg fits a recipe in grams.
+  const SMALL = { kg: 1000, kilo: 1000, kilos: 1000, kilogram: 1000, kilograms: 1000, l: 1000, liter: 1000, litre: 1000, liters: 1000, litres: 1000, dl: 100, cl: 10, mg: .001 }, size = u => SMALL[u.toLowerCase()] ?? 1
+  const wanted = () => { const { main } = choices[which.value], n = parseFloat(have.value.replace(',', '.')); return n > 0 ? n * size(unit.value) / (main.low * size(main.unit)) : 0 }
+  function pick() {
+    const { main } = choices[which.value], liquid = /^(?:ml|milli|l|dl|cl)/i.test(main.unit)
+    unit.replaceChildren(...(main.kind === 'loose' ? [main.unit] : liquid ? ['ml', 'l'] : ['g', 'kg']).map(u => el('option', { value: u, textContent: u })))
+    unit.hidden = !main.unit
+    if (main.kind === 'loose') have.value = tidy(main.low * times)
+    else { const n = main.low * size(main.unit) * times; unit.value = liquid ? 'ml' : 'g'; have.value = tidy(n) }
+    preview()
+  }
+  function preview() {
+    const t = wanted()
+    go.disabled = !t || t > 100 || t < .05
+    result.textContent = !t ? 'Fill in how much you have.' : go.disabled ? 'That is too far from the recipe.' : r.servings && count * t >= .1 ? `Enough for about ${tidy(count * t)} ${word}.` : `That makes ${+t.toFixed(2)} times the recipe.`
+  }
+  const box = el('dialog', { ariaLabel: 'Use up an ingredient' }, el('form', { onsubmit(e) { e.preventDefault(); set(wanted()); box.close() } }, el('h2', { textContent: 'Use up an ingredient' }),
+    el('label', { htmlFor: 'useWhich', textContent: 'Which one?' }), which, el('label', { htmlFor: 'useAmount', textContent: 'How much do you have?' }), el('div', { className: 'have' }, have, unit), result,
+    el('div', { className: 'row' }, el('button', { type: 'button', textContent: 'Cancel', onclick: () => box.close() }), go)))
+  function show() {
+    field.value = tidy(times * count)
+    less.disabled = times * count <= 1
+    note.textContent = `Changed from ${count} ${word}. Cooking times, pans and ingredients without a number are not recalculated.`
+    note.hidden = undo.hidden = times === 1
+  }
+  show()
+  return el('div', { className: 'portions' }, el('div', { className: 'count', role: 'group', ariaLabel: 'Amount to make' }, less, el('div', {}, field, el('span', { textContent: word })), more),
+    el('button', { textContent: 'Use up an ingredient', onclick() {
+      // Start with the heaviest one, usually the meat or the flour.
+      which.value = choices.reduce((best, { main }, i) => { const weight = m => m.kind === 'loose' || /^(?:ml|milli|l|dl|cl)/i.test(m.unit) ? 0 : m.low * size(m.unit); return weight(main) > weight(choices[best].main) ? i : best }, 0)
+      pick(); box.showModal(); which.focus()
+    } }), note, undo, box)
+}
 
 // Kitchen timers. They run on by the clock when you leave the page or close the app, and are kept in a cookie like `progress`.
 // shortcut: a phone only lets this page ring while the app is open. For ringing in the background the Android app needs a real alarm.
@@ -1133,8 +1266,9 @@ async function showCook(id) {
   if (!r.steps.length) return leave()
   document.title = `Cooking ${r.title}`
   let at, moving
-  const ingredients = r.ingredients.map(i => i.replace(MISSING, ''))
-  const needed = perStep(ingredients, r.steps)
+  const times = batches.get(id), now = inBatch(r, times), { count: portions, word } = portionsOf(r.servings)
+  const original = r.ingredients.map(i => i.replace(MISSING, '')), ingredients = now.ingredients.map(i => i.replace(MISSING, ''))
+  const needed = perStep(original, r.steps).map(names => names.map(n => ingredients[original.indexOf(n)]))
   // Go on where this recipe was left.
   const before = progress.get()?.id === id ? progress.get() : { step: 0, ticks: [] }
   const ticked = new Set(before.ticks)
@@ -1149,7 +1283,7 @@ async function showCook(id) {
     boxes[n].push(box)
     return el('li', {}, el('label', {}, box, el('span', { textContent: name })))
   }))
-  const steps = r.steps.map((s, i) => {
+  const steps = now.steps.map((s, i) => {
     const [title, rest] = stepParts(s)
     return el('li', {}, el('div', { className: 'step', onclick: () => go(i) }, title ? el('strong', { textContent: title }) : null,
       el('p', {}, timesIn(rest).map(p => p.seconds ? el('button', { type: 'button', ariaLabel: `Start a timer for ${p.text}`, onclick(e) { e.stopPropagation(); startTimer(title || `Step ${i + 1}`, p.seconds) } }, icon('clock'), p.text) : p))),
@@ -1177,7 +1311,7 @@ async function showCook(id) {
     if (i === at) return
     at = i
     steps.forEach((li, n) => { li.ariaCurrent = n === i ? 'step' : null })
-    count.textContent = `Step ${i + 1} of ${steps.length}`
+    count.textContent = `Step ${i + 1} of ${steps.length}${times === 1 ? '' : `, for ${tidy(portions * times)} ${word}`}`
     done.style.setProperty('--done', `${(i + 1) / steps.length * 100}%`)
     previous.disabled = i === 0
     relabel()

@@ -437,14 +437,17 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
       case 'GET /api/shopping':
         return json(db.prepare('SELECT id, recipeId, title, item, done FROM shopping WHERE userId = ? ORDER BY id').all(user.id).map(i => ({ ...i, done: !!i.done })))
       case 'POST /api/shopping': {
-        const { recipeId } = await readBody(req) ?? {}
+        const { recipeId, items } = await readBody(req) ?? {}
         const row = Number.isInteger(recipeId) && db.prepare(`SELECT data FROM recipes WHERE id = ? AND ${visible}`).get(recipeId, user.id)
         if (!row) return missing()
+        // With items it is the recalculated recipe, which replaces what was on the list.
+        if (items !== undefined && !(Array.isArray(items) && items.length <= 200 && items.every(i => typeof i === 'string' && i.trim() && i.length <= 1000))) return json({ error: 'That is not a list of ingredients.' }, 400)
+        if (items) db.prepare('DELETE FROM shopping WHERE recipeId = ? AND userId = ?').run(recipeId, user.id)
         // Adding a recipe twice, for example from two phones, keeps the first one and its ticks.
         if (!db.prepare('SELECT 1 FROM shopping WHERE recipeId = ? AND userId = ?').get(recipeId, user.id)) {
           const { title, ingredients } = JSON.parse(row.data)
           const add = db.prepare('INSERT INTO shopping (recipeId, title, item, userId) VALUES (?, ?, ?, ?)')
-          for (const i of ingredients) add.run(recipeId, title, i.replace(/\s*\(amount not given\)\s*$/, ''), user.id)
+          for (const i of items ?? ingredients) add.run(recipeId, title, i.replace(/\s*\(amount not given\)\s*$/, ''), user.id)
         }
         return json({ recipeId }, 201)
       }

@@ -312,16 +312,16 @@ applyLook()
 
   /* Opening the app: the book of the icon opens, and the cookbook comes out of it. The pages keep turning until it is there. */
   .intro { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: var(--ground) } :root:has(.intro) nav { display: none }
-  .disc { width: 10rem; height: 10rem; border-radius: 50%; background: #e2b39f } .book { position: relative; height: 100% } .book svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #fff; stroke: none } .book .right { transform: scaleX(-1) } .book .right, .book .leaf { fill: #f3e0d8 } .book .leaf { visibility: hidden } .book .ribbon { z-index: 9 }
+  .disc { width: 10rem; height: 10rem; border-radius: 50%; background: linear-gradient(#a9553a, #86391f) } .book { position: relative; height: 100% } .book svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #fff; stroke: none } .book .right { transform: scaleX(-1) } .book .right, .book .leaf { fill: #cda99c } .book .leaf { visibility: hidden } .book .loose { z-index: 9 }
   @media (prefers-reduced-motion: no-preference) {
-    .intro:not(.open) { .disc { animation: pop .5s var(--out) backwards } .book { animation: center .65s var(--glide) backwards .2s } .cover { animation: turn .65s var(--glide) backwards .2s; --from: 6; --to: 0 } .ribbon { animation: drop .35s var(--out) backwards .78s } }
+    .intro:not(.open) { .disc { animation: pop .5s var(--out) backwards } .book { animation: center .65s var(--glide) backwards .2s } .cover { animation: turn .65s var(--glide) backwards .2s; --from: 6; --to: 0 } .loose { animation: loosen .45s var(--out) backwards .7s } }
     .book .leaf { visibility: visible; animation: turn .6s var(--glide) both .36s, tint .6s linear both .36s; --from: 5; --to: 1 } .book .leaf:nth-child(3) { animation-delay: .48s; --from: 4; --to: 2 }
     .book .leaf:nth-child(4) { animation: turn 1.1s var(--glide) infinite both 1.5s, tint 1.1s linear infinite both 1.5s; --from: 3; --to: 3 }
     @keyframes pop { from { opacity: 0; scale: .7 } }
-    @keyframes center { from { translate: -11.7% 0 } }
+    @keyframes center { from { translate: -15% 0 } }
     @keyframes turn { from { transform: perspective(30rem) rotateY(180deg); z-index: var(--from) } to { transform: perspective(30rem) rotateY(0deg); z-index: var(--to) } }
-    @keyframes tint { from { fill: #f3e0d8 } 50% { fill: #e9cfc4 } to { fill: #fff } }
-    @keyframes drop { from { clip-path: inset(0 0 72% 0); translate: 0 -4% } to { clip-path: inset(0 0 0 0) } }
+    @keyframes tint { from { fill: #cda99c } 50% { fill: #dcc3ba } to { fill: #fff } }
+    @keyframes loosen { from { opacity: 0; transform: perspective(30rem) translateY(4%) rotateY(-50deg) } }
     .card:active, .list a:active, .back:active, nav a:active, button:active, .button:active { transform: scale(.97) }
     nav::before { transition: translate .35s var(--glide), opacity .16s ease }
     .bold.slides { transition: clip-path .4s var(--glide) }
@@ -412,7 +412,7 @@ applyLook()
     @keyframes busy { from { background-position-x: 100% } }
   }
 </style>
-<div class="intro" aria-hidden="true"><div class="disc"><div class="book"><svg class="right" viewBox="0 0 512 512"><path d="M256 176Q253 175 250 174C222 158 190 147 162 144C147 143 136 154 136 168V312C136 325 146 336 159 337C190 341 226 354 250 367Q253 368 256 368Z"/></svg><svg class="leaf" viewBox="0 0 512 512"><path d="M256 176Q253 175 250 174C222 158 190 147 162 144C147 143 136 154 136 168V312C136 325 146 336 159 337C190 341 226 354 250 367Q253 368 256 368Z"/></svg><svg class="leaf" viewBox="0 0 512 512"><path d="M256 176Q253 175 250 174C222 158 190 147 162 144C147 143 136 154 136 168V312C136 325 146 336 159 337C190 341 226 354 250 367Q253 368 256 368Z"/></svg><svg class="leaf" viewBox="0 0 512 512"><path d="M256 176Q253 175 250 174C222 158 190 147 162 144C147 143 136 154 136 168V312C136 325 146 336 159 337C190 341 226 354 250 367Q253 368 256 368Z"/></svg><svg class="cover" viewBox="0 0 512 512"><path d="M256 176Q253 175 250 174C222 158 190 147 162 144C147 143 136 154 136 168V312C136 325 146 336 159 337C190 341 226 354 250 367Q253 368 256 368Z"/></svg><svg class="ribbon" viewBox="0 0 512 512"><path d="M292 159Q316 149 340 146V198C340 203 334 205 330 202L316 192L302 202C298 205 292 203 292 198Z"/></svg></div></div></div>
+<div class="intro" aria-hidden="true"><div class="disc"><div class="book"><svg class="right" viewBox="0 -14 512 512"><path d="M250 196C224 164 176 148 116 150Q108 150 108 158V312Q108 320 116 320C176 318 224 332 250 364Z"/></svg><svg class="leaf" viewBox="0 -14 512 512"><path d="M250 196C224 164 176 148 116 150Q108 150 108 158V312Q108 320 116 320C176 318 224 332 250 364Z"/></svg><svg class="leaf" viewBox="0 -14 512 512"><path d="M250 196C224 164 176 148 116 150Q108 150 108 158V312Q108 320 116 320C176 318 224 332 250 364Z"/></svg><svg class="leaf" viewBox="0 -14 512 512"><path d="M250 196C224 164 176 148 116 150Q108 150 108 158V312Q108 320 116 320C176 318 224 332 250 364Z"/></svg><svg class="cover" viewBox="0 -14 512 512"><path d="M250 196C224 164 176 148 116 150Q108 150 108 158V312Q108 320 116 320C176 318 224 332 250 364Z"/></svg><svg class="loose" viewBox="0 -14 512 512"><path d="M262 356C262 300 264 250 262 196C274 148 312 116 366 104Q374 102 373 111C366 164 368 214 374 262Q375 269 368 271C318 284 280 312 262 356Z"/></svg></div></div></div>
 <script>
 // Only when the app is really opened: an iPhone also loads the page again when you come back to it. The newest Android app shows the same open book while it starts.
 if (performance.getEntriesByType('navigation')[0]?.type === 'reload') document.querySelector('.intro').remove()

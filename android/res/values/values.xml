@@ -1,6 +1,5 @@
 <resources>
   <color name="ground">#ebebeb</color>
-  <color name="peach">#e2b39f</color>
   <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/ground</item>
     <item name="android:statusBarColor">@color/ground</item>

@@ -209,8 +209,9 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
 
   async function handle(req, res) {
     const json = (value, status = 200) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value))
-    // Phones fetch these two without the passcode when the app is added to the home screen.
+    // Phones fetch these three without the passcode when the app is added to the home screen.
     if (req.method === 'GET' && req.url === '/icon.png') return res.writeHead(200, { 'content-type': 'image/png' }).end(readFileSync(join(import.meta.dirname, 'icon.png')))
+    if (req.method === 'GET' && req.url === '/title.ttf') return res.writeHead(200, { 'content-type': 'font/ttf', 'cache-control': 'max-age=31536000' }).end(readFileSync(join(import.meta.dirname, 'title.ttf')))
     if (req.method === 'GET' && req.url === '/manifest.json') return res.writeHead(200, { 'content-type': 'application/manifest+json' }).end(readFileSync(join(import.meta.dirname, 'manifest.json')))
     if (!allowed(req)) return res.writeHead(401, { 'www-authenticate': 'Basic realm="Recipes", charset="UTF-8"' }).end('Passcode needed')
 

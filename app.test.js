@@ -260,13 +260,15 @@ test('times in a step become timers, and a title is split off', () => {
 
 test('every recipe has a time, also when it does not give one', () => {
   const [, code] = readFileSync(new URL('index.html', import.meta.url), 'utf8').match(/\/\/ <steps>.*\n([\s\S]*?)\/\/ <\/steps>/)
-  const [timeOf, shortTime, speedOf] = new Function(code + '; return [timeOf, shortTime, speedOf]')()
+  const [timeOf, shortTime, speedOf, timeLines] = new Function(code + '; return [timeOf, shortTime, speedOf, timeLines]')()
   for (const [time, short, speed] of [['25 min', '25 min', 'Up to 30 min'], ['20 min prep, 25 min cook', '45 min', '30 min to 1 hour'], ['1 hr 15 min', '1h 15m', 'Over 1 hour'], ['1 hour', '1 hr', '30 min to 1 hour'], ['2 h 15 min', '2h 15m', 'Over 1 hour'], ['5 hr', '5 hr', 'Over 1 hour'], ['Overnight marinade, 25 min cook', 'Overnight', 'Over 1 hour']])
     assert.deepEqual([shortTime({ time, steps: [] }), speedOf({ time, steps: [] })], [short, speed], time)
   const steps = ['Marinate the wings: at least 1 hour', 'Fry the wings: 10 minutes', 'Serve']
   assert.deepEqual(timeOf({ time: '', steps }), { minutes: 19.5, text: 'About 20 min, plus waiting' })
   assert.deepEqual([shortTime({ time: '', steps: [] }), speedOf({ time: '', steps: [] })], ['', ''])
   assert.equal(timeOf({ time: 'Quick', steps }).text, 'Quick')
+  for (const [time, lines] of [['30 min prep, 30 min cook', ['1 hr', '30 min prep, 30 min cook']], ['30 min + overnight prep, 1 hour cook', ['Overnight', '30 min + overnight prep, 1 hour cook']], ['1 hour 30 min', ['1 hour 30 min', '']], ['About 40 min', ['About 40 min', '']], ['Quick', ['Quick', '']]])
+    assert.deepEqual(timeLines({ time, steps: [] }), lines)
 })
 
 test('a safety warning comes right before its step', () => {

@@ -9,7 +9,7 @@ TOOLS="$SDK/build-tools/34.0.0"; JAR="$SDK/platforms/android-34/android.jar"
 OUT="$(mktemp -d)"; trap 'rm -rf "$OUT"' EXIT
 mkdir -p "$OUT/res/drawable-nodpi" "$OUT/classes" "$OUT/dex" "$OUT/apk/assets" "$OUT/apk/lib/arm64-v8a" "$OUT/app"
 cp "$APP/icon.png" "$OUT/res/drawable-nodpi/icon.png"
-cp "$APP"/{server.js,importer.js,metric.js,sync.js,people.js,index.html,icon.png,manifest.json,package.json} phone.js update.pub "$OUT/app"
+cp "$APP"/{server.js,importer.js,metric.js,sync.js,people.js,index.html,title.ttf,icon.png,manifest.json,package.json} phone.js update.pub "$OUT/app"
 date -u +%Y%m%d%H%M%S > "$OUT/app/version.txt"
 rsync -a --exclude '*.ts' --exclude '*.mts' --exclude '*.cts' --exclude '*.map' --exclude src --exclude .bin --exclude @babel --exclude json-schema-to-ts --exclude ts-algebra "$APP/node_modules" "$OUT/app"
 cp parts/tools.zip "$OUT/apk/assets/cookbook.zip"

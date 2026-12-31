@@ -547,6 +547,14 @@ test('everyone has their own recipes, sees those of the others in the community,
   assert.deepEqual([await sis.titles(), await max.titles()], [['Offline', 'Pie'], ['Soup']])
 })
 
+test('an app with a broken login file still opens', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'broken-'))
+  t.after(() => rmSync(dir, { recursive: true }))
+  writeFileSync(join(dir, 'profile.json'), '')
+  const call = await start(t, { dbPath: join(dir, 'r.db'), phone: true, empty: true })
+  assert.equal((await (await call('GET', '/api/me')).json()).user.needsCode, true)
+})
+
 test('the button switches a running app to a newer version', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'renew-')), dbPath = join(dir, 'r.db'), used = []
   t.after(() => rmSync(dir, { recursive: true }))
@@ -570,6 +578,6 @@ test('the button switches a running app to a newer version', async t => {
 
 test('the scripts in the page can be read', () => {
   const scripts = [...readFileSync(join(import.meta.dirname, 'index.html'), 'utf8').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
-  assert.equal(scripts.length, 2)
+  assert.equal(scripts.length, 3)
   for (const [, code] of scripts) assert.equal(spawnSync(process.execPath, ['--check', '--input-type=module', '-'], { input: code, encoding: 'utf8' }).stderr, '')
 })

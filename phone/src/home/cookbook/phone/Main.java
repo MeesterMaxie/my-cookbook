@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Outline;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -13,6 +14,8 @@ import android.util.Base64;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.*;
@@ -26,6 +29,7 @@ public class Main extends Activity {
   private static Kitchen kitchen; // outlives this screen, so an import goes on when Android rebuilds it
   private WebView web;
   private boolean starting;
+  private View splash; // the book on screen while the cookbook starts
   private long left; // when this screen was last put away
   private ValueCallback<Uri[]> picking;
   private String wanted; // the page of a recipe someone sent
@@ -56,7 +60,7 @@ public class Main extends Activity {
     if (starting) return;
     starting = true;
     String page = web == null || web.getUrl() == null ? "" : String.valueOf(Uri.parse(web.getUrl()).getEncodedFragment());
-    if (kitchen == null) message("Getting your cookbook ready…");
+    if (kitchen == null) splash();
     new Thread(() -> {
       try {
         if (renew) kitchen.stop();
@@ -108,10 +112,15 @@ public class Main extends Activity {
       @Override public void onReceivedHttpAuthRequest(WebView v, HttpAuthHandler handler, String host, String realm) {
         if ("127.0.0.1".equals(host) && handler.useHttpAuthUsernamePassword()) handler.proceed("cookbook", kitchen.passcode); else handler.cancel();
       }
+      @Override public void onPageCommitVisible(WebView v, String url) { if (splash != null) { ((ViewGroup) splash.getParent()).removeView(splash); splash = null; } }
       @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { keepScreenOn(url.endsWith("/cook")); }
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) { if (v == web) open(""); return true; }
     });
-    setContentView(web);
+    // The book stays until the page is there, which starts with the same book.
+    FrameLayout both = new FrameLayout(this);
+    both.addView(web);
+    if (splash != null) { ((ViewGroup) splash.getParent()).removeView(splash); both.addView(splash); }
+    setContentView(both);
     if (old != null) old.destroy();
     web.loadUrl(address() + "/" + (page.isEmpty() || page.equals("null") ? "" : "#" + page));
   }
@@ -119,6 +128,7 @@ public class Main extends Activity {
   /** The page asks whether the phone is dark, and says how it looks itself, so the bars of the phone match. */
   private class Look {
     @JavascriptInterface public void share(String text) { runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))); }
+    @JavascriptInterface public boolean splash() { return true; }
     @JavascriptInterface public boolean night() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
     @JavascriptInterface public void dark(boolean on) {
       runOnUiThread(() -> {
@@ -137,7 +147,22 @@ public class Main extends Activity {
     if (web != null) web.evaluateJavascript("window.applyLook && applyLook()", null);
   }
 
+  /** The open book in its circle, at the size and place where index.html draws it. */
+  private void splash() {
+    int size = Math.round(160 * getResources().getDisplayMetrics().density);
+    ImageView book = new ImageView(this);
+    book.setImageResource(R.drawable.icon);
+    book.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline outline) { outline.setOval(0, 0, v.getWidth(), v.getHeight()); } });
+    book.setClipToOutline(true);
+    FrameLayout all = new FrameLayout(this);
+    all.setBackgroundColor(getColor(R.color.ground));
+    all.addView(book, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+    splash = all;
+    setContentView(all);
+  }
+
   private void message(String words) {
+    splash = null;
     TextView view = new TextView(this);
     view.setText(words);
     view.setTextSize(18);

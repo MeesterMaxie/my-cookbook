@@ -116,11 +116,14 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
   const shareFile = join(dirname(dbPath), 'share-key')
   // Who uses this device: { code, id, name, key, ai, owner, names }. names: everyone's name by id. { out: true } after logging out.
   const profileFile = join(dirname(dbPath), 'profile.json')
-  let profile = phone && existsSync(profileFile) ? JSON.parse(readFileSync(profileFile, 'utf8')) : null, out = !!profile?.out
+  // A phone that loses power can leave a half-written file. It must not keep the app from opening.
+  const readProfile = () => { try { return JSON.parse(readFileSync(profileFile, 'utf8')) } catch { return null } }
+  const saveProfile = p => { writeFileSync(profileFile + '.new', JSON.stringify(p), { mode: 0o600, flush: true }); renameSync(profileFile + '.new', profileFile) }
+  let profile = phone ? readProfile() : null, out = !!profile?.out
   if (out) profile = null
   let shareKey = phone && !out && existsSync(shareFile) ? readFileSync(shareFile, 'utf8') : ''
   function useProfile(p) {
-    if (p !== profile) writeFileSync(profileFile, JSON.stringify(p), { mode: 0o600 })
+    if (p !== profile) saveProfile(p)
     profile = p
     out = false
     shareKey = p.key
@@ -156,7 +159,7 @@ export function createApp({ dbPath, passcode = '', imp = importer, phone = false
     rmSync(shelf(id) + '.new', { force: true })
     db.prepare('VACUUM INTO ?').run(shelf(id) + '.new')
     renameSync(shelf(id) + '.new', shelf(id))
-    writeFileSync(profileFile, '{"out":true}', { mode: 0o600 })
+    saveProfile({ out: true })
     profile = null
     out = true
     shareKey = ''

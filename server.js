@@ -19,14 +19,14 @@ const isText = (v, max) => typeof v === 'string' && v.length <= max
 const isLines = v => Array.isArray(v) && v.length <= 200 && v.every(x => isText(x, 5000))
 
 export function checkRecipe(r) {
-  // Snack is no longer a choice, but older recipes and backups can still have it.
+  // Snack and Lunch are no longer choices, but older recipes and backups can still have them. Lunch is now part of Breakfast.
   if (!isText(r?.title, 300) || !r.title.trim()) throw new UserError('Give the recipe a title.')
   if (![r.servings, r.time].every(v => isText(v, 200)) || !isText(r.notes, 20_000) || !isLines(r.ingredients) || !isLines(r.steps)
-    || !['', 'Snack', ...importer.CATEGORIES].includes(r.category ?? '') || !['', ...importer.DISHES].includes(r.dish ?? '')
+    || !['', 'Snack', 'Lunch', ...importer.CATEGORIES].includes(r.category ?? '') || !['', ...importer.DISHES].includes(r.dish ?? '')
     || !isText(r.sourceUrl, 2000) || (r.sourceUrl && !/^https?:\/\//.test(r.sourceUrl)))
     throw new UserError('Something in this recipe is not valid.')
   const { title, category = '', dish = '', servings, time, ingredients, steps, notes, sourceUrl } = r
-  return { title: title.trim(), category, dish, servings, time, ingredients, steps, notes, sourceUrl }
+  return { title: title.trim(), category: category === 'Lunch' ? 'Breakfast' : category, dish, servings, time, ingredients, steps, notes, sourceUrl }
 }
 
 function readBody(req, limit = MAX_BODY) {

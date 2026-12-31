@@ -51,7 +51,7 @@ function amount([low, high], unit) {
 const AMERICAN = new RegExp(`(?<![\\d/.,])(${NUMBER})(?:\\s*(?:-|–|to|or)\\s*(${NUMBER}))?(?:\\s*-\\s*|\\s*)(?:(?:heaping|heaped|packed|scant|level|generous|large)\\s+)?(${UNIT})(?![\\p{L}\\d])\\.?(\\s+of\\b(?!\\s+(?:the|this|that|your)\\b))?(?:\\s*\\(([^)]*)\\)|\\s*/\\s*(${METRIC}))?`, 'giu')
 const DOUBLE = new RegExp(`(${METRIC})\\s*(?:\\(\\s*(?:about\\s+)?${NUMBER}\\s*(?:${UNIT})\\.?\\s*\\)|/\\s*${NUMBER}\\s*(?:${UNIT})(?![\\p{L}]))`, 'giu')
 
-const INCHES = new RegExp(`(\\d\\s*[cm]m\\s*)\\(\\s*${NUMBER}[\\s-]*inch(?:es)?\\s*\\)|(?<![\\d/.,])((?:${NUMBER}\\s*(?:x|×|by)\\s*)*${NUMBER})[\\s-]*inch(?:es)?\\b(?:\\s*\\(\\s*(\\d[^)]*[cm]m)\\s*\\))?`, 'giu')
+const INCHES = new RegExp(`(\\d\\s*[cm]m\\s*)\\(\\s*(?:${NUMBER}\\s*(?:-|–|to)\\s*)?${NUMBER}[\\s-]*inch(?:es)?\\s*\\)|(?<![\\d/.,])((?:${NUMBER}\\s*(?:x|×|by|-|–|to)\\s*)*${NUMBER})[\\s-]*inch(?:es)?\\b(?:\\s*\\(\\s*(\\d[^)]*[cm]m)\\s*\\))?`, 'giu')
 const centimetres = text => { const cm = toNumber(text) * 2.54; return cm < 5 ? Math.round(cm * 2) / 2 : Math.round(cm) }
 
 export function toMetric(text) {
@@ -74,7 +74,7 @@ export function toMetric(text) {
       const grams = gramsPerCup(after, before)
       return amount(times(cups * (grams || 240)), grams ? 'g' : 'ml') + rest
     })
-    .replace(INCHES, (_, metric, sizes, own) => metric ? metric.trim() : own ?? sizes.split(/\s*(?:x|×|by)\s*/i).map(centimetres).join('x') + ' cm')
+    .replace(INCHES, (_, metric, sizes, own) => metric ? metric.trim() : own ?? sizes.split(/\s*(?:x|×|by|-|–|to)\s*/i).map(centimetres).join(/x|×|by/i.test(sizes) ? 'x' : '-') + ' cm')
     .replace(/(\d+)\s*°?\s*C\s*(?:\(|\/)\s*\d{3}\s*°?\s*F\)?/g, '$1°C')
     .replace(/(\d{3})\s*(?:°|º|degrees?)?\s*F(?:ahrenheit)?\b(?:\s*(?:\(|\/)\s*(\d+)\s*(?:°|º)?\s*C\)?)?/g, (_, f, c) => {
       const celsius = (f - 32) * 5 / 9

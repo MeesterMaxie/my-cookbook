@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
-import { checkUrl, isVideo, linkKey, lostFigures, publicLookup, readPage, squareAround } from './importer.js'
+import { checkUrl, isVideo, linkKey, lostFigures, publicLookup, readPage, squareAround, withWarnings } from './importer.js'
 import { toMetric } from './metric.js'
 import { update } from './phone/phone.js'
 import { checkRecipe, createApp, resetPassword } from './server.js'
@@ -94,6 +94,7 @@ test('a recipe goes on the shopping list once and can be ticked off', async t =>
 test('bad recipes and non-JSON posts are refused', async t => {
   const call = await start(t)
   assert.equal(checkRecipe({ ...recipe, category: 'Snack' }).category, 'Snack') // from before that meal was removed
+  assert.equal(checkRecipe({ ...recipe, category: 'Lunch' }).category, 'Breakfast')
   for (const bad of [{ ...recipe, title: ' ' }, { ...recipe, steps: 'Boil' }, { ...recipe, category: 'Brunch' }, { ...recipe, dish: 'Gravel' }, { ...recipe, sourceUrl: 'javascript:alert(1)' }])
     assert.equal((await call('POST', '/api/recipes', bad)).status, 400)
   assert.equal((await call('POST', '/api/recipes', recipe, { 'content-type': 'text/plain' })).status, 400)
@@ -241,12 +242,16 @@ test('times in a step become timers, and a title is split off', () => {
 test('every recipe has a time, also when it does not give one', () => {
   const [, code] = readFileSync(new URL('index.html', import.meta.url), 'utf8').match(/\/\/ <steps>.*\n([\s\S]*?)\/\/ <\/steps>/)
   const [timeOf, shortTime, speedOf] = new Function(code + '; return [timeOf, shortTime, speedOf]')()
-  for (const [time, short, speed] of [['25 min', '25 min', 'Up to 30 min'], ['20 min prep, 25 min cook', '45 min', '30 min to 1 hour'], ['1 hr 15 min', '1h 15m', '1 to 2 hours'], ['1 hour', '1 hr', '30 min to 1 hour'], ['5 hr', '5 hr', 'Over 2 hours'], ['Overnight marinade, 25 min cook', 'Overnight', 'Over 2 hours']])
+  for (const [time, short, speed] of [['25 min', '25 min', 'Up to 30 min'], ['20 min prep, 25 min cook', '45 min', '30 min to 1 hour'], ['1 hr 15 min', '1h 15m', 'Over 1 hour'], ['1 hour', '1 hr', '30 min to 1 hour'], ['2 h 15 min', '2h 15m', 'Over 1 hour'], ['5 hr', '5 hr', 'Over 1 hour'], ['Overnight marinade, 25 min cook', 'Overnight', 'Over 1 hour']])
     assert.deepEqual([shortTime({ time, steps: [] }), speedOf({ time, steps: [] })], [short, speed], time)
   const steps = ['Marinate the wings: at least 1 hour', 'Fry the wings: 10 minutes', 'Serve']
   assert.deepEqual(timeOf({ time: '', steps }), { minutes: 19.5, text: 'About 20 min, plus waiting' })
   assert.deepEqual([shortTime({ time: '', steps: [] }), speedOf({ time: '', steps: [] })], ['', ''])
   assert.equal(timeOf({ time: 'Quick', steps }).text, 'Quick')
+})
+
+test('a safety warning comes right before its step', () => {
+  assert.deepEqual(withWarnings(['Boil', 'Open'], [{ step: 2, warning: 'Careful: hot' }, { step: 9, warning: 'Careful: nowhere' }, { step: 1, warning: ' ' }]), ['Boil', 'Careful: hot', 'Open'])
 })
 
 test('a recipe gets shorter steps, and losing a figure is noticed', async t => {
@@ -270,7 +275,7 @@ test('cups and other American measures become metric', () => {
     ['1 (14-ounce) can tomatoes', '1 (400 g) can tomatoes'], ['1.5 lbs ground beef', '680 g ground beef'], ['2 sticks butter', '225 g butter'], ['4 cinnamon sticks', '4 cinnamon sticks'], ['2 celery sticks', '2 celery sticks'],
     ['Grease four 6 oz ramekins.', 'Grease four 180 ml ramekins.'], ['Bake at 350°F for 10 minutes.', 'Bake at 180°C for 10 minutes.'], ['Heat to 450°F (230°C).', 'Heat to 230°C.'], ['Heat to 230°C (450°F).', 'Heat to 230°C.'], ['Cook the chicken to 165 °F.', 'Cook the chicken to 74°C.'],
     ['1 and 3/4 cups flour', '220 g flour'], ['1-1/2 cups flour', '190 g flour'], ['1/2-3/4 cup water', '120-180 ml water'], ['Fold in 3/4 cup of the walnuts.', 'Fold in 90 g of the walnuts.'], ['1 cup room temperature butter', '225 g room temperature butter'],
-    ['a 9x5 inch loaf pan', 'a 23x13 cm loaf pan'], ['an 8-inch tin', 'an 20 cm tin'], ['12mm (1/2 inch) of water', '12mm of water'], ['Roll out to 1/4 inch.', 'Roll out to 0.5 cm.'], ['a 9 inch (23 cm) pan', 'a 23 cm pan'],
+    ['a 9x5 inch loaf pan', 'a 23x13 cm loaf pan'], ['an 8-inch tin', 'an 20 cm tin'], ['12mm (1/2 inch) of water', '12mm of water'], ['Roll out to 1/4 inch.', 'Roll out to 0.5 cm.'], ['a 9 inch (23 cm) pan', 'a 23 cm pan'], ['discs of 10–12cm (4–5 inches) wide', 'discs of 10–12cm wide'], ['4-5 inches wide', '10-13 cm wide'], ['4 to 5 inches', '10-13 cm'],
     ['Add 1 cup flour and 1/2 cup sugar.', 'Add 125 g flour and 100 g sugar.'], ['Fill 12 cupcake cases', 'Fill 12 cupcake cases'], ['2 tbsp sugar', '2 tbsp sugar'], ['200 g flour', '200 g flour'], ['3 eggs', '3 eggs'],
   ]) assert.equal(toMetric(from), to)
 })

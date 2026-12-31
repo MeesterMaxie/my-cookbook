@@ -88,10 +88,6 @@ applyLook()
   .resume button { flex: none; width: 3rem; height: 3rem; min-height: 0; padding: 0; margin: 0 .375rem; border-radius: 1rem; background: none } .resume button svg { width: 1.25rem; height: 1.25rem }
   .resume i { position: absolute; inset: auto 0 0; height: .25rem; background: var(--chosen) } .resume i::before { content: ""; display: block; height: 100%; width: var(--done); background: var(--clay) }
   .resume ~ * { --taken: 26.5rem }
-  .moods { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; max-width: 40rem }
-  .moods button { min-height: 4.5rem; padding: .5rem; border-radius: 1.75rem; font-size: 1.0625rem; letter-spacing: -.02em }
-  .kinds { display: flex; flex-wrap: wrap; gap: .625rem; max-width: 40rem } .kinds button { min-height: 2.875rem; padding: .5rem 1.25rem; border-radius: 1.4375rem }
-  :is(.moods, .kinds) button { font-weight: 400; color: var(--soft) } :is(.moods, .kinds) [aria-pressed=true] { background: var(--peach); color: var(--on-peach); font-weight: 600 }
   .browse { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.25rem }
   .slider { display: grid; position: relative } .slider > * { grid-area: 1 / 1 }
   .slider { margin: 1rem 0 1.5rem; border-radius: 1.375rem; background: var(--sheet); box-shadow: var(--rim) }
@@ -210,9 +206,16 @@ applyLook()
   .clock input { text-align: center; font-size: 2.25rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.03em; padding: .25rem 0; appearance: textfield } .clock input::-webkit-inner-spin-button { appearance: none }
   .timing .row { flex-wrap: nowrap } .timing .main { flex: 2; padding-inline: .5rem; white-space: nowrap }
   .steps b { display: block; font-weight: 600 }
-  .deck { position: relative; height: clamp(19rem, 100dvh - 21rem, 34rem); max-width: 24rem; margin: 0 auto; user-select: none }
-  .deck .card.pick { position: absolute; inset: 0; width: auto; max-width: none; min-height: 0; animation: none; touch-action: pan-y; cursor: grab; box-shadow: 0 .5rem 1.5rem rgb(25 25 25 / .1) } .deck .pick strong { font-size: 1.75rem } .deck .pick[inert] { scale: .94; translate: 0 1rem; opacity: .7 }
-  .deck .pick em { position: absolute; z-index: 1; top: 1.5rem; padding: .375rem 1rem; border-radius: 1.25rem; background: var(--ink); color: var(--on-ink); font-style: normal; font-weight: 600; opacity: 0 } .deck .no { right: 1.5rem } .deck .yes { left: 1.5rem }
+  .answers { display: grid; grid-auto-rows: 1fr; gap: .75rem; max-width: 40rem; height: clamp(21rem, 100dvh - var(--nav) - 9.5rem, 34rem) }
+  .answer { display: flex; justify-content: space-between; gap: 1rem; min-height: 0; padding: .75rem .75rem .75rem 1.75rem; border-radius: 2.25rem; text-align: left; color: var(--ink) } .answer, .answer:hover { background: var(--tone) } .answer[disabled] { opacity: .5 }
+  .answer span { align-self: center } .answer strong { display: block; font-size: clamp(1.5rem, 7.5vw, 2.125rem); font-weight: 350; line-height: 1.1; letter-spacing: -.04em } .answer small { display: block; margin-top: .375rem; font-size: 1rem; font-weight: 400 }
+  /* The square is as high as the tile, so the photo always stays inside it. */
+  .art { flex: none; position: relative; align-self: stretch; aspect-ratio: 1 } .art > * { position: absolute; top: 0; right: 0; width: auto; height: 100%; aspect-ratio: 1 }
+  .dial { box-sizing: border-box; display: grid; place-content: center; text-align: center; border-radius: 50%; scale: .86; font-style: normal; line-height: 1; background: radial-gradient(closest-side, var(--tone) calc(100% - .5rem), transparent calc(100% - .4375rem)), conic-gradient(var(--rust) var(--part), var(--line) 0) } .dial b { font-size: 2.5rem; font-weight: 500; letter-spacing: -.05em } .dial span { font-size: .9375rem; margin-top: .25rem }
+  :root:has(.deck) { overflow-x: clip } @media (max-width: 40rem) { main:has(.deck) { overflow-x: clip } } /* a card that flies away must not make the page wider, or a phone zooms out */
+  .deck { position: relative; height: clamp(18rem, 100dvh - 20rem, 34rem); max-width: 24rem; margin: 0 auto 2.75rem; user-select: none; -webkit-user-select: none }
+  .deck .card.pick { position: absolute; inset: 0; width: auto; max-width: none; min-height: 0; animation: none; transform-origin: 50% 100%; touch-action: pan-y; cursor: grab; box-shadow: 0 .5rem 1.5rem rgb(25 25 25 / .1); -webkit-touch-callout: none } .deck .card.pick:active { cursor: grabbing } .deck .pick strong { font-size: 1.75rem }
+  .deck .pick em { position: absolute; z-index: 1; top: 1.5rem; padding: .5rem 1.125rem; border-radius: 1.5rem; background: var(--ink); color: var(--on-ink); font-style: normal; font-weight: 600; opacity: 0 } .deck .no { right: 1.5rem; rotate: 8deg } .deck .yes { left: 1.5rem; rotate: -8deg }
   .verdict { display: flex; gap: .75rem; max-width: 24rem; margin: 1.75rem auto 0 } .verdict button { flex: 1; padding-inline: .5rem; white-space: nowrap } .verdict [disabled] { visibility: hidden }
   .cook .checks { background: var(--glass-low); border-radius: 1.5rem; padding: .25rem 1.125rem; margin: .25rem 0 1rem } .cook .checks li + li { border-color: var(--hair) }
   .cook .checks input { border-color: var(--rust) } .cook .checks input:checked { border-color: var(--peach) }
@@ -330,6 +333,9 @@ applyLook()
     :is([data-go=start], [data-go=tab], [data-go=enter]) :is(.list li, .shopping section, .panel, .empty, .resume), [data-go=back] .resume, .fresh li, .login, .code { animation: rise .35s var(--out) backwards var(--wait, 0s) }
     :is(.card, .list li, section, .panel, .stats div):nth-child(2) { --wait: 40ms } :is(.card, .list li, section, .panel, .stats div):nth-child(3) { --wait: 75ms } :is(.card, .list li, section, .panel, .stats div):nth-child(4) { --wait: 105ms } :is(.card, .list li, section):nth-child(n+5) { --wait: 130ms }
 
+    .answer { animation: rise .45s var(--out) backwards var(--wait, 0s) } .answer:nth-child(2) { --wait: 60ms } .answer:nth-child(3) { --wait: 110ms }
+    /* While a finger holds a card nothing may lag behind it. */
+    .deck:not(.held) .pick { transition: transform .4s var(--out), opacity .25s ease } .deck:not(.held) em { transition: opacity .15s ease, scale .25s var(--out) }
     /* Opening a recipe: the photo flies from its card to the top and the rest comes up around it. */
     .flies { view-transition-name: plate }
     ::view-transition-group(plate) { animation-duration: .45s; animation-timing-function: var(--glide) }
@@ -400,7 +406,7 @@ applyLook()
 </nav>
 <script type="module">
 const main = document.getElementById('main')
-const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Dessert'] // same lists as in importer.js
+const CATEGORIES = ['Breakfast', 'Dinner', 'Dessert'] // same lists as in importer.js
 const DISHES = ['Pasta', 'Soup', 'Meat', 'Fish', 'Salad', 'Rice', 'Sandwiches', 'Bread', 'Cake', 'Sauce', 'Other']
 const EMPTY = { title: '', category: '', dish: '', servings: '', time: '', ingredients: [], steps: [], notes: '', sourceUrl: '', image: '' }
 let draft = null // an imported recipe that has not been saved yet
@@ -692,83 +698,138 @@ function showAdd() {
 }
 
 let listMeal = ''
-// What is chosen on the Surprise me page: a list of names, or null for all. Leaving the page clears it, see render.
+// The answers on the Surprise me pages. Leaving them clears it, see render.
 let mood = {}
-const surprisePool = all => all.filter(r => r.dish !== 'Sauce' && Object.entries(mood).every(([kind, names]) => !names || names.includes(r[kind]))) // a sauce is not a meal
-async function surprise(pick) {
+const MEALS = { Breakfast: ['Breakfast'], Dinner: ['Dinner'], Snack: ['Dessert', 'Snack'] }
+const HOURS = [['Quick', '30'], ['Normal', '60'], ['No rush', '60+']] // in the order of SPEEDS
+async function surprise(step) {
+  const all = (await api('GET', 'recipes')).filter(r => r.dish !== 'Sauce') // a sauce is not a meal
+  const fits = ({ meal, speed }) => all.filter(r => MEALS[meal].includes(r.category) && (!speed || speedOf(r) === speed))
   document.title = 'Surprise me'
-  const all = (await api('GET', 'recipes')).map(r => ({ ...r, speed: speedOf(r) }))
-  if (pick) return surprisePool(all).length ? showDeck(surprisePool(all)) : location.replace('#/surprise')
-  const count = el('p', { className: 'soft', role: 'status' }), go = el('button', { className: 'main onward', onclick() { deck = null; location.hash = '#/surprise/pick' } }, 'Surprise me', icon('next'))
-  // With everything on, the first tap chooses only that one. More taps add or remove, and an empty choice means everything again.
-  const group = (className, label, kind, names) => el('div', { className, role: 'group', ariaLabel: label }, names.map(name => el('button', { textContent: name, disabled: !all.some(r => r[kind] === name && r.dish !== 'Sauce'), onclick() {
-    const now = mood[kind] ?? [], next = now.includes(name) ? now.filter(n => n !== name) : [...now, name]
-    mood[kind] = next.length ? next : null
-    show()
-  } })))
-  const groups = { category: group('moods', 'Meal', 'category', CATEGORIES), speed: group('moods', 'Cooking time', 'speed', SPEEDS.map(([name]) => name)), dish: group('kinds', 'Kind of dish', 'dish', DISHES.filter(d => d !== 'Sauce' && all.some(r => r.dish === d))) }
-  function show() {
-    for (const [kind, row] of Object.entries(groups)) for (const b of row.children) b.ariaPressed = String(!b.disabled && (!mood[kind] || mood[kind].includes(b.textContent)))
-    const n = surprisePool(all).length
-    count.textContent = n ? `${n} recipe${n > 1 ? 's' : ''} to pick from` : 'No recipes fit this choice'
-    go.disabled = !n
+  if (step && !mood.meal || step === 'pick' && !(mood.speed && fits(mood).length)) return location.replace('#/surprise')
+  if (step === 'pick') return showDeck(fits(mood))
+  // One tap is the whole answer.
+  const answer = (label, choice, next, art) => {
+    const found = fits(choice), r = found.length ? found.filter(r => r.imageSize)[Math.floor(Math.random() * found.filter(r => r.imageSize).length)] ?? found[0] : null
+    const tile = el('button', { className: 'answer tint1', disabled: !r, onclick() { mood = choice; deck = null; location.hash = next } },
+      el('span', {}, el('strong', { textContent: label }), r ? null : el('small', { textContent: 'No recipes yet' })), el('div', { className: 'art' }, art ?? (r && picture(r))))
+    return r && !art ? matchDish(tile, r) : tile
   }
-  show()
-  return [bar('Surprise me', '#/'), el('p', { className: 'soft', textContent: 'Everything is on. Tap what you feel like to narrow it down.' }), groups.category, el('h2', { textContent: 'Cooking time' }), groups.speed, el('h2', { textContent: 'Kind of dish' }), groups.dish, count, el('div', { className: 'float' }, go)]
+  return step ? [bar('How much time?', '#/surprise'), el('div', { className: 'answers' }, HOURS.map(([label, minutes], i) => answer(label, { meal: mood.meal, speed: SPEEDS[i][0] }, '#/surprise/pick', el('div', { className: 'dial', style: `--part: ${i ? 100 : 50}%` }, el('b', { textContent: minutes }), el('span', { textContent: 'min' })))))]
+    : [bar('What kind of meal?', '#/'), el('div', { className: 'answers' }, Object.keys(MEALS).map(meal => answer(meal, { meal }, '#/surprise/time')))]
 }
 
-// One recipe at a time: swipe left for another one, right to open it. The order is kept, so coming back from a recipe shows the same card.
+// A pile of recipes: throw one to the left for the next, to the right to open it. The order is kept, so coming back from a recipe shows the same card.
 let deck = null
 function showDeck(pool) {
-  deck ??= pool.map(r => [Math.random(), r.id]).sort(([a], [b]) => a - b).map(([, id]) => id)
-  const stage = el('div', { className: 'deck' })
-  const no = el('button', { onclick: () => decide(-1) }, icon('close'), 'Not this'), yes = el('button', { className: 'main', onclick: () => decide(1) }, icon('check'), 'Looks good')
-  const move = x => `translate(${x}px) rotate(${x / 24}deg)`
-  let deciding = false
-  async function decide(way, from = 0) {
-    const card = stage.lastChild
-    if (deciding || !deck.length) return
-    deciding = true
-    if (!calm()) await card.animate([{ transform: move(from) }, { transform: move(way * innerWidth), opacity: .4 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).finished
-    deciding = false
-    if (way > 0) location.hash = `#/recipe/${deck[0]}/surprise`
-    else { deck.shift(); draw() }
+  const fresh = !deck, stage = el('div', { className: 'deck' }), part = (n, most) => Math.min(1, Math.max(0, n / most))
+  deck = (deck ?? pool.map(r => [Math.random(), r.id]).sort(([a], [b]) => a - b).map(([, id]) => id)).filter(id => pool.some(r => r.id === id)) // some can be deleted in the meantime
+  const no = el('button', { onclick: () => away() }, icon('close'), 'Not this'), yes = el('button', { className: 'main', onclick: () => open() }, icon('check'), 'Looks good')
+  const cards = [] // the first is on top
+  let x = 0, y = 0, vx = 0, vy = 0, tilt = 1, frame = 0, opening = false // where the top card is, and its speed in pixels per second
+  const at = (x, y) => `translate(${x}px, ${y}px) rotate(${x / 22 * tilt}deg)`
+  const stamp = (word, much) => { word.style.opacity = much; word.style.scale = .7 + .3 * much }
+  // Everything follows the top card: the further it is pulled away, the further the next ones have come up.
+  function place() {
+    const pull = part(Math.abs(x), 160)
+    cards.forEach(({ style }, i) => {
+      const deep = i - pull
+      style.transform = i ? `translateY(${deep * .875}rem) scale(${1 - deep * .05})` : at(x, y)
+      style.opacity = i ? part(3 - deep, 1) : 1
+    })
+    if (cards[0]) { stamp(cards[0].querySelector('.no'), part(-x - 16, 70)); stamp(cards[0].querySelector('.yes'), part(x - 16, 70)) }
+    no.style.scale = 1 + .06 * part(-x, 120); yes.style.scale = 1 + .06 * part(x, 120)
   }
-  function drag(card) {
-    let start = null, x = 0, moved = false
+  // Let go too early: a spring brings it back with the speed it had, and it can be caught on the way.
+  function settle() {
+    if (calm()) { x = y = vx = vy = 0; return rest() }
+    let last = performance.now()
+    const tick = now => {
+      const dt = Math.min(.03, Math.max(0, now - last) / 1000)
+      last = now
+      vx += (-320 * x - 26 * vx) * dt; vy += (-320 * y - 26 * vy) * dt
+      x += vx * dt; y += vy * dt
+      if (Math.hypot(x, y) < .5 && Math.hypot(vx, vy) < 20) { x = y = vx = vy = 0; return rest() }
+      place()
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+  }
+  const rest = () => { stage.classList.remove('held'); place() }
+  // The top card flies on at the speed of the throw. The next one can be grabbed right away.
+  function away() {
+    if (!cards.length || opening) return
+    cancelAnimationFrame(frame)
+    const card = cards.shift(), far = (innerWidth + card.offsetWidth) / 2 + 100, time = Math.min(420, Math.max(200, (far + x) / Math.max(1, -vx) * 1000))
+    deck.shift()
+    card.inert = true
+    stamp(card.querySelector('.no'), 1)
+    card.animate(calm() ? { opacity: 0 } : { transform: [at(x, y), at(-far, y + vy * time / 2000)] }, { duration: calm() ? 150 : time, easing: vx < -500 ? 'cubic-bezier(.3, .6, .6, 1)' : 'cubic-bezier(.5, 0, .7, .6)', fill: 'forwards' }).finished.finally(() => card.remove())
+    stage.offsetWidth // so the others move from where they are now
+    x = y = vx = vy = 0
+    deal()
+  }
+  // The photo travels to the recipe from where the card is, see swap.
+  async function open() {
+    if (!cards.length || opening) return
+    opening = true
+    cancelAnimationFrame(frame)
+    if (x < 60 && !calm()) { stage.classList.remove('held'); x = 72; y = 0; place(); await new Promise(done => setTimeout(done, 220)) }
+    if (stage.isConnected) location.hash = `#/recipe/${deck[0]}/surprise`
+  }
+  function grab(card) {
+    let from = null, moved = false, trail = []
     card.ondragstart = e => e.preventDefault()
-    card.onpointerdown = e => { if (!e.button && !deciding) { start = e; x = 0; moved = false } }
+    card.onpointerdown = e => {
+      if (e.button || opening || from || card !== cards[0]) return
+      cancelAnimationFrame(frame)
+      if (!x) tilt = e.clientY - card.getBoundingClientRect().top > card.offsetHeight * .6 ? -1 : 1 // held at the bottom it turns the other way
+      from = { x: e.clientX, y: e.clientY }
+      moved = !!x
+      trail = []
+      if (moved) { from.x -= x; from.y -= y; card.setPointerCapture(e.pointerId) }
+    }
     card.onpointermove = e => {
-      if (!start || (!moved && Math.abs(e.clientX - start.clientX) < 8)) return
-      if (!moved) card.setPointerCapture(e.pointerId)
-      moved = true
-      x = e.clientX - start.clientX
-      card.style.transform = move(x)
-      card.querySelector('.no').style.opacity = Math.min(1, -x / 90)
-      card.querySelector('.yes').style.opacity = Math.min(1, x / 90)
+      if (!from || (!moved && Math.abs(e.clientX - from.x) < 8)) return
+      if (!moved) { moved = true; from = { x: e.clientX, y: e.clientY }; card.setPointerCapture(e.pointerId) }
+      stage.classList.add('held')
+      x = e.clientX - from.x
+      y = e.clientY - from.y
+      trail = [...trail.filter(p => e.timeStamp - p.time < 80), { x, y, time: e.timeStamp }]
+      place()
     }
     card.onpointerup = card.onpointercancel = e => {
-      if (!start) return
-      const quick = Math.abs(x) > 30 && Math.abs(x) / (e.timeStamp - start.timeStamp) > .5
-      start = null
-      if (e.type === 'pointerup' && (Math.abs(x) > 90 || quick)) return decide(Math.sign(x), x)
-      card.style.transform = ''
-      for (const word of card.querySelectorAll('em')) word.style.opacity = 0
-      if (moved && !calm()) card.animate([{ transform: move(x) }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.23, 1, .32, 1)' })
+      if (!from) return
+      from = null
+      if (!moved) return
+      const [first] = trail, time = first ? (e.timeStamp - first.time) / 1000 : 0
+      vx = time > .01 ? (x - first.x) / time : 0
+      vy = time > .01 ? (y - first.y) / time : 0
+      const way = Math.sign(x), speed = vx * way
+      if (e.type === 'pointerup' && speed > -200 && (Math.abs(x) > 100 || (Math.abs(x) > 24 && speed > 500))) return way < 0 ? away() : open()
+      settle()
     }
     card.addEventListener('click', e => { if (moved) e.preventDefault() }) // a swipe must not count as a tap
     return card
   }
-  function draw() {
-    deck = deck.filter(id => pool.some(r => r.id === id)) // deleted in the meantime
-    no.disabled = yes.disabled = !deck.length
-    const cards = deck.slice(0, 2).map(id => pool.find(r => r.id === id)).map((r, i) => matchDish(drag(el('a', { className: `card pick tint${r.id % 2}`, href: `#/recipe/${r.id}/surprise`, inert: i > 0 }, el('em', { className: 'no', ariaHidden: 'true', textContent: 'Not this' }), el('em', { className: 'yes', ariaHidden: 'true', textContent: 'Looks good' }),
-      el('div', { className: 'spot' }, picture(r)), el('div', { className: 'label' }, el('strong', {}, recipeName(r.title)), facts(r)))), r))
-    stage.replaceChildren(...cards.reverse())
+  // Keeps four cards on the pile. The last one is still invisible, so its photo is there in time.
+  function deal() {
+    for (const id of deck.slice(cards.length, 4)) {
+      const r = pool.find(r => r.id === id)
+      const card = matchDish(grab(el('a', { className: `card pick tint${r.id % 2}`, href: `#/recipe/${r.id}/surprise` }, el('em', { className: 'no', ariaHidden: 'true', textContent: 'Not this' }), el('em', { className: 'yes', ariaHidden: 'true', textContent: 'Looks good' }),
+        el('div', { className: 'spot' }, picture(r)), el('div', { className: 'label' }, el('strong', {}, recipeName(r.title)), facts(r)))), r)
+      cards.push(card)
+      stage.prepend(card)
+    }
+    cards.forEach((card, i) => { card.inert = i > 0 })
+    no.disabled = yes.disabled = !cards.length
     if (!cards.length) stage.append(el('div', { className: 'empty' }, el('p', { role: 'status', textContent: 'That was everything!' }), el('button', { className: 'main', textContent: 'Go again', onclick() { deck = null; render() } })))
+    rest()
   }
-  draw()
-  return [bar('Surprise me', '#/surprise'), stage, el('div', { className: 'verdict' }, no, yes)]
+  deal()
+  const top = bar('Surprise me', '#/surprise/time')
+  if (fresh) top.arrive = () => { if (!calm()) cards.forEach((card, i) => card.animate({ translate: ['0 6rem', '0 0'], rotate: [`${i % 2 ? -7 : 7}deg`, '0deg'], opacity: [0, card.style.opacity] }, { duration: 520, delay: (cards.length - 1 - i) * 70, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'backwards' })) }
+  return [top, stage, el('div', { className: 'verdict' }, no, yes)]
 }
 
 // Condiments is a tab for sauces of any meal, not a meal itself.
@@ -843,7 +904,7 @@ async function showShopping() {
 // "Toast the buns: medium heat, 2 minutes" is a title with details. Older steps have no title.
 const stepParts = step => { const [, title = '', rest = step] = step.match(/^([^:]{2,60}): +(\S.*)$/s) ?? []; return [title, title ? rest[0].toUpperCase() + rest.slice(1) : rest] }
 const AMOUNT = '(?:\\d+/\\d+|\\d+(?:[.,]\\d+)?(?:\\s+\\d+/\\d+|\\s*[½¼¾])?|[½¼¾])', SECONDS = { h: 3600, u: 3600, m: 60, s: 1 }
-const TIME = new RegExp(`(?<![\\d.,/])(${AMOUNT})(?:\\s*(?:-|–|to|or|tot|of)\\s*${AMOUNT})?[\\s-]*(?:(?:more|additional|extra)\\s+)?(hours?|hrs?|uur|min(?:ute|uut|uten)?s?|sec(?:ond|onde|onden)?s?)\\b(?:\\s*(?:and|en)?\\s*(\\d+)\\s*(min(?:ute|uut|uten)?s?|sec(?:ond|onde|onden)?s?)\\b)?`, 'gi')
+const TIME = new RegExp(`(?<![\\d.,/])(${AMOUNT})(?:\\s*(?:-|–|to|or|tot|of)\\s*${AMOUNT})?[\\s-]*(?:(?:more|additional|extra)\\s+)?(hours?|hrs?|h|uur|min(?:ute|uut|uten)?s?|sec(?:ond|onde|onden)?s?)\\b(?:\\s*(?:and|en)?\\s*(\\d+)\\s*(min(?:ute|uut|uten)?s?|sec(?:ond|onde|onden)?s?)\\b)?`, 'gi')
 const toCount = text => (text.replace(',', '.').match(/\d+\/\d+|\d+(?:\.\d+)?|[½¼¾]/g) ?? []).reduce((sum, part) => { const [a, b] = part.split('/'); return sum + ({ '½': .5, '¼': .25, '¾': .75 }[part] ?? (b ? a / b : +a)) }, 0)
 // Cuts a text into plain pieces and { text, seconds } for every time in it. Of "4-5 minutes" it takes the 4, so you look in time.
 function timesIn(text) {
@@ -871,7 +932,7 @@ function timeOf({ time, steps }) {
   return { minutes, text: time || `About ${inTime(minutes)}${steps.some(s => WAITING.test(s) && (minutesIn(s) >= 20 || NIGHT.test(s))) ? ', plus waiting' : ''}` }
 }
 const shortTime = r => { const { minutes, text } = timeOf(r); return NIGHT.test(r.time) ? 'Overnight' : minutes ? inTime(minutes).replace(/^(\d+) hr (\d+) min$/, '$1h $2m') : text }
-const SPEEDS = [['Up to 30 min', 30], ['30 min to 1 hour', 60], ['1 to 2 hours', 120], ['Over 2 hours', Infinity]]
+const SPEEDS = [['Up to 30 min', 30], ['30 min to 1 hour', 60], ['Over 1 hour', Infinity]]
 const speedOf = r => { const { minutes } = timeOf(r); return minutes ? SPEEDS.find(([, most]) => minutes <= most)[0] : '' }
 // </steps>
 
@@ -1471,7 +1532,7 @@ async function showShared(from, uid) {
 }
 
 // How the next page should arrive, from the page on screen and the one asked for.
-const depth = ([, page, , action]) => action === 'cook' ? 3 : action === 'edit' ? 2 : page === 'recipe' || page === 'shared' ? 1 : page === 'new' ? .5 : 0
+const depth = ([, page, id, action]) => action === 'cook' ? 3 : action === 'edit' ? 2 : page === 'recipe' || page === 'shared' ? 1 : page === 'new' ? .5 : page === 'surprise' ? { time: .25, pick: .5 }[id] ?? 0 : 0
 function wayTo(next) {
   if (shown === null) return 'start'
   if (shown === next) return 'stay'
@@ -1485,7 +1546,7 @@ function wayTo(next) {
 async function swap(view, go, path) {
   const id = [path, shown ?? ''].map(p => p.match(/^#\/recipe\/(\d+)/)?.[1]).find(Boolean)
   // The one photo that is on both pages, so it can travel between them.
-  const plate = () => ['dish', 'back', 'roll'].includes(go) && main.querySelector(`.hero .plate, a[href="#/recipe/${id}"] .plate`)
+  const plate = () => ['dish', 'back', 'roll'].includes(go) && main.querySelector(`.hero .plate, a[href="#/recipe/${id}"] .plate, a[href="#/recipe/${id}/surprise"] .plate`)
   const name = () => { if (go === 'stay' && !calm()) for (const e of main.querySelectorAll('.shopping [id]')) e.style.viewTransitionName = e.id }
   const change = () => {
     const flying = !!main.querySelector('.flies')

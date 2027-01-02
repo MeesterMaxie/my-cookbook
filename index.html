@@ -706,14 +706,14 @@ async function showHome() {
   // Puts the cards of another meal above or below these and moves the reel there. A quick second tap goes on from where it is.
   function roll(way) {
     at += way
-    for (const old of reel.children) { old.inert = true; if (+old.style.getPropertyValue('--slot') === at) old.remove() }
+    for (const old of [...reel.children]) { old.inert = true; if (+old.style.getPropertyValue('--slot') === at) old.remove() }
     cards = dragToSlide(el('div', { className: 'cards rolls' }))
     cards.style.setProperty('--slot', at)
     cards.style.setProperty('--way', way)
     reel.prepend(cards)
     draw(true)
     reel.style.setProperty('--at', at)
-    Promise.all(reel.getAnimations().map(a => a.finished)).then(() => reel.replaceChildren(cards), () => {}) // rejected: a newer tap took over
+    Promise.all(reel.getAnimations().map(a => a.finished)).then(() => { for (const old of [...reel.children]) if (old !== cards) old.remove() }, () => {}) // rejected: a newer tap took over. The cards themselves stay put: putting them back would play their animation again
   }
   // Only dish types that the chosen meal has, so no button leads to an empty page.
   const dishes = el('div', { className: 'dishes' })
@@ -722,7 +722,7 @@ async function showHome() {
     if (!used.includes(homeDish)) homeDish = ''
     dishes.hidden = !used.length
     const inOrder = () => [...used].sort((a, b) => (b === homeDish) - (a === homeDish)) // the chosen dish goes first
-    const row = dragToSlide(choices('chips', 'Dish', inOrder(), homeDish, c => { homeDish = c; reorder(row, inOrder()); draw(true) }, true))
+    const row = dragToSlide(choices('chips', 'Dish', inOrder(), homeDish, c => { homeDish = c; reorder(row, inOrder()); cards.classList.remove('rolls'); draw(true) }, true))
     dishes.replaceChildren(el('a', { href: '#/recipes', ariaLabel: 'Search all recipes' }, icon('search')), row, scrollTrack(row))
   }
   drawDishes()

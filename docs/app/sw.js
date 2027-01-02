@@ -1,9 +1,9 @@
 // Keeps the app itself on the phone. build.mjs fills in the version, so a new one is fetched as a whole and used the next time the app opens.
-const CACHE = 'cookbook-' + "a4adcd2d1db4", FILES = ['./', 'page.js', 'worker.js', 'sqlite3.wasm', 'title.ttf', 'icon.png', 'manifest.json']
+const CACHE = 'cookbook-' + "ebf974a18bed", FILES = ['./', 'page.js', 'worker.js', 'sqlite3.wasm', 'title.ttf', 'icon.png', 'manifest.json']
 self.addEventListener('install', e => e.waitUntil((async () => {
   const cache = await caches.open(CACHE)
   await Promise.all(FILES.map(async f => {
-    const res = await fetch(`${f}?v=${"a4adcd2d1db4"}`, { cache: 'reload' })
+    const res = await fetch(`${f}?v=${"ebf974a18bed"}`, { cache: 'reload' })
     if (!res.ok) throw new Error(`${f}: ${res.status}`)
     await cache.put(f, res)
   }))

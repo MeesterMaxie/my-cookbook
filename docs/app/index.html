@@ -150,10 +150,12 @@ applyLook()
 
   .recipe { margin: -1.25rem -1.25rem 0 }
   .hero { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) min(13rem, 100vw - 11.5rem); gap: 0 1rem; align-items: start; padding: 1.25rem 1.25rem 4.5rem }
+  @media (max-width: 55.99rem) { .hero { box-shadow: 0 -20rem var(--tone) } } /* its color goes on above it when you pull the page down */
   .hero h1 { grid-column: 1 / -1; font-size: 2rem; margin: 4.25rem 0 1.5rem }
   .hero .plate { grid-column: 2; grid-row: 3; width: calc(100% + 3.75rem); box-shadow: 0 1rem 2.25rem rgb(25 25 25 / .25) }
   .hero .back { position: fixed; z-index: 2; top: max(1.25rem, env(safe-area-inset-top)); left: 1.25rem; box-shadow: 0 .25rem .75rem rgb(25 25 25 / .14) }
-  .heart { position: fixed; z-index: 2; top: max(1.25rem, env(safe-area-inset-top)); right: 1.25rem; width: 3rem; min-height: 3rem; padding: 0; border-radius: 50%; background: var(--raised); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .14) } .heart[aria-pressed=true] svg { fill: var(--rust); stroke: var(--rust) }
+  .tools { position: fixed; z-index: 2; top: max(1.25rem, env(safe-area-inset-top)); right: 1.25rem; display: flex; border-radius: 1.5rem; background: var(--raised); box-shadow: 0 .25rem .75rem rgb(25 25 25 / .14) }
+  .tools > * { width: 3rem; height: 3rem; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: none } .tools [aria-pressed=true] svg { stroke: var(--rust) } .tools > :last-child[aria-pressed=true] svg { fill: var(--rust) }
   .stats { display: grid; gap: 1.125rem; grid-column: 1; grid-row: 3; padding-top: 1rem }
   .stats div { display: flex; gap: .75rem; align-items: center } .stats svg { width: 2.5rem; height: 2.5rem; padding: .625rem; border-radius: 50%; background: var(--glass-high) }
   .split { grid-column: 1 / -1; margin: -.875rem 0 .25rem; font-size: .875rem }
@@ -162,9 +164,9 @@ applyLook()
   .sheet > h2:first-child { margin-top: 0 }
   .ingredients li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .75rem; padding: .75rem 0; overflow-wrap: anywhere }
   .ingredients li + li { border-top: 1px solid var(--line) }
-  .portions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 0 0 1rem } .portions > p { flex-basis: 100%; margin: 0; font-size: 1.0625rem } .portions > .quiet { margin: -.5rem 0 0; padding-left: 0 } .portions form > h2 { margin-top: .5rem }
-  .count { display: flex; align-items: center; background: var(--chip); border-radius: 1.75rem; padding: .25rem; max-width: 100% } .count > button { flex: none; width: 3rem; min-height: 3rem; padding: 0; justify-content: center; border-radius: 50% }
-  .count > div { display: flex; align-items: baseline; justify-content: center; gap: .375rem; min-width: 7rem; padding: 0 .25rem } .count input { width: 2.75rem; padding: .375rem 0; text-align: center; font-weight: 600; font-size: 1.25rem; background: none; box-shadow: none; border-radius: .75rem } .count span { overflow-wrap: anywhere; min-width: 0 }
+  .portions > label { margin: 0 0 .625rem; font-weight: 600 } .portions label::first-letter { text-transform: uppercase } .amounts { display: flex; gap: .5rem } .amounts > button { flex: 0 1 auto; padding: .5rem .75rem; font-size: .875rem; border-radius: 1.75rem } .portions > p { margin: .75rem 0 0; font-size: 1.0625rem } .portions > .quiet { padding-left: 0 } .portions form > h2 { margin-top: .5rem }
+  .count { flex: none; display: flex; align-items: center; background: var(--chip); border-radius: 1.75rem; padding: .25rem; max-width: 100% } .count > button { flex: none; width: 3rem; min-height: 3rem; padding: 0; justify-content: center; border-radius: 50% }
+  .count input { width: 2.75rem; padding: .375rem 0; text-align: center; font-weight: 600; font-size: 1.25rem; background: none; box-shadow: none; border-radius: .75rem }
   .have { display: flex; gap: .5rem } .have select { flex: none; width: 5.5rem } .have [hidden] { display: none }
   .gap { background: var(--blush); color: var(--on-blush); border-radius: 1rem; padding: .125rem .75rem; font-size: .875rem; font-weight: 600 }
   .steps { display: grid; gap: 1.25rem; counter-reset: step }
@@ -206,7 +208,7 @@ applyLook()
   .side .checks { max-height: 38dvh; overflow-y: auto; margin: .625rem 0 0 } .side h2 { display: none }
   .timers { display: grid; gap: .5rem } .pins .timers:not(:empty) { margin-top: .625rem; max-height: 11.5rem; overflow-y: auto } .timers:empty { display: none }
   body > .timers { position: sticky; z-index: 2; top: calc(.5rem + env(safe-area-inset-top)); max-width: 26rem; margin: 0 auto; padding: .75rem 1.25rem 0 }
-  @media (max-width: 55.99rem) { body:has(.hero) > .timers { top: calc(max(1.25rem, env(safe-area-inset-top)) + 3rem) } } /* below the back and heart buttons, in the room above the title */
+  @media (max-width: 55.99rem) { body:has(.hero) > .timers { top: calc(max(1.25rem, env(safe-area-inset-top)) + 3rem) } } /* below the buttons at the top, in the room above the title */
   .timer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .25rem; min-height: 3.25rem; padding: .125rem .25rem .125rem 1rem; border-radius: 1.625rem; background: var(--ink); color: var(--on-ink) }
   .timer strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em } .timer span { padding-left: .5rem; font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .timer button, .timer button:hover { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .5rem; border-radius: 1.375rem; background: none; color: inherit; font-size: .875rem } .timer.done { background: var(--rust) } .timer.still strong { opacity: .6 }
@@ -293,7 +295,7 @@ applyLook()
     .cards { --wide: max(17rem, var(--tall) * .62) }
     .recipe { display: grid; grid-template-columns: 24rem 1fr; gap: 1.5rem; align-items: start; margin: 0 }
     .hero { position: sticky; top: 1.25rem; border-radius: 2.5rem; padding: 1.5rem 1.5rem 3rem }
-    .hero .back { position: absolute; top: 1.5rem; left: 1.5rem } .heart { position: absolute; top: 1.5rem; right: 1.5rem }
+    .hero .back { position: absolute; top: 1.5rem; left: 1.5rem } .tools { position: absolute; top: 1.5rem; right: 1.5rem }
     .sheet { margin: 0; border-radius: 2.5rem; padding: 2.5rem }
     /* Cooking on a wide screen: ingredients on the left, steps in the middle, timers at the bottom right. All stay in view. */
     .cook { display: grid; grid-template: auto auto minmax(0, 1fr) auto / clamp(14rem, 25vw, 21rem) minmax(0, 1fr) clamp(14rem, 25vw, 21rem); column-gap: 2.5rem; padding-inline: 2rem }
@@ -477,7 +479,8 @@ const ICONS = {
   tag: '<path d="M4 4h8l8.500 8.500-8 8L4 12z"/><circle cx="8.500" cy="8.500" r="1"/>',
   key: '<circle cx="8.500" cy="15.500" r="4.500"/><path d="m11.800 12.200 7.700-7.700M16 8l3 3M13.500 10.500l1.800 1.800"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c.5-4 3.500-6 7.500-6s7 2 7.500 6"/>',
-  minus: '<path d="M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>', edit: '<path d="m4 20 1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19z"/><path d="m14.500 6 3.500 3.500"/>',
+  share: '<path d="M12 15V3.500M7.500 7.500 12 3l4.500 4.500M5 12v6.500A2.500 2.500 0 0 0 7.500 21h9a2.500 2.500 0 0 0 2.500-2.500V12"/>', bin: '<path d="M4 6.500h16M9 6.500V4h6v2.500M6 6.500l1 14h10l1-14M10 10.500v6M14 10.500v6"/>',
   shuffle: '<path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l2.5-2.5M14.500 9.500 17 7h4M18 4l3 3-3 3"/>',
 }
 function icon(name) {
@@ -997,12 +1000,12 @@ async function find(id, all) {
 }
 
 const stat = (symbol, label, value) => value ? el('div', {}, icon(symbol), el('span', { className: 'hidden', textContent: label }), el('strong', { textContent: value })) : null
-const hero = (r, from, heart) => matchDish(el('div', { className: `hero tint${(r.id ?? 0) % 2}` }, back(from), heart, el('h1', {}, recipeName(r.title)), picture(r),
+const hero = (r, from, tools) => matchDish(el('div', { className: `hero tint${(r.id ?? 0) % 2}` }, back(from), tools, el('h1', {}, recipeName(r.title)), picture(r),
   el('div', { className: 'stats' }, stat('clock', 'Time', timeLines(r)[0]), stat('cutlery', 'Servings', servings(r).replace(/^[\d\s–-]+$/, 'Serves $&')), stat('tag', 'Meal', [r.category, r.dish].filter(Boolean).join(', ')), stat('person', 'From', r.by)), timeLines(r)[1] && el('p', { className: 'split', textContent: timeLines(r)[1] })), r)
 const ingredientList = r => el('ul', { className: 'ingredients' }, r.ingredients.map(i => el('li', {}, el('span', { textContent: i.replace(MISSING, '') }), MISSING.test(i) ? el('span', { className: 'gap', textContent: 'amount not given' }) : null)))
 const stepList = r => el('ol', { className: 'steps' }, r.steps.map(s => { const [title, rest] = stepParts(s); return el('li', {}, el('span', {}, title ? el('b', { textContent: title }) : null, rest)) }))
-const recipeText = (r, panel) => [r.ingredients.length ? [el('h2', { textContent: `Ingredients (${r.ingredients.length})` }), panel, ingredientList(r)] : null,
-      r.steps.length ? [el('h2', { textContent: 'Method' }), stepList(r)] : null,
+const recipeText = (r, panel) => [r.ingredients.length ? [panel, el('h2', { textContent: `Ingredients (${r.ingredients.length})` }), ingredientList(r)] : null,
+      r.steps.length ? [el('h2', { textContent: 'Instructions' }), stepList(r)] : null,
       r.notes ? [el('h2', { textContent: 'Notes' }), el('p', { className: 'notes', textContent: r.notes })] : null,
       r.sourceUrl ? el('p', { className: 'row' }, el('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open the original' })) : null].flat()
 
@@ -1019,28 +1022,26 @@ async function showRecipe(id, picked) {
         this.disabled = true
         try { await api('DELETE', `recipes/${id}`); location.replace('#/recipes') } catch (e) { error.textContent = e.message; this.disabled = false; sure.close() }
       } })))
-  const heart = el('button', { className: 'heart', ariaLabel: 'Favorite', ariaPressed: String(r.favorite), async onclick() {
+  const heart = el('button', { ariaLabel: 'Favorite', title: 'Favorite', ariaPressed: String(r.favorite), async onclick() {
     heart.disabled = true
     error.textContent = ''
     try { await api('PUT', `recipes/${id}/favorite`, { favorite: !r.favorite }); r.favorite = !r.favorite; heart.ariaPressed = String(r.favorite) } catch (e) { error.textContent = e.message }
     heart.disabled = false
   } }, icon('heart'))
   const shareNote = el('p', { className: 'status soft', role: 'status' })
-  const share = el('button', { ariaPressed: String(!!r.shared), async onclick() {
+  const share = el('button', { ariaLabel: 'Share with everyone', title: 'Share with everyone', ariaPressed: String(!!r.shared), async onclick() {
     share.disabled = true
     try {
       await api('PUT', `recipes/${id}/shared`, { shared: !r.shared })
       r.shared = !r.shared
       share.ariaPressed = String(r.shared)
-      share.classList.add('fresh')
-      share.replaceChildren(...shareLabel())
       shareNote.textContent = r.shared ? 'Everyone with an account can now see this recipe.' : 'Only you can see this recipe now.'
     } catch (e) { error.textContent = e.message }
     share.disabled = false
-  } })
+  } }, icon('share'))
   const link = el('input', { readOnly: true, ariaLabel: 'Link to this recipe', onfocus() { this.select() } }), sent = el('dialog', { ariaLabel: 'Share recipe' }, el('h2', { textContent: 'Share this recipe' }), el('p', { className: 'soft', textContent: 'Send this link. It opens the recipe in their app, and they get their own copy.' }), link,
     el('div', { className: 'row' }, el('button', { textContent: 'Close', onclick: () => sent.close() }), el('button', { className: 'main', textContent: 'Copy link', onclick() { link.focus(); link.select(); document.execCommand('copy'); this.textContent = 'Copied' } })))
-  const send = el('button', { textContent: 'Share', async onclick() {
+  const send = el('button', { ariaLabel: 'Share', title: 'Share', async onclick() {
     send.disabled = true
     error.textContent = ''
     try {
@@ -1049,19 +1050,17 @@ async function showRecipe(id, picked) {
       else { link.value = url; sent.showModal() }
     } catch (e) { error.textContent = e.message }
     send.disabled = false
-  } })
-  const shareLabel = () => r.shared ? [icon('check'), 'Shared'] : ['Share']
-  share.append(...shareLabel())
-  const remove = el('button', { className: 'quiet', textContent: 'Delete', onclick: () => sure.showModal() })
+  } }, icon('share'))
+  const tools = el('div', { className: 'tools', role: 'group', ariaLabel: 'This recipe' },
+    r.by ? null : [el('a', { href: `#/recipe/${id}/edit`, ariaLabel: 'Edit', title: 'Edit' }, icon('edit')), me.phone ? send : share, el('button', { ariaLabel: 'Delete', title: 'Delete', onclick: () => sure.showModal() }, icon('bin'))], heart)
   const actions = el('div', { className: 'actions' })
-  const actionError = el('p', { className: 'error', role: 'alert' })
   const listed = () => el('a', { className: 'button', href: '#/shopping' }, icon('check'), 'On shopping list')
   let now = inBatch(r, batches.get(id)), onList = shopping.filter(i => i.recipeId === id).map(i => i.item)
   // The list can hold other amounts than the ones on this page.
   const toBuy = () => now.ingredients.map(i => i.replace(MISSING, ''))
   const listButton = () => onList.length && onList.every(i => toBuy().includes(i)) ? listed() : el('button', { textContent: onList.length ? 'Update shopping list' : 'Add to shopping list', async onclick() {
     this.disabled = true
-    try { const items = toBuy(); await api('POST', 'shopping', { recipeId: id, items }); onList = items; list.replaceWith(list = listButton()); list.classList.add('fresh'); list.focus() } catch (e) { actionError.textContent = e.message; this.disabled = false }
+    try { const items = toBuy(); await api('POST', 'shopping', { recipeId: id, items }); onList = items; list.replaceWith(list = listButton()); list.classList.add('fresh'); list.focus() } catch (e) { error.textContent = e.message; this.disabled = false }
   } })
   let list = listButton()
   const serves = times => {
@@ -1080,11 +1079,10 @@ async function showRecipe(id, picked) {
   })
   if (r.steps.length) actions.append(el('a', { className: 'button main', href: `#/recipe/${id}/cook`, textContent: progress.get()?.id === id ? 'Continue Cooking' : 'Start Cooking' }))
   if (r.ingredients.length) actions.append(list)
-  actions.prepend(actionError)
+  actions.prepend(error, shareNote) // always in view, like the buttons at the top
   const page = el('article', { className: 'recipe' },
-    hero(r, picked ? '#/surprise/pick' : cameFrom, heart),
-    el('div', { className: 'sheet' }, recipeText(now, panel),
-      r.by ? null : [el('div', { className: 'row' }, el('a', { className: 'button', href: `#/recipe/${id}/edit`, textContent: 'Edit' }), me.phone ? send : share, remove), shareNote], error, sure, sent))
+    hero(r, picked ? '#/surprise/pick' : cameFrom, tools),
+    el('div', { className: 'sheet' }, recipeText(now, panel), sure, sent))
   serves(batches.get(id))
   return [page, actions]
 }
@@ -1184,7 +1182,7 @@ function amountsPanel(r, changed) {
   if (!choices.length) return null
   let times = batches.get(r.id)
   const set = t => { times = Math.min(100, Math.max(.05, t)); if (Math.abs(times - 1) < 1e-6) times = 1; batches.set(r.id, times); show(); changed(times) }
-  const field = el('input', { inputMode: 'decimal', autocomplete: 'off', ariaLabel: `Number of ${word}`, onfocus() { this.select() }, onkeydown(e) { if (e.key === 'Enter') this.blur() }, onchange() { const n = parseFloat(this.value.replace(',', '.')); if (n > 0) set(n / count); else show() } })
+  const field = el('input', { id: 'amount', inputMode: 'decimal', autocomplete: 'off', onfocus() { this.select() }, onkeydown(e) { if (e.key === 'Enter') this.blur() }, onchange() { const n = parseFloat(this.value.replace(',', '.')); if (n > 0) set(n / count); else show() } })
   const less = el('button', { ariaLabel: 'Less', onclick: () => set(Math.max(1, Math.ceil(+(times * count).toFixed(3)) - 1) / count) }, icon('minus'))
   const more = el('button', { ariaLabel: 'More', onclick: () => set((Math.floor(+(times * count).toFixed(3)) + 1) / count) }, icon('plus'))
   const note = el('p', { className: 'soft' }), undo = el('button', { className: 'quiet', textContent: 'Back to original', onclick() { set(1); field.focus({ preventScroll: true }); field.blur() } })
@@ -1217,12 +1215,12 @@ function amountsPanel(r, changed) {
     note.hidden = undo.hidden = times === 1
   }
   show()
-  return el('div', { className: 'portions' }, el('div', { className: 'count', role: 'group', ariaLabel: 'Amount to make' }, less, el('div', {}, field, el('span', { textContent: word })), more),
+  return el('div', { className: 'portions' }, el('label', { htmlFor: 'amount', textContent: word === '× the recipe' ? 'Times the recipe' : word }), el('div', { className: 'amounts' }, el('div', { className: 'count' }, less, field, more),
     el('button', { textContent: 'Use up an ingredient', onclick() {
       // Start with the heaviest one, usually the meat or the flour.
       which.value = choices.reduce((best, { main }, i) => { const weight = m => m.kind === 'loose' || /^(?:ml|milli|l|dl|cl)/i.test(m.unit) ? 0 : m.low * size(m.unit); return weight(main) > weight(choices[best].main) ? i : best }, 0)
       pick(); box.showModal(); which.focus()
-    } }), note, undo, box)
+    } })), note, undo, box)
 }
 
 // Kitchen timers. They run on by the clock when you leave the page or close the app, and are kept in a cookie like `progress`.
@@ -1468,7 +1466,7 @@ function showForm(r, id) {
       el('div', { className: 'pair' }, field('time', 'Time', r.time, { maxLength: 200, placeholder: r.title ? timeOf(r).text : '' }), field('servings', 'Servings', r.servings, { maxLength: 200 })),
       el('div', { className: 'pair' }, select('category', 'Meal', CATEGORIES), select('dish', 'Dish', DISHES)),
       field('ingredients', 'Ingredients', r.ingredients.join('\n'), { tag: 'textarea', hint: 'One per line', rows: 8 }),
-      field('steps', 'Method', r.steps.join('\n'), { tag: 'textarea', hint: 'One step per line. In “Toast the buns: medium heat, 2 minutes” the first part is shown large.', rows: 8 }),
+      field('steps', 'Instructions', r.steps.join('\n'), { tag: 'textarea', hint: 'One step per line. In “Toast the buns: medium heat, 2 minutes” the first part is shown large.', rows: 8 }),
       field('notes', 'Notes', r.notes, { tag: 'textarea', rows: 3 }),
       error, el('div', { className: 'float' }, save))]
 }
@@ -1766,6 +1764,56 @@ async function swap(view, go, path) {
 }
 // Swiping back on a phone already shows its own animation.
 let shown = null, swiped = false, moves = 0
+
+// Pulling past the top or bottom stretches the page, and it springs back when you let go. An iPhone and a Mac do this by themselves.
+if (/Android/.test(navigator.userAgent) && !calm()) {
+  document.documentElement.style.overscrollBehaviorY = 'none'
+  let last = null, from, upright, pull = 0, frame
+  const stretch = () => {
+    const y = pull && Math.sign(pull) * innerHeight * (1 - 1 / (Math.abs(pull) * .4 / innerHeight + 1)) // the further, the heavier
+    for (const e of main.children) if (!e.matches('.actions, .cook')) e.style.translate = y ? `0 ${y}px` : ''
+    // Fixed buttons hang on to a page that moves, so they move back by as much.
+    for (const e of main.querySelectorAll('.recipe :is(.back, .tools)')) e.style.translate = y && getComputedStyle(e).position === 'fixed' ? `0 ${-e.closest('.recipe').getBoundingClientRect().top}px` : ''
+  }
+  const release = () => {
+    last = null
+    cancelAnimationFrame(frame)
+    const most = pull, start = performance.now()
+    const step = now => {
+      const t = Math.max(0, now - start) / 1000 * 14
+      pull = most * (1 + t) * Math.exp(-t)
+      if (Math.abs(pull) < .5) pull = 0
+      stretch()
+      if (pull) frame = requestAnimationFrame(step)
+    }
+    if (pull) frame = requestAnimationFrame(step)
+  }
+  addEventListener('touchstart', e => {
+    if (e.touches.length > 1 || e.target.closest('dialog, .cook, textarea')) return release()
+    cancelAnimationFrame(frame) // catches a page that is still springing back
+    last = e.touches[0]
+    from = scrollY
+    upright = null
+  }, { passive: true })
+  addEventListener('touchmove', e => {
+    if (!last) return
+    const [touch] = e.touches, x = touch.clientX - last.clientX, y = touch.clientY - last.clientY
+    if (upright === null && Math.hypot(x, y) < 6) return
+    upright ??= Math.abs(y) > Math.abs(x) // sideways is for the rows of cards
+    if (!upright) return
+    const more = y - from + scrollY // what is left of the finger's way after scrolling
+    last = touch
+    from = scrollY
+    if (!pull && !(y > 0 ? scrollY <= 0 : scrollY + innerHeight >= document.documentElement.scrollHeight - 1.5)) return
+    if (e.cancelable) e.preventDefault()
+    const before = pull
+    pull += before ? y : y * more > 0 ? more : 0
+    if (before * pull < 0) pull = 0
+    stretch()
+  }, { passive: false })
+  addEventListener('touchend', release)
+  addEventListener('touchcancel', release)
+}
 let door = null // where the login button was, just after logging in
 addEventListener('popstate', e => { swiped = !!e.hasUAVisualTransition })
 
